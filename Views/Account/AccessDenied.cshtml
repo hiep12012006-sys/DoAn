@@ -1,0 +1,21 @@
+@{
+    ViewData["Title"] = "Truy cập bị từ chối";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<main>
+    <div class="shell" style="max-width: 600px; margin: 60px auto; text-align: center;">
+        <div style="background: #fff; border-radius: 12px; padding: 40px 30px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); border: 1px solid #eef2f5;">
+            <div style="font-size: 56px; margin-bottom: 15px;">🚫</div>
+            <h1 style="font-size: 24px; color: #c0392b; margin-bottom: 12px;">Quyền truy cập bị từ chối</h1>
+            <p style="color: #7f8c8d; font-size: 15px; line-height: 1.6; margin-bottom: 25px;">
+                Tài khoản của bạn không có quyền truy cập vào khu vực <strong>Quản trị cửa hàng</strong>.<br/>
+                Khu vực này chỉ dành riêng cho Quản trị viên (Admin) và Nhân viên quản lý.
+            </p>
+            <div style="display: flex; gap: 12px; justify-content: center;">
+                <a href="/" class="btn" style="padding: 10px 24px;">← Về trang chủ</a>
+                <a href="/Account/Login" class="btn secondary" style="padding: 10px 24px;">Đăng nhập tài khoản khác</a>
+            </div>
+        </div>
+    </div>
+</main>

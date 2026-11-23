@@ -1,50 +1,106 @@
-﻿<!DOCTYPE html>
-<html lang="en">
+<!doctype html>
+<html lang="vi">
 <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - DoAn</title>
-    <script type="importmap"></script>
-    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
-    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/DoAn.styles.css" asp-append-version="true" />
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="description" content="Website Tạp Hóa Nhà Mình - Hàng thiết yếu mỗi ngày">
+    <title>TẠP HÓA NHÀ MÌNH | @(ViewData["Title"] ?? "Trang chủ")</title>
+
+    <!-- CSS here -->
+    <link rel="stylesheet" href="~/assets/css/style.css">
 </head>
-<body>
+<body class="grocery">
+
+    <!-- Header Start -->
     <header>
-        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
-            <div class="container-fluid">
-                <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">DoAn</a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
-                        aria-expanded="false" aria-label="Toggle navigation">
-                    <span class="navbar-toggler-icon"></span>
-                </button>
-                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
-                    <ul class="navbar-nav flex-grow-1">
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Index">Home</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
-                        </li>
-                    </ul>
+        <!-- Topline info -->
+        <div class="topline">
+            <div class="shell" style="display:flex; justify-content:space-between; align-items:center;">
+                <span>HÀNG THIẾT YẾU MỖI NGÀY · MUA LẺ TIỆN LỢI</span>
+                <span>Hỗ trợ: 1900 0000 (demo) · Tiếng Việt / VND</span>
+            </div>
+        </div>
+
+        <!-- Header Mid: Logo, Search, Cart & Account -->
+        <div class="head">
+            <div class="shell">
+                <a href="/" class="logo">TẠP HÓA <em>NHÀ MÌNH</em><span style="font-size:10px;letter-spacing:0;display:block;color:#73808a;font-weight:600">TẠP HÓA GIA ĐÌNH</span></a>
+                <form class="search" id="searchform" action="/sanpham" method="get">
+                    <input id="searchinput" name="search" placeholder="Tìm mì gói, nước ngọt, bánh kẹo, bột giặt..." aria-label="Tìm kiếm">
+                    <button type="submit">Tìm kiếm</button>
+                </form>
+                <div class="head-actions">
+                    @if (User.Identity != null && User.Identity.IsAuthenticated)
+                    {
+                        <a href="/Account/Profile" style="color:#2c3e50; font-weight:600;">👤 @User.Identity.Name</a>
+                        <a href="/Account/Logout" style="color:#e74c3c; font-size:13px;">[Đăng xuất]</a>
+                        @if (User.IsInRole("Admin") || User.IsInRole("Staff"))
+                        {
+                            <a href="/Admin" style="color:var(--accent,#00897b); font-weight:bold;">⚙ Quản trị</a>
+                        }
+                    }
+                    else
+                    {
+                        <a href="/Account/Login">♙ Đăng nhập</a>
+                        <a href="/Account/Register">Đăng ký</a>
+                        <a href="/Admin" style="color:var(--accent,#00897b);">⚙ Quản trị</a>
+                    }
+                    <a href="gio-hang.html">🛒 Giỏ hàng <span class="pillcount" id="cartcount">3</span></a>
                 </div>
             </div>
-        </nav>
-    </header>
-    <div class="container">
-        <main role="main" class="pb-3">
-            @RenderBody()
-        </main>
-    </div>
+        </div>
 
-    <footer class="border-top footer text-muted">
-        <div class="container">
-            &copy; 2026 - DoAn - <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
+        <!-- Main Navigation Menu (Menu động từ Database tblMenu qua ViewComponent) -->
+        @await Component.InvokeAsync("MenuView")
+    </header>
+    <!-- Header End -->
+
+    <!-- Thông báo nổi bật nếu có TempData -->
+    @if (TempData["Success"] != null)
+    {
+        <div class="shell" style="margin-top: 15px;">
+            <div style="background: #e8f5e9; color: #2e7d32; padding: 12px 18px; border-radius: 8px; border: 1px solid #c8e6c9; font-size: 14px; font-weight: 500;">
+                ✓ @TempData["Success"]
+            </div>
+        </div>
+    }
+
+    <!--Begin Main-->
+    @RenderBody()
+    <!--End Main-->
+
+    <!-- Footer Start -->
+    <footer class="footer">
+        <div class="shell footgrid">
+            <div>
+                <div class="logo">TẠP HÓA <em>NHÀ MÌNH</em></div>
+                <p>Tiệm tạp hóa quen thuộc của mọi gia đình. Chuyên cung cấp thực phẩm khô, gia vị, đồ uống, bánh kẹo và nhu yếu phẩm hàng ngày với giá bình dân, giao nhanh tận ngõ.</p>
+            </div>
+            <div>
+                <b>Khám phá</b>
+                <a href="/">Trang chủ</a>
+                <a href="/sanpham">Sản phẩm</a>
+                <a href="/Account/Profile">Tài khoản</a>
+            </div>
+            <div>
+                <b>Hỗ trợ</b>
+                <a href="gio-hang.html">Giỏ hàng</a>
+                <a href="thanh-toan.html">Thanh toán</a>
+                <a href="/Admin">Quản trị</a>
+            </div>
+            <div>
+                <b>Thông tin</b>
+                <p>Việt Nam<br>Địa chỉ: Số 182 Lê Duẩn, TP. Vinh, Nghệ An · Hotline / Zalo: 0387.843.935<br>Mở cửa: 06:00 – 22:30 · (Tất cả các ngày)</p>
+            </div>
         </div>
     </footer>
-    <script src="~/lib/jquery/dist/jquery.min.js"></script>
-    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="~/js/site.js" asp-append-version="true"></script>
+    <!-- Footer End -->
+
+    <div id="toast" class="toast"></div>
+
+    <!-- JS here -->
+    <script src="~/assets/js/data.js"></script>
+    <script src="~/assets/js/app.js"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

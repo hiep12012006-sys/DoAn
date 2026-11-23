@@ -1,0 +1,84 @@
+@model DoAn.Models.Products
+
+@{
+    ViewData["Title"] = Model.ProductName;
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    var related = ViewBag.RelatedProducts as List<DoAn.Models.Products> ?? new List<DoAn.Models.Products>();
+}
+
+<!--Begin Main-->
+<main>
+    <div class="shell">
+        <div class="page-title">
+            <div class="breadcrumb">
+                <a href="/" style="text-decoration:none;color:inherit;">Trang chủ</a> / 
+                <a href="/sanpham" style="text-decoration:none;color:inherit;">Sản phẩm</a> / 
+                <a href="/sanpham?catId=@Model.CategoryID" style="text-decoration:none;color:inherit;">@(Model.Category?.CategoryName ?? "Hàng thiết yếu")</a> / 
+                @Model.ProductName
+            </div>
+            <h1>@Model.ProductName</h1>
+            <span class="muted">@(Model.Category?.CategoryName ?? "Hàng thiết yếu")</span>
+        </div>
+
+        <div class="detail">
+            <img src="@(string.IsNullOrEmpty(Model.ImageURL) ? "https://via.placeholder.com/500?text=No+Image" : Model.ImageURL)" 
+                 alt="@Model.ProductName" 
+                 onerror="this.src='https://via.placeholder.com/500?text=No+Image'" />
+            <div>
+                <div class="eyebrow">HÀNG THIẾT YẾU · CHÍNH HÃNG</div>
+                <h1>@Model.ProductName</h1>
+                <div class="muted">
+                    Nhóm hàng: <b>@(Model.Category?.CategoryName ?? "Chưa phân loại")</b> · 
+                    Đơn vị tính: <b>@Model.Unit</b> · 
+                    Tồn kho: <b>@Model.StockQuantity</b> @Model.Unit
+                </div>
+                <div class="price">@Model.Price.ToString("N0")đ</div>
+                <p>@(string.IsNullOrEmpty(Model.Description) ? "Sản phẩm chất lượng cao, thiết yếu hằng ngày cho gia đình bạn." : Model.Description)</p>
+                
+                <div class="filterline">
+                    <input class="field" type="number" id="qty" min="1" max="@Model.StockQuantity" value="1" style="width:90px">
+                    <button class="btn" type="button" onclick="alert('Đã thêm @Model.ProductName vào giỏ hàng!')">+ Thêm vào giỏ</button>
+                    <a class="btn secondary" href="/sanpham">← Quay lại danh sách</a>
+                </div>
+
+                <div class="panel">
+                    <h2>Thông tin chi tiết</h2>
+                    <p>
+                        Danh mục: <b>@(Model.Category?.CategoryName ?? "Tạp hóa")</b>. 
+                        Đơn vị tính: <b>@Model.Unit</b>. 
+                        Mã sản phẩm: <b>#@Model.ProductID</b>. 
+                        Giá bán lẻ: <b>@Model.Price.ToString("N0") VNĐ</b>.
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        @if (related != null && related.Any())
+        {
+            <div class="section-title" style="margin-top: 40px;">
+                <h2>Sản phẩm cùng danh mục</h2>
+                <span>Có thể bạn cũng cần</span>
+            </div>
+            <div class="products">
+                @foreach (var item in related)
+                {
+                    <article class="product">
+                        <a class="pic" href="/sanpham/chitiet/@item.ProductID">
+                            <img src="@(string.IsNullOrEmpty(item.ImageURL) ? "https://via.placeholder.com/300?text=No+Image" : item.ImageURL)" 
+                                 alt="@item.ProductName" 
+                                 onerror="this.src='https://via.placeholder.com/300?text=No+Image'" />
+                            <span class="tag">@(item.Category?.CategoryName ?? "Tạp hóa")</span>
+                        </a>
+                        <div class="info">
+                            <div class="muted">@item.Unit</div>
+                            <a href="/sanpham/chitiet/@item.ProductID"><h3>@item.ProductName</h3></a>
+                            <div class="price">@item.Price.ToString("N0")đ</div>
+                            <a class="btn small" href="/sanpham/chitiet/@item.ProductID">+ Xem chi tiết</a>
+                        </div>
+                    </article>
+                }
+            </div>
+        }
+    </div>
+</main>
+<!--End Main-->

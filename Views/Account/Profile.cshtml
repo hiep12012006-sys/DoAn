@@ -1,0 +1,46 @@
+@model DoAn.Models.User
+
+@{
+    ViewData["Title"] = "Thông tin tài khoản";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<main>
+    <div class="shell">
+        <div class="page-title">
+            <div class="breadcrumb"><a href="/" style="text-decoration:none;color:inherit;">Trang chủ</a> / Thông tin tài khoản</div>
+            <h1>Xin chào, @Model.FullName</h1>
+            <span class="muted">Vai trò tài khoản: <strong>@(Model.Role?.RoleName ?? "Thành viên")</strong> · Ngày tham gia: @Model.CreatedAt.ToString("dd/MM/yyyy")</span>
+        </div>
+
+        <div class="panel" style="margin-bottom: 30px;">
+            <h2>Thông tin cá nhân</h2>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px; margin-top: 15px;">
+                <div>
+                    <span class="muted" style="font-size: 13px; display: block;">Họ và tên:</span>
+                    <strong style="font-size: 16px;">@Model.FullName</strong>
+                </div>
+                <div>
+                    <span class="muted" style="font-size: 13px; display: block;">Địa chỉ Email:</span>
+                    <strong style="font-size: 16px;">@(Model.Email ?? "Chưa cập nhật")</strong>
+                </div>
+                <div>
+                    <span class="muted" style="font-size: 13px; display: block;">Số điện thoại:</span>
+                    <strong style="font-size: 16px;">@(Model.Phone ?? "Chưa cập nhật")</strong>
+                </div>
+                <div>
+                    <span class="muted" style="font-size: 13px; display: block;">Vai trò hệ thống:</span>
+                    <strong style="font-size: 16px; color: var(--accent,#00897b);">@(Model.Role?.RoleName ?? "Customer")</strong>
+                </div>
+            </div>
+
+            <div style="margin-top: 25px; display: flex; gap: 10px;">
+                @if (User.IsInRole("Admin") || User.IsInRole("Staff"))
+                {
+                    <a href="/Admin" class="btn" style="background:#2c3e50;">⚙ Vào trang Quản trị</a>
+                }
+                <a href="/Account/Logout" class="btn secondary">Đăng xuất</a>
+            </div>
+        </div>
+    </div>
+</main>

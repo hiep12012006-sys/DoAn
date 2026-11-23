@@ -1,0 +1,15 @@
+@model IEnumerable<DoAn.Models.tblMenu>
+
+<nav class="nav">
+    <div class="shell">
+        @if (Model != null && Model.Any())
+        {
+            foreach (var item in Model)
+            {
+                var link = string.IsNullOrEmpty(item.Link) ? "#" : item.Link;
+                var style = link.Contains("/Admin") ? "color:var(--accent,#00897b);font-weight:600;" : "";
+                <a href="@link" style="@style">@item.MenuName</a>
+            }
+        }
+    </div>
+</nav>

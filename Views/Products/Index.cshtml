@@ -1,0 +1,136 @@
+@model IEnumerable<DoAn.Models.Products>
+
+@{
+    ViewData["Title"] = "Tất cả sản phẩm";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    var categories = ViewBag.Categories as List<DoAn.Models.Category> ?? new List<DoAn.Models.Category>();
+    string currentCat = ViewBag.CurrentCat as string ?? "";
+    int? currentCatId = ViewBag.CurrentCatId as int?;
+    string currentSort = ViewBag.CurrentSort as string ?? "default";
+    decimal? currentMaxPrice = ViewBag.CurrentMaxPrice as decimal?;
+    string currentSearch = ViewBag.CurrentSearch as string ?? "";
+}
+
+<!--Begin Main-->
+<main>
+    <div class="shell">
+        <div class="page-title">
+            <div class="breadcrumb"><a href="/" style="text-decoration:none;color:inherit;">Trang chủ</a> / Tất cả sản phẩm</div>
+            <h1>Tất cả sản phẩm</h1>
+            <span class="muted">Mua sắm nhanh với hàng trăm nhu yếu phẩm thiết yếu mỗi ngày (Có sẵn @Model.Count() sản phẩm)</span>
+        </div>
+        <div class="layout">
+            <!-- Sidebar Bộ lọc -->
+            <aside class="sidebar">
+                <h3>Bộ lọc sản phẩm</h3>
+                <div class="sidehead">Danh mục</div>
+                <a class="sideitem @(string.IsNullOrEmpty(currentCat) && !currentCatId.HasValue ? "active" : "")" href="/sanpham">Tất cả sản phẩm</a>
+                @foreach (var c in categories)
+                {
+                    bool isActive = (currentCatId.HasValue && currentCatId.Value == c.CategoryID) || 
+                                    (!string.IsNullOrEmpty(currentCat) && currentCat.Equals(c.CategoryName, StringComparison.OrdinalIgnoreCase));
+                    <a class="sideitem @(isActive ? "active" : "")" href="/sanpham?catId=@c.CategoryID">@c.CategoryName</a>
+                }
+
+                <form id="filterForm" method="get" action="/sanpham" style="margin-top: 15px;">
+                    @if (currentCatId.HasValue)
+                    {
+                        <input type="hidden" name="catId" value="@currentCatId" />
+                    }
+                    else if (!string.IsNullOrEmpty(currentCat))
+                    {
+                        <input type="hidden" name="cat" value="@currentCat" />
+                    }
+                    @if (!string.IsNullOrEmpty(currentSearch))
+                    {
+                        <input type="hidden" name="search" value="@currentSearch" />
+                    }
+
+                    <div class="sidehead">Mức giá tối đa</div>
+                    <select class="field" id="maxprice" name="maxPrice" onchange="this.form.submit()">
+                        <option value="" selected="@(currentMaxPrice == null)">Không giới hạn</option>
+                        <option value="20000" selected="@(currentMaxPrice == 20000)">Dưới 20.000đ</option>
+                        <option value="50000" selected="@(currentMaxPrice == 50000)">Dưới 50.000đ</option>
+                        <option value="100000" selected="@(currentMaxPrice == 100000)">Dưới 100.000đ</option>
+                        <option value="200000" selected="@(currentMaxPrice == 200000)">Dưới 200.000đ</option>
+                    </select>
+
+                    <div class="sidehead" style="margin-top:15px;">Sắp xếp theo</div>
+                    <select class="field" id="sort" name="sort" onchange="this.form.submit()">
+                        <option value="default" selected="@(currentSort == "default")">Mới nhất</option>
+                        <option value="asc" selected="@(currentSort == "asc")">Giá thấp đến cao</option>
+                        <option value="desc" selected="@(currentSort == "desc")">Giá cao đến thấp</option>
+                    </select>
+                </form>
+
+                <div class="notice" style="margin-top: 20px;">
+                    Miễn phí vận chuyển cho đơn hàng từ 200.000đ trong bán kính 3km!
+                </div>
+            </aside>
+
+            <!-- Cột danh sách sản phẩm -->
+            <div>
+                <div class="toolbar">
+                    <b>Danh sách sản phẩm (@Model.Count())</b>
+                    @if (!string.IsNullOrEmpty(currentSearch))
+                    {
+                        <span class="muted" style="margin-left: 10px;">
+                            Tìm kiếm: "<strong>@currentSearch</strong>" - <a href="/sanpham" style="color:var(--accent,#00897b);text-decoration:underline;">Xóa lọc</a>
+                        </span>
+                    }
+                    @if (!string.IsNullOrEmpty(currentCat) || currentCatId.HasValue)
+                    {
+                        <span class="muted" style="margin-left: 10px;">
+                            Danh mục: <strong>@(currentCatId.HasValue ? categories.FirstOrDefault(c => c.CategoryID == currentCatId)?.CategoryName : currentCat)</strong> - <a href="/sanpham" style="color:var(--accent,#00897b);text-decoration:underline;">Tất cả</a>
+                        </span>
+                    }
+                </div>
+
+                <div class="products">
+                    @if (Model != null && Model.Any())
+                    {
+                        foreach (var item in Model)
+                        {
+                            <article class="product">
+                                <a class="pic" href="/sanpham/chitiet/@item.ProductID">
+                                    <img src="@(string.IsNullOrEmpty(item.ImageURL) ? "https://via.placeholder.com/300x300?text=San+Pham" : item.ImageURL)" 
+                                         alt="@item.ProductName" 
+                                         onerror="this.src='https://via.placeholder.com/300x300?text=No+Image'" />
+                                    <span class="tag">@(item.Category?.CategoryName ?? "Hàng thiết yếu")</span>
+                                </a>
+                                <div class="info">
+                                    <div class="muted">@(item.Category?.CategoryName ?? "Sản phẩm") · Bán lẻ theo @item.Unit</div>
+                                    <a href="/sanpham/chitiet/@item.ProductID">
+                                        <h3>@item.ProductName</h3>
+                                    </a>
+                                    <div class="price">@item.Price.ToString("N0")đ</div>
+                                    <div class="muted">
+                                        @if (item.StockQuantity > 0)
+                                        {
+                                            <span>Có sẵn · Còn <b>@item.StockQuantity</b> @item.Unit</span>
+                                        }
+                                        else
+                                        {
+                                            <span style="color: #dc3545; font-weight: bold;">Tạm hết hàng</span>
+                                        }
+                                    </div>
+                                    <a class="btn small" href="/sanpham/chitiet/@item.ProductID">+ Xem chi tiết</a>
+                                </div>
+                            </article>
+                        }
+                    }
+                    else
+                    {
+                        <div style="grid-column: 1 / -1; text-align: center; padding: 50px 20px; background: #fff; border-radius: 8px; border: 1px dashed #ccc;">
+                            <div style="font-size: 36px; margin-bottom: 10px;">🛒</div>
+                            <h3 style="color: #555;">Không tìm thấy sản phẩm nào!</h3>
+                            <p style="color: #888; font-size: 14px;">Hãy thử tìm kiếm với từ khóa khác hoặc xóa bộ lọc danh mục.</p>
+                            <a href="/sanpham" class="btn" style="display: inline-block; margin-top: 10px;">Xem tất cả sản phẩm</a>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+<!--End Main-->

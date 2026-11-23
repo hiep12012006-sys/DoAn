@@ -1,0 +1,67 @@
+@model DoAn.Models.ViewModels.RegisterViewModel
+
+@{
+    ViewData["Title"] = "Đăng ký thành viên";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<main>
+    <div class="shell" style="max-width: 520px; margin: 40px auto;">
+        <div style="background: #fff; border-radius: 12px; padding: 35px 30px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); border: 1px solid #eef2f5;">
+            
+            <div style="text-align: center; margin-bottom: 25px;">
+                <h1 style="font-size: 24px; color: #2c3e50; margin-bottom: 8px;">Đăng ký tài khoản</h1>
+                <p style="color: #7f8c8d; font-size: 14px;">Tạo tài khoản để nhận ưu đãi và mua sắm tiện lợi hơn</p>
+            </div>
+
+            <form asp-action="Register" method="post">
+                <div asp-validation-summary="ModelOnly" style="background: #ffebee; color: #c62828; padding: 12px 16px; border-radius: 8px; margin-bottom: 20px; font-size: 14px;"></div>
+
+                <div style="margin-bottom: 16px;">
+                    <label asp-for="Username" style="display: block; font-weight: 600; font-size: 14px; margin-bottom: 6px; color: #34495e;"></label>
+                    <input asp-for="Username" class="field" style="width: 100%; box-sizing: border-box; padding: 10px 14px; border: 1px solid #ccd1d9; border-radius: 6px;" placeholder="Ví dụ: nguyenvana" />
+                    <span asp-validation-for="Username" style="color: #e74c3c; font-size: 12px; display: block; margin-top: 4px;"></span>
+                </div>
+
+                <div style="margin-bottom: 16px;">
+                    <label asp-for="FullName" style="display: block; font-weight: 600; font-size: 14px; margin-bottom: 6px; color: #34495e;"></label>
+                    <input asp-for="FullName" class="field" style="width: 100%; box-sizing: border-box; padding: 10px 14px; border: 1px solid #ccd1d9; border-radius: 6px;" placeholder="Ví dụ: Nguyễn Văn An" />
+                    <span asp-validation-for="FullName" style="color: #e74c3c; font-size: 12px; display: block; margin-top: 4px;"></span>
+                </div>
+
+                <div style="margin-bottom: 16px;">
+                    <label asp-for="Email" style="display: block; font-weight: 600; font-size: 14px; margin-bottom: 6px; color: #34495e;"></label>
+                    <input asp-for="Email" class="field" style="width: 100%; box-sizing: border-box; padding: 10px 14px; border: 1px solid #ccd1d9; border-radius: 6px;" placeholder="email@gmail.com" />
+                    <span asp-validation-for="Email" style="color: #e74c3c; font-size: 12px; display: block; margin-top: 4px;"></span>
+                </div>
+
+                <div style="margin-bottom: 16px;">
+                    <label asp-for="Phone" style="display: block; font-weight: 600; font-size: 14px; margin-bottom: 6px; color: #34495e;"></label>
+                    <input asp-for="Phone" class="field" style="width: 100%; box-sizing: border-box; padding: 10px 14px; border: 1px solid #ccd1d9; border-radius: 6px;" placeholder="0912345678" />
+                    <span asp-validation-for="Phone" style="color: #e74c3c; font-size: 12px; display: block; margin-top: 4px;"></span>
+                </div>
+
+                <div style="margin-bottom: 16px;">
+                    <label asp-for="Password" style="display: block; font-weight: 600; font-size: 14px; margin-bottom: 6px; color: #34495e;"></label>
+                    <input asp-for="Password" class="field" style="width: 100%; box-sizing: border-box; padding: 10px 14px; border: 1px solid #ccd1d9; border-radius: 6px;" placeholder="Tối thiểu 6 ký tự" />
+                    <span asp-validation-for="Password" style="color: #e74c3c; font-size: 12px; display: block; margin-top: 4px;"></span>
+                </div>
+
+                <div style="margin-bottom: 22px;">
+                    <label asp-for="ConfirmPassword" style="display: block; font-weight: 600; font-size: 14px; margin-bottom: 6px; color: #34495e;"></label>
+                    <input asp-for="ConfirmPassword" class="field" style="width: 100%; box-sizing: border-box; padding: 10px 14px; border: 1px solid #ccd1d9; border-radius: 6px;" placeholder="Nhập lại mật khẩu" />
+                    <span asp-validation-for="ConfirmPassword" style="color: #e74c3c; font-size: 12px; display: block; margin-top: 4px;"></span>
+                </div>
+
+                <button type="submit" class="btn" style="width: 100%; padding: 12px; font-size: 15px; font-weight: 600; border-radius: 6px; cursor: pointer;">
+                    Hoàn tất đăng ký
+                </button>
+            </form>
+
+            <div style="margin-top: 25px; padding-top: 20px; border-top: 1px solid #eee; text-align: center; font-size: 14px; color: #666;">
+                Đã có tài khoản? <a asp-action="Login" style="color: var(--accent, #00897b); font-weight: 600; text-decoration: none;">Đăng nhập tại đây</a>
+            </div>
+
+        </div>
+    </div>
+</main>
