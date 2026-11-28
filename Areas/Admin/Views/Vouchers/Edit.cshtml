@@ -1,0 +1,125 @@
+@model DoAn.Models.Voucher
+@{
+    ViewData["Title"] = "Chỉnh sửa Voucher";
+    Layout = "~/Areas/Admin/Views/Shared/_LayoutAdmin.cshtml";
+}
+
+<main id="main" class="main">
+    <div class="pagetitle">
+        <h1>Chỉnh Sửa Voucher</h1>
+        <nav>
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="/Admin">Trang chủ</a></li>
+                <li class="breadcrumb-item"><a href="/Admin/Vouchers">Quản lý voucher</a></li>
+                <li class="breadcrumb-item active">Chỉnh sửa</li>
+            </ol>
+        </nav>
+    </div>
+
+    <section class="section">
+        <div class="row justify-content-center">
+            <div class="col-lg-8">
+                <div class="card">
+                    <div class="card-body pt-3">
+                        <form asp-action="Edit" method="post" class="row g-3">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" asp-for="VoucherID" />
+
+                            <div class="col-12" asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+                            <!-- Mã voucher & Loại -->
+                            <div class="col-md-6">
+                                <label asp-for="Code" class="form-label fw-bold">Mã Voucher <span class="text-danger">*</span></label>
+                                <input asp-for="Code" class="form-control text-uppercase font-monospace" required />
+                                <span asp-validation-for="Code" class="text-danger small"></span>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label asp-for="VoucherType" class="form-label fw-bold">Loại Voucher <span class="text-danger">*</span></label>
+                                <select asp-for="VoucherType" class="form-select">
+                                    <option value="PRODUCT">🛒 Giảm giá sản phẩm</option>
+                                    <option value="SHIPPING">🚚 Miễn phí vận chuyển (Freeship)</option>
+                                </select>
+                            </div>
+
+                            <!-- Tiêu đề mô tả -->
+                            <div class="col-12">
+                                <label asp-for="Title" class="form-label fw-bold">Tiêu đề mô tả <span class="text-danger">*</span></label>
+                                <input asp-for="Title" class="form-control" required />
+                                <span asp-validation-for="Title" class="text-danger small"></span>
+                            </div>
+
+                            <!-- Kiểu giảm giá & Giá trị giảm -->
+                            <div class="col-md-6">
+                                <label asp-for="DiscountType" class="form-label fw-bold">Kiểu giảm giá <span class="text-danger">*</span></label>
+                                <select asp-for="DiscountType" class="form-select">
+                                    <option value="FIXED">Số tiền cố định (VNĐ)</option>
+                                    <option value="PERCENT">Phần trăm (%)</option>
+                                </select>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label asp-for="DiscountValue" class="form-label fw-bold">Giá trị giảm <span class="text-danger">*</span></label>
+                                <input asp-for="DiscountValue" type="number" step="1000" class="form-control" required />
+                                <span asp-validation-for="DiscountValue" class="text-danger small"></span>
+                            </div>
+
+                            <!-- Đơn tối thiểu & Giảm tối đa -->
+                            <div class="col-md-6">
+                                <label asp-for="MinOrderAmount" class="form-label fw-bold">Đơn hàng tối thiểu (VNĐ)</label>
+                                <input asp-for="MinOrderAmount" type="number" step="1000" class="form-control" />
+                            </div>
+
+                            <div class="col-md-6">
+                                <label asp-for="MaxDiscount" class="form-label fw-bold">Giảm tối đa (nếu là %)</label>
+                                <input asp-for="MaxDiscount" type="number" step="1000" class="form-control" />
+                            </div>
+
+                            <!-- Số lượng phát hành & Còn lại -->
+                            <div class="col-md-4">
+                                <label asp-for="TotalQuantity" class="form-label fw-bold">Tổng số lượng</label>
+                                <input asp-for="TotalQuantity" type="number" class="form-control" required />
+                            </div>
+
+                            <div class="col-md-4">
+                                <label asp-for="RemainingQuantity" class="form-label fw-bold">Số lượng còn lại</label>
+                                <input asp-for="RemainingQuantity" type="number" class="form-control" required />
+                            </div>
+
+                            <div class="col-md-4">
+                                <label asp-for="MaxPerUser" class="form-label fw-bold">Tối đa mỗi khách</label>
+                                <input asp-for="MaxPerUser" type="number" class="form-control" required />
+                            </div>
+
+                            <!-- Ngày bắt đầu & Kết thúc -->
+                            <div class="col-md-6">
+                                <label asp-for="StartDate" class="form-label fw-bold">Ngày bắt đầu</label>
+                                <input asp-for="StartDate" type="date" class="form-control" />
+                            </div>
+
+                            <div class="col-md-6">
+                                <label asp-for="EndDate" class="form-label fw-bold">Ngày kết thúc (HSD)</label>
+                                <input asp-for="EndDate" type="date" class="form-control" />
+                            </div>
+
+                            <!-- Trạng thái kích hoạt -->
+                            <div class="col-12">
+                                <div class="form-check form-switch">
+                                    <input asp-for="IsActive" class="form-check-input" type="checkbox" id="isActiveCheck" />
+                                    <label class="form-check-label fw-bold" for="isActiveCheck">Kích hoạt voucher (Cho phép khách thu thập và áp dụng)</label>
+                                </div>
+                            </div>
+
+                            <div class="col-12 text-end pt-3 border-top">
+                                <a href="/Admin/Vouchers" class="btn btn-secondary me-2">Quay lại</a>
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="bi bi-check-circle me-1"></i> Lưu Cập Nhật
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+</main>

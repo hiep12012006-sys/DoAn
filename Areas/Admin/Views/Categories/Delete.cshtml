@@ -1,0 +1,79 @@
+@model DoAn.Models.Category
+
+@{
+    ViewData["Title"] = "Xóa danh mục";
+    Layout = "~/Areas/Admin/Views/Shared/_LayoutAdmin.cshtml";
+    int prodCount = Model.Products?.Count ?? 0;
+}
+
+<main id="main" class="main">
+    <div class="pagetitle">
+        <h1>Xóa danh mục mua sắm</h1>
+        <nav>
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="/Admin">Trang chủ</a></li>
+                <li class="breadcrumb-item"><a asp-action="Index">Danh mục</a></li>
+                <li class="breadcrumb-item active">Xóa danh mục</li>
+            </ol>
+        </nav>
+    </div>
+
+    <section class="section">
+        <div class="row justify-content-center">
+            <div class="col-lg-7">
+
+                <div class="card border-danger">
+                    <div class="card-header bg-danger text-white fw-bold">
+                        <i class="bi bi-exclamation-triangle-fill me-1"></i> Xác nhận xóa danh mục
+                    </div>
+                    <div class="card-body pt-3">
+                        @if (prodCount > 0)
+                        {
+                            <div class="alert alert-warning d-flex align-items-center" role="alert">
+                                <i class="bi bi-exclamation-circle-fill fs-4 me-2"></i>
+                                <div>
+                                    <strong>Cảnh báo an toàn:</strong> Danh mục này hiện đang có <strong>@prodCount sản phẩm</strong> liên kết. Hệ thống sẽ không cho phép xóa cho đến khi các sản phẩm này được chuyển sang danh mục khác hoặc xóa bỏ.
+                                </div>
+                            </div>
+                        }
+                        else
+                        {
+                            <p class="text-danger fw-bold">Bạn có chắc chắn muốn xóa danh mục mua sắm này không? Hành động này không thể hoàn tác.</p>
+                        }
+
+                        <dl class="row mt-3">
+                            <dt class="col-sm-4 text-muted">Tên danh mục:</dt>
+                            <dd class="col-sm-8 fw-bold fs-5 text-dark">@Model.CategoryName</dd>
+
+                            <dt class="col-sm-4 text-muted">Mô tả:</dt>
+                            <dd class="col-sm-8">@(string.IsNullOrWhiteSpace(Model.Description) ? "—" : Model.Description)</dd>
+
+                            <dt class="col-sm-4 text-muted">Thứ tự hiển thị:</dt>
+                            <dd class="col-sm-8"><span class="badge bg-primary">@Model.DisplayOrder</span></dd>
+
+                            <dt class="col-sm-4 text-muted">Số sản phẩm đang có:</dt>
+                            <dd class="col-sm-8">
+                                <span class="badge @(prodCount > 0 ? "bg-warning text-dark" : "bg-success")">
+                                    @prodCount sản phẩm
+                                </span>
+                            </dd>
+                        </dl>
+
+                        <form asp-action="Delete" method="post" class="mt-4 pt-3 border-top d-flex gap-2">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" asp-for="CategoryID" />
+                            <button type="submit" class="btn btn-danger" @(prodCount > 0 ? "disabled" : "")>
+                                <i class="bi bi-trash me-1"></i> Xác nhận xóa vĩnh viễn
+                            </button>
+                            <a asp-action="Index" class="btn btn-secondary">
+                                <i class="bi bi-arrow-left me-1"></i> Hủy bỏ
+                            </a>
+                        </form>
+
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </section>
+</main>

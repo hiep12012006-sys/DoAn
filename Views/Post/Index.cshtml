@@ -1,0 +1,67 @@
+@model IEnumerable<DoAn.Models.Post>
+
+@{
+    ViewData["Title"] = "Tin tức & Mẹo hay";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    var categories = ViewBag.Categories as List<DoAn.Models.Category> ?? new List<DoAn.Models.Category>();
+}
+
+<main>
+    <div class="shell">
+        <div class="layout">
+            <!-- Sidebar -->
+            <aside class="sidebar">
+                <h3>☰ Danh mục mua sắm</h3>
+                @foreach (var c in categories)
+                {
+                    <a class="sideitem" href="/sanpham?catId=@c.CategoryID">@c.CategoryName →</a>
+                }
+                <div class="sidehead">Trang</div>
+                <a class="sideitem" href="/sanpham">Tất cả sản phẩm →</a>
+                <a class="sideitem" href="/baiviet" style="font-weight: bold; color: var(--green);">Mẹo hay & Tin tức →</a>
+            </aside>
+
+            <!-- Cột nội dung chính -->
+            <div>
+                <div class="section-title">
+                    <h2>📰 Mẹo hay & Tin tức gia đình</h2>
+                    <span>@Model.Count() bài viết</span>
+                </div>
+
+                <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 20px; margin-top: 20px;">
+                    @if (Model != null && Model.Any())
+                    {
+                        foreach (var item in Model)
+                        {
+                            <article class="product" style="display: flex; flex-direction: column; text-align: left; overflow: hidden; border-radius: 12px; border: 1px solid #e2e8f0; background: #fff;">
+                                <a href="/baiviet/chitiet/@item.PostID" style="display: block; height: 180px; overflow: hidden;">
+                                    <img src="@(string.IsNullOrEmpty(item.Images) ? "https://images.unsplash.com/photo-1542838132-92c53300491e?w=600" : item.Images)" 
+                                         alt="@item.Title" 
+                                         style="width: 100%; height: 100%; object-fit: cover;" 
+                                         onerror="this.src='https://images.unsplash.com/photo-1542838132-92c53300491e?w=600'" />
+                                </a>
+                                <div style="padding: 16px; display: flex; flex-direction: column; flex-grow: 1;">
+                                    <div style="font-size: 13px; color: #64748b; margin-bottom: 8px;">
+                                        <span>✍️ @item.Author</span> · 
+                                        <span>📅 @item.CreatedAt.ToString("dd/MM/yyyy")</span>
+                                    </div>
+                                    <a href="/baiviet/chitiet/@item.PostID" style="text-decoration: none; color: #1e293b;">
+                                        <h3 style="font-size: 17px; font-weight: 600; margin: 0 0 10px 0; line-height: 1.4;">@item.Title</h3>
+                                    </a>
+                                    <p style="font-size: 14px; color: #475569; line-height: 1.5; margin-bottom: 16px; flex-grow: 1;">
+                                        @(item.Abstract?.Length > 120 ? item.Abstract.Substring(0, 120) + "..." : item.Abstract)
+                                    </p>
+                                    <a class="btn small" href="/baiviet/chitiet/@item.PostID" style="align-self: flex-start;">Đọc tiếp →</a>
+                                </div>
+                            </article>
+                        }
+                    }
+                    else
+                    {
+                        <p class="text-muted">Chưa có bài viết nào.</p>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</main>

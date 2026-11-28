@@ -1,0 +1,104 @@
+@model IEnumerable<DoAn.Models.Post>
+
+@{
+    ViewData["Title"] = "Quản lý Bài viết";
+    Layout = "~/Areas/Admin/Views/Shared/_LayoutAdmin.cshtml";
+}
+
+<main id="main" class="main">
+    <div class="pagetitle">
+        <h1>Quản lý Bài viết & Tin tức</h1>
+        <nav>
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="/Admin">Trang chủ</a></li>
+                <li class="breadcrumb-item">Bài viết</li>
+                <li class="breadcrumb-item active">Danh sách bài viết</li>
+            </ol>
+        </nav>
+    </div>
+
+    <section class="section">
+        <div class="row">
+            <div class="col-lg-12">
+
+                @if (TempData["Success"] != null)
+                {
+                    <div class="alert alert-success alert-dismissible fade show" role="alert">
+                        <i class="bi bi-check-circle me-1"></i>
+                        @TempData["Success"]
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                }
+
+                <div class="card">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 pt-3 pb-2 border-bottom mb-3">
+                            <h5 class="card-title p-0 m-0"><i class="bi bi-newspaper me-1"></i> Danh sách bài viết tin tức cửa hàng</h5>
+                            <a asp-action="Create" class="btn btn-primary">
+                                <i class="bi bi-plus-circle me-1"></i> Viết bài mới
+                            </a>
+                        </div>
+
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>STT</th>
+                                        <th>Ảnh</th>
+                                        <th>Tiêu đề</th>
+                                        <th>Tác giả</th>
+                                        <th>Ngày đăng</th>
+                                        <th>Trạng thái</th>
+                                        <th class="text-center">Thao tác</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @{ int stt = 1; }
+                                    @foreach (var item in Model)
+                                    {
+                                        <tr>
+                                            <td class="fw-bold text-muted">@(stt++)</td>
+                                            <td>
+                                                <img src="@(string.IsNullOrEmpty(item.Images) ? "/admin/assets/img/card.jpg" : item.Images)" 
+                                                     alt="@item.Title" 
+                                                     class="rounded border" 
+                                                     style="width: 80px; height: 50px; object-fit: cover;" 
+                                                     onerror="this.src='/admin/assets/img/card.jpg'" />
+                                            </td>
+                                            <td>
+                                                <strong>@item.Title</strong>
+                                                <br /><small class="text-muted">@(item.Abstract?.Length > 80 ? item.Abstract.Substring(0, 80) + "..." : item.Abstract)</small>
+                                            </td>
+                                            <td><span class="badge bg-light text-dark border">@item.Author</span></td>
+                                            <td>@item.CreatedAt.ToString("dd/MM/yyyy HH:mm")</td>
+                                            <td>
+                                                @if (item.IsActive)
+                                                {
+                                                    <span class="badge bg-success">Đã duyệt</span>
+                                                }
+                                                else
+                                                {
+                                                    <span class="badge bg-secondary">Nháp</span>
+                                                }
+                                            </td>
+                                            <td class="text-center">
+                                                <a asp-action="Edit" asp-route-id="@item.PostID" class="btn btn-sm btn-outline-warning" title="Chỉnh sửa">
+                                                    <i class="bi bi-pencil-square"></i>
+                                                </a>
+                                                <a asp-action="Delete" asp-route-id="@item.PostID" class="btn btn-sm btn-outline-danger" title="Xóa">
+                                                    <i class="bi bi-trash"></i>
+                                                </a>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </section>
+</main>

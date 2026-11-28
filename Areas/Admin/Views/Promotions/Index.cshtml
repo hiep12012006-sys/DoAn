@@ -1,0 +1,156 @@
+@model IEnumerable<DoAn.Models.Promotion>
+
+@{
+    ViewData["Title"] = "Quản lý Khuyến mãi & Flash Sale";
+    Layout = "~/Areas/Admin/Views/Shared/_LayoutAdmin.cshtml";
+    var now = DateTime.Now;
+}
+
+<main id="main" class="main">
+    <div class="pagetitle">
+        <h1>Quản lý Khuyến mãi & Flash Sale</h1>
+        <nav>
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="/Admin">Trang chủ</a></li>
+                <li class="breadcrumb-item">Marketing</li>
+                <li class="breadcrumb-item active">Danh sách khuyến mãi</li>
+            </ol>
+        </nav>
+    </div>
+
+    <section class="section">
+        <div class="row">
+            <div class="col-lg-12">
+
+                @if (TempData["Success"] != null)
+                {
+                    <div class="alert alert-success alert-dismissible fade show" role="alert">
+                        <i class="bi bi-check-circle me-1"></i>
+                        @TempData["Success"]
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                }
+
+                <div class="card">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 pt-3 pb-2 border-bottom mb-3">
+                            <h5 class="card-title p-0 m-0">
+                                <i class="bi bi-percent me-1"></i> Các chiến dịch khuyến mãi giảm giá trực tiếp theo sản phẩm
+                            </h5>
+                            <a asp-action="Create" class="btn btn-primary">
+                                <i class="bi bi-plus-circle me-1"></i> Tạo chiến dịch khuyến mãi mới
+                            </a>
+                        </div>
+
+                        <!-- Bộ lọc trạng thái -->
+                        <div class="btn-group btn-group-sm mb-3" role="group">
+                            <a href="/Admin/Promotions" class="btn @(string.IsNullOrEmpty(ViewBag.CurrentStatus) ? "btn-primary" : "btn-outline-primary")">Tất cả</a>
+                            <a href="/Admin/Promotions?status=active" class="btn @(ViewBag.CurrentStatus == "active" ? "btn-success" : "btn-outline-success")">Đang diễn ra</a>
+                            <a href="/Admin/Promotions?status=upcoming" class="btn @(ViewBag.CurrentStatus == "upcoming" ? "btn-warning" : "btn-outline-warning")">Sắp diễn ra</a>
+                            <a href="/Admin/Promotions?status=expired" class="btn @(ViewBag.CurrentStatus == "expired" ? "btn-secondary" : "btn-outline-secondary")">Đã kết thúc</a>
+                        </div>
+
+                        <div class="table-responsive">
+                            @{
+                                var promoList = Model.ToList();
+                            }
+                            <table class="table table-hover align-middle">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th style="width: 50px;">STT</th>
+                                        <th>Tên chương trình</th>
+                                        <th>Thời gian áp dụng</th>
+                                        <th class="text-center" style="width: 140px;">Số sản phẩm Sale</th>
+                                        <th class="text-center" style="width: 140px;">Trạng thái</th>
+                                        <th class="text-center" style="width: 130px;">Thao tác</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @if (promoList.Any())
+                                    {
+                                        for (int i = 0; i < promoList.Count; i++)
+                                        {
+                                            var item = promoList[i];
+                                            int prodCount = item.PromotionProducts?.Count ?? 0;
+                                            bool isActive = (item.StartAt <= now && item.EndAt >= now);
+                                            bool isUpcoming = (item.StartAt > now);
+                                            bool isExpired = (item.EndAt < now);
+
+                                            <tr>
+                                                <td class="fw-bold text-muted text-center">@(i + 1)</td>
+                                                <td>
+                                                    <a asp-action="Details" asp-route-id="@item.PromotionID" class="fw-bold text-primary fs-6 text-decoration-none">
+                                                        @item.PromotionName
+                                                    </a>
+                                                    <div class="text-muted small">
+                                                        @(string.IsNullOrWhiteSpace(item.Description) ? "—" : item.Description)
+                                                    </div>
+                                                </td>
+                                                <td>
+                                                    <div class="small">
+                                                        <i class="bi bi-calendar-event me-1 text-success"></i>Từ: @item.StartAt.ToString("dd/MM/yyyy HH:mm")<br />
+                                                        <i class="bi bi-calendar-check me-1 text-danger"></i>Đến: @item.EndAt.ToString("dd/MM/yyyy HH:mm")
+                                                    </div>
+                                                </td>
+                                                <td class="text-center">
+                                                    <span class="badge bg-light text-dark border">
+                                                        <i class="bi bi-tags me-1 text-primary"></i>@prodCount sản phẩm
+                                                    </span>
+                                                </td>
+                                                <td class="text-center">
+                                                    @if (isActive)
+                                                    {
+                                                        <span class="badge bg-success" style="font-size: 12px; padding: 5px 10px;">
+                                                            <i class="bi bi-lightning-fill me-1"></i>Đang diễn ra
+                                                        </span>
+                                                    }
+                                                    else if (isUpcoming)
+                                                    {
+                                                        <span class="badge bg-warning text-dark" style="font-size: 12px; padding: 5px 10px;">
+                                                            <i class="bi bi-clock-history me-1"></i>Sắp diễn ra
+                                                        </span>
+                                                    }
+                                                    else
+                                                    {
+                                                        <span class="badge bg-secondary" style="font-size: 12px; padding: 5px 10px;">
+                                                            <i class="bi bi-x-circle me-1"></i>Đã kết thúc
+                                                        </span>
+                                                    }
+                                                </td>
+                                                <td class="text-center">
+                                                    <a asp-action="Details" asp-route-id="@item.PromotionID" class="btn btn-sm btn-outline-info" title="Xem chi tiết">
+                                                        <i class="bi bi-eye"></i>
+                                                    </a>
+                                                    <a asp-action="Edit" asp-route-id="@item.PromotionID" class="btn btn-sm btn-outline-warning" title="Chỉnh sửa">
+                                                        <i class="bi bi-pencil-square"></i>
+                                                    </a>
+                                                    <form asp-action="Delete" asp-route-id="@item.PromotionID" method="post" class="d-inline" onsubmit="return confirm('Bạn có chắc muốn xóa chương trình khuyến mãi [@item.PromotionName]?');">
+                                                        @Html.AntiForgeryToken()
+                                                        <button type="submit" class="btn btn-sm btn-outline-danger" title="Xóa">
+                                                            <i class="bi bi-trash"></i>
+                                                        </button>
+                                                    </form>
+                                                </td>
+                                            </tr>
+                                        }
+                                    }
+                                    else
+                                    {
+                                        <tr>
+                                            <td colspan="6" class="text-center py-4 text-muted">
+                                                <i class="bi bi-percent fs-3 d-block mb-1"></i>
+                                                Chưa có chương trình khuyến mãi nào.
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </section>
+</main>

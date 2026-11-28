@@ -1,0 +1,207 @@
+@model DoAn.Models.Order
+@{
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <title>Hóa đơn bán hàng #@Model.OrderCode - Tạp Hóa Nhà Mình</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            color: #333;
+            margin: 0;
+            padding: 30px;
+            background: #fff;
+        }
+        .invoice-box {
+            max-width: 800px;
+            margin: auto;
+            border: 1px solid #eee;
+            padding: 30px;
+            box-shadow: 0 0 10px rgba(0, 0, 0, .15);
+            font-size: 14px;
+            line-height: 24px;
+        }
+        .header-table, .items-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        .header-table td {
+            vertical-align: top;
+        }
+        .store-name {
+            font-size: 22px;
+            font-weight: bold;
+            color: #087e50;
+            text-transform: uppercase;
+        }
+        .invoice-title {
+            text-align: center;
+            font-size: 24px;
+            font-weight: bold;
+            margin: 25px 0 10px;
+            color: #1e293b;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        .invoice-subtitle {
+            text-align: center;
+            font-size: 13px;
+            color: #666;
+            margin-bottom: 25px;
+        }
+        .info-section {
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            padding: 15px;
+            margin-bottom: 25px;
+            background: #fafafa;
+        }
+        .items-table th, .items-table td {
+            border: 1px solid #ddd;
+            padding: 10px;
+        }
+        .items-table th {
+            background-color: #f2f2f2;
+            text-align: left;
+            font-weight: bold;
+        }
+        .text-right {
+            text-align: right;
+        }
+        .text-center {
+            text-align: center;
+        }
+        .total-row td {
+            font-weight: bold;
+            font-size: 16px;
+        }
+        .signatures {
+            margin-top: 40px;
+            display: flex;
+            justify-content: space-between;
+            text-align: center;
+        }
+        .signatures div {
+            width: 30%;
+        }
+        .signatures .sign-title {
+            font-weight: bold;
+            margin-bottom: 60px;
+        }
+        @@media print {
+            body { padding: 0; }
+            .invoice-box { border: none; box-shadow: none; }
+            .no-print { display: none; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="no-print" style="max-width: 800px; margin: 0 auto 20px; text-align: right;">
+        <button onclick="window.print()" style="background: #087e50; color: #fff; padding: 10px 20px; font-weight: bold; border: none; border-radius: 4px; cursor: pointer;">
+            🖨️ In hóa đơn này
+        </button>
+        <button onclick="window.close()" style="background: #6c757d; color: #fff; padding: 10px 15px; border: none; border-radius: 4px; cursor: pointer; margin-left: 8px;">
+            Đóng
+        </button>
+    </div>
+
+    <div class="invoice-box">
+        <!-- Thông tin cửa hàng -->
+        <table class="header-table">
+            <tr>
+                <td>
+                    <div class="store-name">TẠP HÓA NHÀ MÌNH</div>
+                    <div>Địa chỉ: Số 182 Lê Duẩn, TP. Vinh, Nghệ An</div>
+                    <div>Hotline / Zalo: 0387.843.935</div>
+                    <div>Website: taphoanhaminh.vn</div>
+                </td>
+                <td class="text-right">
+                    <div><strong>Mã đơn: #@Model.OrderCode</strong></div>
+                    <div>Ngày in: @DateTime.Now.ToString("dd/MM/yyyy HH:mm")</div>
+                    <div>Trạng thái: <strong>@Model.Status</strong></div>
+                </td>
+            </tr>
+        </table>
+
+        <div class="invoice-title">PHIẾU BÁN HÀNG & GIAO NHẬN</div>
+        <div class="invoice-subtitle">Thời gian đặt: @Model.OrderDate.ToString("dd/MM/yyyy HH:mm")</div>
+
+        <!-- Thông tin khách hàng nhận -->
+        <div class="info-section">
+            <div>Người nhận hàng: <strong>@Model.ReceiverName</strong></div>
+            <div>Số điện thoại: <strong>@Model.ReceiverPhone</strong></div>
+            <div>Địa chỉ nhận: <strong>@Model.AddressDetail</strong></div>
+            <div>Phương thức thanh toán: <strong>@Model.PaymentMethod</strong></div>
+            @if (!string.IsNullOrEmpty(Model.Note))
+            {
+                <div>Ghi chú: <em>@Model.Note</em></div>
+            }
+        </div>
+
+        <!-- Bảng sản phẩm -->
+        <table class="items-table">
+            <thead>
+                <tr>
+                    <th class="text-center" style="width: 40px;">STT</th>
+                    <th>Tên sản phẩm</th>
+                    <th class="text-right" style="width: 110px;">Đơn giá</th>
+                    <th class="text-center" style="width: 70px;">SL</th>
+                    <th class="text-right" style="width: 120px;">Thành tiền</th>
+                </tr>
+            </thead>
+            <tbody>
+                @{ int stt = 1; }
+                @foreach (var item in Model.OrderItems)
+                {
+                    <tr>
+                        <td class="text-center">@(stt++)</td>
+                        <td>
+                            <strong>@item.ProductName</strong>
+                        </td>
+                        <td class="text-right">@item.UnitPrice.ToString("N0")đ</td>
+                        <td class="text-center">@item.Quantity</td>
+                        <td class="text-right">@item.LineTotal.ToString("N0")đ</td>
+                    </tr>
+                }
+                <tr>
+                    <td colspan="4" class="text-right">Tạm tính:</td>
+                    <td class="text-right">@Model.Subtotal.ToString("N0")đ</td>
+                </tr>
+                <tr>
+                    <td colspan="4" class="text-right">Phí vận chuyển:</td>
+                    <td class="text-right">@(Model.ShippingFee == 0 ? "Miễn phí" : Model.ShippingFee.ToString("N0") + "đ")</td>
+                </tr>
+                <tr class="total-row">
+                    <td colspan="4" class="text-right" style="color: #087e50;">TỔNG THANH TOÁN:</td>
+                    <td class="text-right" style="color: #ee4d2d;">@Model.TotalAmount.ToString("N0")đ</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <!-- Chữ ký các bên -->
+        <div class="signatures">
+            <div>
+                <div class="sign-title">Người nhận hàng</div>
+                <div>(Ký, ghi rõ họ tên)</div>
+            </div>
+            <div>
+                <div class="sign-title">Nhân viên giao hàng</div>
+                <div>(Ký, ghi rõ họ tên)</div>
+            </div>
+            <div>
+                <div class="sign-title">Người lập phiếu</div>
+                <div>(Ký, ghi rõ họ tên)</div>
+            </div>
+        </div>
+
+        <div style="margin-top: 35px; text-align: center; font-size: 12px; color: #888; border-top: 1px dashed #ccc; padding-top: 12px;">
+            Cảm ơn quý khách đã mua sắm tại Tạp Hóa Nhà Mình! Quý khách vui lòng kiểm tra hàng hóa trước khi thanh toán.
+        </div>
+    </div>
+
+</body>
+</html>

@@ -1,13 +1,17 @@
 @using DoAn.Areas.Admin.Models
 @model IList<AdminMenu>
 
+@{
+    var currentPath = ViewContext.HttpContext.Request.Path.Value ?? "";
+}
+
 <!-- ======= Sidebar ======= -->
 <aside id="sidebar" class="sidebar">
 
   <ul class="sidebar-nav" id="sidebar-nav">
 
     <li class="nav-item">
-      <a class="nav-link " href="/Admin">
+      <a class="nav-link @(currentPath.Equals("/Admin", StringComparison.OrdinalIgnoreCase) || currentPath.Equals("/Admin/Home", StringComparison.OrdinalIgnoreCase) || currentPath.Equals("/Admin/Home/Index", StringComparison.OrdinalIgnoreCase) ? "" : "collapsed")" href="/Admin">
         <i class="bi bi-grid"></i>
         <span>Bảng điều khiển</span>
       </a>
@@ -15,78 +19,55 @@
 
     @foreach (var item in Model.Where(m => m.ItemLevel == 1).OrderBy(m => m.ItemOrder))
     {
-        var pid = item.AdminMenuID;
-        var sMenu = Model.Where(p => p.ParentLevel == pid).OrderBy(p => p.ItemOrder).ToList();
+        var targetUrl = !string.IsNullOrEmpty(item.ControllerName) 
+            ? $"/Admin/{item.ControllerName}" 
+            : "#";
+        bool isActive = !string.IsNullOrEmpty(item.ControllerName) && currentPath.StartsWith($"/Admin/{item.ControllerName}", StringComparison.OrdinalIgnoreCase);
+
         <li class="nav-item">
-            <a class="nav-link collapsed" data-bs-target="#@item.ItemTarget" data-bs-toggle="collapse" href="#">
-                <i class="@item.Icon"></i><span>@item.ItemName</span><i class="bi bi-chevron-down ms-auto"></i>
+            <a class="nav-link @(isActive ? "" : "collapsed")" href="@targetUrl">
+                <i class="@(string.IsNullOrEmpty(item.Icon) ? "bi bi-circle" : item.Icon)"></i>
+                <span>@item.ItemName</span>
             </a>
-            @if (sMenu != null)
-            {
-                <ul id="@item.IdName" class="nav-content collapse " data-bs-parent="#sidebar-nav">
-                    @foreach (var smn in sMenu)
-                    {
-                        <li>
-                            <a href="/Admin/@smn.ControllerName/@smn.ActionName">
-                                <i class="bi bi-circle"></i><span>@smn.ItemName</span>
-                            </a>
-                        </li>
-                    }
-                </ul>
-            }
         </li>
     }
 
-    <li class="nav-heading">Pages</li>
+    <li class="nav-heading">Hệ thống</li>
 
     <li class="nav-item">
-      <a class="nav-link collapsed" href="#">
+      <a class="nav-link @(currentPath.Contains("/Admin/Home/Profile") ? "" : "collapsed")" href="/Admin/Home/Profile">
         <i class="bi bi-person"></i>
-        <span>Profile</span>
+        <span>Hồ sơ cá nhân</span>
       </a>
-    </li><!-- End Profile Page Nav -->
+    </li>
 
     <li class="nav-item">
-      <a class="nav-link collapsed" href="#">
+      <a class="nav-link @(currentPath.Contains("/Admin/Home/Faq") ? "" : "collapsed")" href="/Admin/Home/Faq">
         <i class="bi bi-question-circle"></i>
-        <span>F.A.Q</span>
+        <span>Hỏi đáp thường gặp</span>
       </a>
-    </li><!-- End F.A.Q Page Nav -->
+    </li>
 
     <li class="nav-item">
-      <a class="nav-link collapsed" href="#">
+      <a class="nav-link @(currentPath.Contains("/Admin/Home/Contact") ? "" : "collapsed")" href="/Admin/Home/Contact">
         <i class="bi bi-envelope"></i>
-        <span>Contact</span>
+        <span>Liên hệ hỗ trợ</span>
       </a>
-    </li><!-- End Contact Page Nav -->
+    </li>
 
     <li class="nav-item">
-      <a class="nav-link collapsed" href="#">
-        <i class="bi bi-card-list"></i>
-        <span>Register</span>
-      </a>
-    </li><!-- End Register Page Nav -->
-
-    <li class="nav-item">
-      <a class="nav-link collapsed" href="#">
-        <i class="bi bi-box-arrow-in-right"></i>
-        <span>Login</span>
-      </a>
-    </li><!-- End Login Page Nav -->
-
-    <li class="nav-item">
-      <a class="nav-link collapsed" href="#">
+      <a class="nav-link @(currentPath.Contains("/Admin/Home/Error404") ? "" : "collapsed")" href="/Admin/Home/Error404">
         <i class="bi bi-dash-circle"></i>
-        <span>Error 404</span>
+        <span>Trang lỗi 404</span>
       </a>
-    </li><!-- End Error 404 Page Nav -->
+    </li>
 
     <li class="nav-item">
-      <a class="nav-link collapsed" href="#">
-        <i class="bi bi-file-earmark"></i>
-        <span>Blank</span>
+      <a class="nav-link collapsed text-danger" href="/Account/Logout">
+        <i class="bi bi-box-arrow-right text-danger"></i>
+        <span>Đăng xuất</span>
       </a>
-    </li><!-- End Blank Page Nav -->
+    </li>
 
   </ul>
 

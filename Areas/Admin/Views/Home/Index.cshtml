@@ -1,647 +1,460 @@
-﻿<main id="main" class="main">
+@using DoAn.Models
+@{
+    ViewData["Title"] = "Bảng điều khiển - Thống kê doanh thu";
+    Layout = "~/Areas/Admin/Views/Shared/_LayoutAdmin.cshtml";
 
-    <div class="pagetitle">
-      <h1>Dashboard</h1>
-      <nav>
-        <ol class="breadcrumb">
-          <li class="breadcrumb-item"><a href="index.html">Home</a></li>
-          <li class="breadcrumb-item active">Dashboard</li>
-        </ol>
-      </nav>
+    var selectedYear = ViewBag.SelectedYear as int? ?? DateTime.Now.Year;
+    var selectedFromMonth = ViewBag.SelectedFromMonth as int? ?? 1;
+    var selectedToMonth = ViewBag.SelectedToMonth as int? ?? DateTime.Now.Month;
+    var availableYears = ViewBag.AvailableYears as List<int> ?? new List<int> { DateTime.Now.Year };
+
+    decimal totalRevenue = ViewBag.TotalRevenue ?? 0m;
+    int totalOrders = ViewBag.TotalOrders ?? 0;
+    int completedOrders = ViewBag.CompletedOrders ?? 0;
+    int processingOrders = ViewBag.ProcessingOrders ?? 0;
+    int cancelledOrders = ViewBag.CancelledOrders ?? 0;
+
+    var monthlyLabels = ViewBag.MonthlyLabels as List<string> ?? new List<string>();
+    var monthlyRevenues = ViewBag.MonthlyRevenues as List<decimal> ?? new List<decimal>();
+    var monthlyOrderCounts = ViewBag.MonthlyOrderCounts as List<int> ?? new List<int>();
+
+    var recentOrders = ViewBag.RecentOrders as List<Order> ?? new List<Order>();
+}
+
+<main id="main" class="main">
+
+    <div class="pagetitle d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+        <div>
+            <h1 style="color: #087e50; font-weight: 700;">Báo Cáo & Thống Kê Doanh Thu</h1>
+            <nav>
+                <ol class="breadcrumb mb-0">
+                    <li class="breadcrumb-item"><a href="/Admin">Trang chủ</a></li>
+                    <li class="breadcrumb-item active">Thống kê doanh thu</li>
+                </ol>
+            </nav>
+        </div>
+
+        <!-- Bộ lọc thời gian: Từ tháng... Đến tháng... Năm... -->
+        <div class="card p-2 mb-0 shadow-sm border-0" style="background: #f8fafc; border-radius: 10px;">
+            <form method="get" action="/Admin/Home/Index" class="d-flex align-items-center flex-wrap gap-2">
+                <div class="d-flex align-items-center gap-1">
+                    <span class="text-muted small fw-bold"><i class="bi bi-calendar3"></i> Năm:</span>
+                    <select name="year" class="form-select form-select-sm" style="width: 95px; font-weight: 600;">
+                        @foreach (var y in availableYears)
+                        {
+                            if (y == selectedYear)
+                            {
+                                <option value="@y" selected>@y</option>
+                            }
+                            else
+                            {
+                                <option value="@y">@y</option>
+                            }
+                        }
+                    </select>
+                </div>
+
+                <div class="d-flex align-items-center gap-1">
+                    <span class="text-muted small fw-bold">Từ tháng:</span>
+                    <select name="fromMonth" class="form-select form-select-sm" style="width: 100px;">
+                        @for (int m = 1; m <= 12; m++)
+                        {
+                            if (m == selectedFromMonth)
+                            {
+                                <option value="@m" selected>Tháng @m</option>
+                            }
+                            else
+                            {
+                                <option value="@m">Tháng @m</option>
+                            }
+                        }
+                    </select>
+                </div>
+
+                <div class="d-flex align-items-center gap-1">
+                    <span class="text-muted small fw-bold">Đến tháng:</span>
+                    <select name="toMonth" class="form-select form-select-sm" style="width: 100px;">
+                        @for (int m = 1; m <= 12; m++)
+                        {
+                            if (m == selectedToMonth)
+                            {
+                                <option value="@m" selected>Tháng @m</option>
+                            }
+                            else
+                            {
+                                <option value="@m">Tháng @m</option>
+                            }
+                        }
+                    </select>
+                </div>
+
+                <button type="submit" class="btn btn-sm btn-success px-3 fw-bold" style="background: #087e50; border-color: #087e50;">
+                    <i class="bi bi-funnel-fill me-1"></i> Xem thống kê
+                </button>
+            </form>
+        </div>
     </div><!-- End Page Title -->
 
     <section class="section dashboard">
-      <div class="row">
-
-        <!-- Left side columns -->
-        <div class="col-lg-8">
-          <div class="row">
-
-            <!-- Sales Card -->
-            <div class="col-xxl-4 col-md-6">
-              <div class="card info-card sales-card">
-
-                <div class="filter">
-                  <a class="icon" href="#" data-bs-toggle="dropdown"><i class="bi bi-three-dots"></i></a>
-                  <ul class="dropdown-menu dropdown-menu-end dropdown-menu-arrow">
-                    <li class="dropdown-header text-start">
-                      <h6>Filter</h6>
-                    </li>
-
-                    <li><a class="dropdown-item" href="#">Today</a></li>
-                    <li><a class="dropdown-item" href="#">This Month</a></li>
-                    <li><a class="dropdown-item" href="#">This Year</a></li>
-                  </ul>
-                </div>
-
-                <div class="card-body">
-                  <h5 class="card-title">Sales <span>| Today</span></h5>
-
-                  <div class="d-flex align-items-center">
-                    <div class="card-icon rounded-circle d-flex align-items-center justify-content-center">
-                      <i class="bi bi-cart"></i>
+        <!-- 4 Thẻ chỉ số tổng quan (KPI Cards) -->
+        <div class="row">
+            <!-- Doanh thu -->
+            <div class="col-xxl-3 col-md-6 mb-3">
+                <div class="card info-card revenue-card h-100 shadow-sm border-0" style="border-left: 4px solid #087e50 !important;">
+                    <div class="card-body">
+                        <h5 class="card-title text-muted" style="font-size: 13px;">Doanh Thu <span>| T@(selectedFromMonth) - T@(selectedToMonth)/@selectedYear</span></h5>
+                        <div class="d-flex align-items-center">
+                            <div class="card-icon rounded-circle d-flex align-items-center justify-content-center text-white" style="background: #087e50; width: 48px; height: 48px;">
+                                <i class="bi bi-cash-stack" style="font-size: 24px;"></i>
+                            </div>
+                            <div class="ps-3">
+                                <h4 class="mb-0 fw-bold" style="color: #087e50;">@totalRevenue.ToString("N0")₫</h4>
+                                <span class="text-success small fw-bold">@completedOrders đơn</span> <span class="text-muted small">hoàn thành</span>
+                            </div>
+                        </div>
                     </div>
-                    <div class="ps-3">
-                      <h6>145</h6>
-                      <span class="text-success small pt-1 fw-bold">12%</span> <span class="text-muted small pt-2 ps-1">increase</span>
+                </div>
+            </div>
 
+            <!-- Tổng đơn hàng -->
+            <div class="col-xxl-3 col-md-6 mb-3">
+                <div class="card info-card sales-card h-100 shadow-sm border-0" style="border-left: 4px solid #4154f1 !important;">
+                    <div class="card-body">
+                        <h5 class="card-title text-muted" style="font-size: 13px;">Tổng Đơn Hàng <span>| Giai đoạn này</span></h5>
+                        <div class="d-flex align-items-center">
+                            <div class="card-icon rounded-circle d-flex align-items-center justify-content-center text-white" style="background: #4154f1; width: 48px; height: 48px;">
+                                <i class="bi bi-bag-check" style="font-size: 24px;"></i>
+                            </div>
+                            <div class="ps-3">
+                                <h4 class="mb-0 fw-bold" style="color: #4154f1;">@totalOrders</h4>
+                                <span class="text-primary small fw-bold">@processingOrders đơn</span> <span class="text-muted small">đang xử lý / giao</span>
+                            </div>
+                        </div>
                     </div>
-                  </div>
                 </div>
+            </div>
 
-              </div>
-            </div><!-- End Sales Card -->
-
-            <!-- Revenue Card -->
-            <div class="col-xxl-4 col-md-6">
-              <div class="card info-card revenue-card">
-
-                <div class="filter">
-                  <a class="icon" href="#" data-bs-toggle="dropdown"><i class="bi bi-three-dots"></i></a>
-                  <ul class="dropdown-menu dropdown-menu-end dropdown-menu-arrow">
-                    <li class="dropdown-header text-start">
-                      <h6>Filter</h6>
-                    </li>
-
-                    <li><a class="dropdown-item" href="#">Today</a></li>
-                    <li><a class="dropdown-item" href="#">This Month</a></li>
-                    <li><a class="dropdown-item" href="#">This Year</a></li>
-                  </ul>
-                </div>
-
-                <div class="card-body">
-                  <h5 class="card-title">Revenue <span>| This Month</span></h5>
-
-                  <div class="d-flex align-items-center">
-                    <div class="card-icon rounded-circle d-flex align-items-center justify-content-center">
-                      <i class="bi bi-currency-dollar"></i>
+            <!-- Tổng sản phẩm -->
+            <div class="col-xxl-3 col-md-6 mb-3">
+                <div class="card info-card customers-card h-100 shadow-sm border-0" style="border-left: 4px solid #ff771d !important;">
+                    <div class="card-body">
+                        <h5 class="card-title text-muted" style="font-size: 13px;">Hàng Hóa & Tồn Kho <span>| Cửa hàng</span></h5>
+                        <div class="d-flex align-items-center">
+                            <div class="card-icon rounded-circle d-flex align-items-center justify-content-center text-white" style="background: #ff771d; width: 48px; height: 48px;">
+                                <i class="bi bi-box-seam" style="font-size: 24px;"></i>
+                            </div>
+                            <div class="ps-3">
+                                <h4 class="mb-0 fw-bold" style="color: #ff771d;">@ViewBag.TotalProducts</h4>
+                                <span class="text-muted small">Mặt hàng đang kinh doanh</span>
+                            </div>
+                        </div>
                     </div>
-                    <div class="ps-3">
-                      <h6>$3,264</h6>
-                      <span class="text-success small pt-1 fw-bold">8%</span> <span class="text-muted small pt-2 ps-1">increase</span>
+                </div>
+            </div>
 
+            <!-- Khách hàng -->
+            <div class="col-xxl-3 col-md-6 mb-3">
+                <div class="card info-card h-100 shadow-sm border-0" style="border-left: 4px solid #0dcaf0 !important;">
+                    <div class="card-body">
+                        <h5 class="card-title text-muted" style="font-size: 13px;">Khách Hàng <span>| Tài khoản</span></h5>
+                        <div class="d-flex align-items-center">
+                            <div class="card-icon rounded-circle d-flex align-items-center justify-content-center text-white" style="background: #0dcaf0; width: 48px; height: 48px;">
+                                <i class="bi bi-people" style="font-size: 24px;"></i>
+                            </div>
+                            <div class="ps-3">
+                                <h4 class="mb-0 fw-bold" style="color: #0dcaf0;">@ViewBag.TotalCustomers</h4>
+                                <span class="text-muted small">Khách hàng đã đăng ký</span>
+                            </div>
+                        </div>
                     </div>
-                  </div>
                 </div>
+            </div>
+        </div>
 
-              </div>
-            </div><!-- End Revenue Card -->
+        <div class="row">
+            <!-- Cột biểu đồ chính (Doanh thu & Số đơn theo tháng) -->
+            <div class="col-lg-8">
+                <div class="card shadow-sm border-0 mb-4" style="border-radius: 12px;">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-center mb-2 pt-3">
+                            <div>
+                                <h5 class="card-title p-0 m-0 fw-bold" style="color: #1e293b; font-size: 16px;">
+                                    <i class="bi bi-bar-chart-line-fill text-success me-2"></i>Biểu Đồ Doanh Thu & Số Đơn Theo Tháng
+                                </h5>
+                                <span class="text-muted small">Giai đoạn từ Tháng @selectedFromMonth đến Tháng @selectedToMonth năm @selectedYear</span>
+                            </div>
+                            <span class="badge bg-light text-dark border">
+                                Trung bình: @((totalOrders > 0 ? (totalRevenue / totalOrders) : 0).ToString("N0"))₫ / đơn
+                            </span>
+                        </div>
 
-            <!-- Customers Card -->
-            <div class="col-xxl-4 col-xl-12">
-
-              <div class="card info-card customers-card">
-
-                <div class="filter">
-                  <a class="icon" href="#" data-bs-toggle="dropdown"><i class="bi bi-three-dots"></i></a>
-                  <ul class="dropdown-menu dropdown-menu-end dropdown-menu-arrow">
-                    <li class="dropdown-header text-start">
-                      <h6>Filter</h6>
-                    </li>
-
-                    <li><a class="dropdown-item" href="#">Today</a></li>
-                    <li><a class="dropdown-item" href="#">This Month</a></li>
-                    <li><a class="dropdown-item" href="#">This Year</a></li>
-                  </ul>
-                </div>
-
-                <div class="card-body">
-                  <h5 class="card-title">Customers <span>| This Year</span></h5>
-
-                  <div class="d-flex align-items-center">
-                    <div class="card-icon rounded-circle d-flex align-items-center justify-content-center">
-                      <i class="bi bi-people"></i>
+                        <!-- Vùng vẽ ApexCharts -->
+                        <div id="monthlyRevenueChart" style="min-height: 360px;"></div>
                     </div>
-                    <div class="ps-3">
-                      <h6>1244</h6>
-                      <span class="text-danger small pt-1 fw-bold">12%</span> <span class="text-muted small pt-2 ps-1">decrease</span>
+                </div>
 
+                <!-- Bảng 5 đơn hàng gần nhất -->
+                <div class="card shadow-sm border-0" style="border-radius: 12px;">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-center mb-3 pt-3">
+                            <h5 class="card-title p-0 m-0 fw-bold" style="font-size: 15px;">
+                                <i class="bi bi-clock-history me-1 text-primary"></i> Đơn Hàng Gần Đây
+                            </h5>
+                            <a href="/Admin/Orders" class="btn btn-sm btn-outline-success">Xem tất cả đơn →</a>
+                        </div>
+
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle mb-0" style="font-size: 13px;">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Mã đơn</th>
+                                        <th>Khách nhận</th>
+                                        <th>Thời gian</th>
+                                        <th>Tổng tiền</th>
+                                        <th>Trạng thái</th>
+                                        <th>Thao tác</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @if (recentOrders.Any())
+                                    {
+                                        foreach (var ord in recentOrders)
+                                        {
+                                            <tr>
+                                                <td class="fw-bold text-primary">#@ord.OrderCode</td>
+                                                <td>
+                                                    <strong>@ord.ReceiverName</strong>
+                                                    <div class="text-muted small">@ord.ReceiverPhone</div>
+                                                </td>
+                                                <td>@ord.OrderDate.ToString("dd/MM/yyyy HH:mm")</td>
+                                                <td class="fw-bold text-danger">@ord.TotalAmount.ToString("N0")₫</td>
+                                                <td>
+                                                    @if (ord.Status == "Hoàn thành")
+                                                    {
+                                                        <span class="badge bg-success-subtle text-success border border-success"><i class="bi bi-check-circle me-1"></i>Hoàn thành</span>
+                                                    }
+                                                    else if (ord.Status == "Đang giao hàng")
+                                                    {
+                                                        <span class="badge bg-primary-subtle text-primary border border-primary"><i class="bi bi-truck me-1"></i>Đang giao</span>
+                                                    }
+                                                    else if (ord.Status == "Đã hủy")
+                                                    {
+                                                        <span class="badge bg-danger-subtle text-danger border border-danger"><i class="bi bi-x-circle me-1"></i>Đã hủy</span>
+                                                    }
+                                                    else
+                                                    {
+                                                        <span class="badge bg-warning-subtle text-warning border border-warning"><i class="bi bi-hourglass-split me-1"></i>Đang xử lý</span>
+                                                    }
+                                                </td>
+                                                <td>
+                                                    <a href="/Admin/Orders/Details/@ord.OrderID" class="btn btn-sm btn-light border" title="Xem chi tiết">
+                                                        <i class="bi bi-eye"></i>
+                                                    </a>
+                                                </td>
+                                            </tr>
+                                        }
+                                    }
+                                    else
+                                    {
+                                        <tr>
+                                            <td colspan="6" class="text-center text-muted py-3">Chưa có đơn hàng nào trong hệ thống.</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
                     </div>
-                  </div>
-
                 </div>
-              </div>
-
-            </div><!-- End Customers Card -->
-
-            <!-- Reports -->
-            <div class="col-12">
-              <div class="card">
-
-                <div class="filter">
-                  <a class="icon" href="#" data-bs-toggle="dropdown"><i class="bi bi-three-dots"></i></a>
-                  <ul class="dropdown-menu dropdown-menu-end dropdown-menu-arrow">
-                    <li class="dropdown-header text-start">
-                      <h6>Filter</h6>
-                    </li>
-
-                    <li><a class="dropdown-item" href="#">Today</a></li>
-                    <li><a class="dropdown-item" href="#">This Month</a></li>
-                    <li><a class="dropdown-item" href="#">This Year</a></li>
-                  </ul>
-                </div>
-
-                <div class="card-body">
-                  <h5 class="card-title">Reports <span>/Today</span></h5>
-
-                  <!-- Line Chart -->
-                  <div id="reportsChart"></div>
-
-                  <script>
-                    document.addEventListener("DOMContentLoaded", () => {
-                      new ApexCharts(document.querySelector("#reportsChart"), {
-                        series: [{
-                          name: 'Sales',
-                          data: [31, 40, 28, 51, 42, 82, 56],
-                        }, {
-                          name: 'Revenue',
-                          data: [11, 32, 45, 32, 34, 52, 41]
-                        }, {
-                          name: 'Customers',
-                          data: [15, 11, 32, 18, 9, 24, 11]
-                        }],
-                        chart: {
-                          height: 350,
-                          type: 'area',
-                          toolbar: {
-                            show: false
-                          },
-                        },
-                        markers: {
-                          size: 4
-                        },
-                        colors: ['#4154f1', '#2eca6a', '#ff771d'],
-                        fill: {
-                          type: "gradient",
-                          gradient: {
-                            shadeIntensity: 1,
-                            opacityFrom: 0.3,
-                            opacityTo: 0.4,
-                            stops: [0, 90, 100]
-                          }
-                        },
-                        dataLabels: {
-                          enabled: false
-                        },
-                        stroke: {
-                          curve: 'smooth',
-                          width: 2
-                        },
-                        xaxis: {
-                          type: 'datetime',
-                          categories: ["2018-09-19T00:00:00.000Z", "2018-09-19T01:30:00.000Z", "2018-09-19T02:30:00.000Z", "2018-09-19T03:30:00.000Z", "2018-09-19T04:30:00.000Z", "2018-09-19T05:30:00.000Z", "2018-09-19T06:30:00.000Z"]
-                        },
-                        tooltip: {
-                          x: {
-                            format: 'dd/MM/yy HH:mm'
-                          },
-                        }
-                      }).render();
-                    });
-                  </script>
-                  <!-- End Line Chart -->
-
-                </div>
-
-              </div>
-            </div><!-- End Reports -->
-
-            <!-- Recent Sales -->
-            <div class="col-12">
-              <div class="card recent-sales overflow-auto">
-
-                <div class="filter">
-                  <a class="icon" href="#" data-bs-toggle="dropdown"><i class="bi bi-three-dots"></i></a>
-                  <ul class="dropdown-menu dropdown-menu-end dropdown-menu-arrow">
-                    <li class="dropdown-header text-start">
-                      <h6>Filter</h6>
-                    </li>
-
-                    <li><a class="dropdown-item" href="#">Today</a></li>
-                    <li><a class="dropdown-item" href="#">This Month</a></li>
-                    <li><a class="dropdown-item" href="#">This Year</a></li>
-                  </ul>
-                </div>
-
-                <div class="card-body">
-                  <h5 class="card-title">Recent Sales <span>| Today</span></h5>
-
-                  <table class="table table-borderless datatable">
-                    <thead>
-                      <tr>
-                        <th scope="col">#</th>
-                        <th scope="col">Customer</th>
-                        <th scope="col">Product</th>
-                        <th scope="col">Price</th>
-                        <th scope="col">Status</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      <tr>
-                        <th scope="row"><a href="#">#2457</a></th>
-                        <td>Brandon Jacob</td>
-                        <td><a href="#" class="text-primary">At praesentium minu</a></td>
-                        <td>$64</td>
-                        <td><span class="badge bg-success">Approved</span></td>
-                      </tr>
-                      <tr>
-                        <th scope="row"><a href="#">#2147</a></th>
-                        <td>Bridie Kessler</td>
-                        <td><a href="#" class="text-primary">Blanditiis dolor omnis similique</a></td>
-                        <td>$47</td>
-                        <td><span class="badge bg-warning">Pending</span></td>
-                      </tr>
-                      <tr>
-                        <th scope="row"><a href="#">#2049</a></th>
-                        <td>Ashleigh Langosh</td>
-                        <td><a href="#" class="text-primary">At recusandae consectetur</a></td>
-                        <td>$147</td>
-                        <td><span class="badge bg-success">Approved</span></td>
-                      </tr>
-                      <tr>
-                        <th scope="row"><a href="#">#2644</a></th>
-                        <td>Angus Grady</td>
-                        <td><a href="#" class="text-primar">Ut voluptatem id earum et</a></td>
-                        <td>$67</td>
-                        <td><span class="badge bg-danger">Rejected</span></td>
-                      </tr>
-                      <tr>
-                        <th scope="row"><a href="#">#2644</a></th>
-                        <td>Raheem Lehner</td>
-                        <td><a href="#" class="text-primary">Sunt similique distinctio</a></td>
-                        <td>$165</td>
-                        <td><span class="badge bg-success">Approved</span></td>
-                      </tr>
-                    </tbody>
-                  </table>
-
-                </div>
-
-              </div>
-            </div><!-- End Recent Sales -->
-
-            <!-- Top Selling -->
-            <div class="col-12">
-              <div class="card top-selling overflow-auto">
-
-                <div class="filter">
-                  <a class="icon" href="#" data-bs-toggle="dropdown"><i class="bi bi-three-dots"></i></a>
-                  <ul class="dropdown-menu dropdown-menu-end dropdown-menu-arrow">
-                    <li class="dropdown-header text-start">
-                      <h6>Filter</h6>
-                    </li>
-
-                    <li><a class="dropdown-item" href="#">Today</a></li>
-                    <li><a class="dropdown-item" href="#">This Month</a></li>
-                    <li><a class="dropdown-item" href="#">This Year</a></li>
-                  </ul>
-                </div>
-
-                <div class="card-body pb-0">
-                  <h5 class="card-title">Top Selling <span>| Today</span></h5>
-
-                  <table class="table table-borderless">
-                    <thead>
-                      <tr>
-                        <th scope="col">Preview</th>
-                        <th scope="col">Product</th>
-                        <th scope="col">Price</th>
-                        <th scope="col">Sold</th>
-                        <th scope="col">Revenue</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      <tr>
-                        <th scope="row"><a href="#"><img src="~/admin/assets/img/product-1.jpg" alt=""></a></th>
-                        <td><a href="#" class="text-primary fw-bold">Ut inventore ipsa voluptas nulla</a></td>
-                        <td>$64</td>
-                        <td class="fw-bold">124</td>
-                        <td>$5,828</td>
-                      </tr>
-                      <tr>
-                        <th scope="row"><a href="#"><img src="~/admin/assets/img/product-2.jpg" alt=""></a></th>
-                        <td><a href="#" class="text-primary fw-bold">Exercitationem similique doloremque</a></td>
-                        <td>$46</td>
-                        <td class="fw-bold">98</td>
-                        <td>$4,508</td>
-                      </tr>
-                      <tr>
-                        <th scope="row"><a href="#"><img src="~/admin/assets/img/product-3.jpg" alt=""></a></th>
-                        <td><a href="#" class="text-primary fw-bold">Doloribus nisi exercitationem</a></td>
-                        <td>$59</td>
-                        <td class="fw-bold">74</td>
-                        <td>$4,366</td>
-                      </tr>
-                      <tr>
-                        <th scope="row"><a href="#"><img src="~/admin/assets/img/product-4.jpg" alt=""></a></th>
-                        <td><a href="#" class="text-primary fw-bold">Officiis quaerat sint rerum error</a></td>
-                        <td>$32</td>
-                        <td class="fw-bold">63</td>
-                        <td>$2,016</td>
-                      </tr>
-                      <tr>
-                        <th scope="row"><a href="#"><img src="~/admin/assets/img/product-5.jpg" alt=""></a></th>
-                        <td><a href="#" class="text-primary fw-bold">Sit unde debitis delectus repellendus</a></td>
-                        <td>$79</td>
-                        <td class="fw-bold">41</td>
-                        <td>$3,239</td>
-                      </tr>
-                    </tbody>
-                  </table>
-
-                </div>
-
-              </div>
-            </div><!-- End Top Selling -->
-
-          </div>
-        </div><!-- End Left side columns -->
-
-        <!-- Right side columns -->
-        <div class="col-lg-4">
-
-          <!-- Recent Activity -->
-          <div class="card">
-            <div class="filter">
-              <a class="icon" href="#" data-bs-toggle="dropdown"><i class="bi bi-three-dots"></i></a>
-              <ul class="dropdown-menu dropdown-menu-end dropdown-menu-arrow">
-                <li class="dropdown-header text-start">
-                  <h6>Filter</h6>
-                </li>
-
-                <li><a class="dropdown-item" href="#">Today</a></li>
-                <li><a class="dropdown-item" href="#">This Month</a></li>
-                <li><a class="dropdown-item" href="#">This Year</a></li>
-              </ul>
             </div>
 
-            <div class="card-body">
-              <h5 class="card-title">Recent Activity <span>| Today</span></h5>
+            <!-- Cột phụ bên phải: Cơ cấu trạng thái đơn hàng & Tóm tắt -->
+            <div class="col-lg-4">
+                <!-- Donut Chart: Trạng thái đơn hàng -->
+                <div class="card shadow-sm border-0 mb-4" style="border-radius: 12px;">
+                    <div class="card-body">
+                        <h5 class="card-title fw-bold pt-3 pb-0 mb-3" style="font-size: 15px;">
+                            <i class="bi bi-pie-chart-fill text-warning me-2"></i>Cơ Cấu Trạng Thái Đơn Hàng
+                        </h5>
+                        <div id="orderStatusDonutChart" style="min-height: 280px;"></div>
 
-              <div class="activity">
-
-                <div class="activity-item d-flex">
-                  <div class="activite-label">32 min</div>
-                  <i class='bi bi-circle-fill activity-badge text-success align-self-start'></i>
-                  <div class="activity-content">
-                    Quia quae rerum <a href="#" class="fw-bold text-dark">explicabo officiis</a> beatae
-                  </div>
-                </div><!-- End activity item-->
-
-                <div class="activity-item d-flex">
-                  <div class="activite-label">56 min</div>
-                  <i class='bi bi-circle-fill activity-badge text-danger align-self-start'></i>
-                  <div class="activity-content">
-                    Voluptatem blanditiis blanditiis eveniet
-                  </div>
-                </div><!-- End activity item-->
-
-                <div class="activity-item d-flex">
-                  <div class="activite-label">2 hrs</div>
-                  <i class='bi bi-circle-fill activity-badge text-primary align-self-start'></i>
-                  <div class="activity-content">
-                    Voluptates corrupti molestias voluptatem
-                  </div>
-                </div><!-- End activity item-->
-
-                <div class="activity-item d-flex">
-                  <div class="activite-label">1 day</div>
-                  <i class='bi bi-circle-fill activity-badge text-info align-self-start'></i>
-                  <div class="activity-content">
-                    Tempore autem saepe <a href="#" class="fw-bold text-dark">occaecati voluptatem</a> tempore
-                  </div>
-                </div><!-- End activity item-->
-
-                <div class="activity-item d-flex">
-                  <div class="activite-label">2 days</div>
-                  <i class='bi bi-circle-fill activity-badge text-warning align-self-start'></i>
-                  <div class="activity-content">
-                    Est sit eum reiciendis exercitationem
-                  </div>
-                </div><!-- End activity item-->
-
-                <div class="activity-item d-flex">
-                  <div class="activite-label">4 weeks</div>
-                  <i class='bi bi-circle-fill activity-badge text-muted align-self-start'></i>
-                  <div class="activity-content">
-                    Dicta dolorem harum nulla eius. Ut quidem quidem sit quas
-                  </div>
-                </div><!-- End activity item-->
-
-              </div>
-
-            </div>
-          </div><!-- End Recent Activity -->
-
-          <!-- Budget Report -->
-          <div class="card">
-            <div class="filter">
-              <a class="icon" href="#" data-bs-toggle="dropdown"><i class="bi bi-three-dots"></i></a>
-              <ul class="dropdown-menu dropdown-menu-end dropdown-menu-arrow">
-                <li class="dropdown-header text-start">
-                  <h6>Filter</h6>
-                </li>
-
-                <li><a class="dropdown-item" href="#">Today</a></li>
-                <li><a class="dropdown-item" href="#">This Month</a></li>
-                <li><a class="dropdown-item" href="#">This Year</a></li>
-              </ul>
-            </div>
-
-            <div class="card-body pb-0">
-              <h5 class="card-title">Budget Report <span>| This Month</span></h5>
-
-              <div id="budgetChart" style="min-height: 400px;" class="echart"></div>
-
-              <script>
-                document.addEventListener("DOMContentLoaded", () => {
-                  var budgetChart = echarts.init(document.querySelector("#budgetChart")).setOption({
-                    legend: {
-                      data: ['Allocated Budget', 'Actual Spending']
-                    },
-                    radar: {
-                      // shape: 'circle',
-                      indicator: [{
-                          name: 'Sales',
-                          max: 6500
-                        },
-                        {
-                          name: 'Administration',
-                          max: 16000
-                        },
-                        {
-                          name: 'Information Technology',
-                          max: 30000
-                        },
-                        {
-                          name: 'Customer Support',
-                          max: 38000
-                        },
-                        {
-                          name: 'Development',
-                          max: 52000
-                        },
-                        {
-                          name: 'Marketing',
-                          max: 25000
-                        }
-                      ]
-                    },
-                    series: [{
-                      name: 'Budget vs spending',
-                      type: 'radar',
-                      data: [{
-                          value: [4200, 3000, 20000, 35000, 50000, 18000],
-                          name: 'Allocated Budget'
-                        },
-                        {
-                          value: [5000, 14000, 28000, 26000, 42000, 21000],
-                          name: 'Actual Spending'
-                        }
-                      ]
-                    }]
-                  });
-                });
-              </script>
-
-            </div>
-          </div><!-- End Budget Report -->
-
-          <!-- Website Traffic -->
-          <div class="card">
-            <div class="filter">
-              <a class="icon" href="#" data-bs-toggle="dropdown"><i class="bi bi-three-dots"></i></a>
-              <ul class="dropdown-menu dropdown-menu-end dropdown-menu-arrow">
-                <li class="dropdown-header text-start">
-                  <h6>Filter</h6>
-                </li>
-
-                <li><a class="dropdown-item" href="#">Today</a></li>
-                <li><a class="dropdown-item" href="#">This Month</a></li>
-                <li><a class="dropdown-item" href="#">This Year</a></li>
-              </ul>
-            </div>
-
-            <div class="card-body pb-0">
-              <h5 class="card-title">Website Traffic <span>| Today</span></h5>
-
-              <div id="trafficChart" style="min-height: 400px;" class="echart"></div>
-
-              <script>
-                document.addEventListener("DOMContentLoaded", () => {
-                  echarts.init(document.querySelector("#trafficChart")).setOption({
-                    tooltip: {
-                      trigger: 'item'
-                    },
-                    legend: {
-                      top: '5%',
-                      left: 'center'
-                    },
-                    series: [{
-                      name: 'Access From',
-                      type: 'pie',
-                      radius: ['40%', '70%'],
-                      avoidLabelOverlap: false,
-                      label: {
-                        show: false,
-                        position: 'center'
-                      },
-                      emphasis: {
-                        label: {
-                          show: true,
-                          fontSize: '18',
-                          fontWeight: 'bold'
-                        }
-                      },
-                      labelLine: {
-                        show: false
-                      },
-                      data: [{
-                          value: 1048,
-                          name: 'Search Engine'
-                        },
-                        {
-                          value: 735,
-                          name: 'Direct'
-                        },
-                        {
-                          value: 580,
-                          name: 'Email'
-                        },
-                        {
-                          value: 484,
-                          name: 'Union Ads'
-                        },
-                        {
-                          value: 300,
-                          name: 'Video Ads'
-                        }
-                      ]
-                    }]
-                  });
-                });
-              </script>
-
-            </div>
-          </div><!-- End Website Traffic -->
-
-          <!-- News & Updates Traffic -->
-          <div class="card">
-            <div class="filter">
-              <a class="icon" href="#" data-bs-toggle="dropdown"><i class="bi bi-three-dots"></i></a>
-              <ul class="dropdown-menu dropdown-menu-end dropdown-menu-arrow">
-                <li class="dropdown-header text-start">
-                  <h6>Filter</h6>
-                </li>
-
-                <li><a class="dropdown-item" href="#">Today</a></li>
-                <li><a class="dropdown-item" href="#">This Month</a></li>
-                <li><a class="dropdown-item" href="#">This Year</a></li>
-              </ul>
-            </div>
-
-            <div class="card-body pb-0">
-              <h5 class="card-title">News &amp; Updates <span>| Today</span></h5>
-
-              <div class="news">
-                <div class="post-item clearfix">
-                  <img src="~/admin/assets/img/news-1.jpg" alt="">
-                  <h4><a href="#">Nihil blanditiis at in nihil autem</a></h4>
-                  <p>Sit recusandae non aspernatur laboriosam. Quia enim eligendi sed ut harum...</p>
+                        <div class="mt-3 pt-2 border-top" style="font-size: 13px;">
+                            <div class="d-flex justify-content-between mb-2">
+                                <span><i class="bi bi-circle-fill text-success me-1"></i> Hoàn thành:</span>
+                                <strong>@completedOrders đơn (@(totalOrders > 0 ? (completedOrders * 100 / totalOrders) : 0)%)</strong>
+                            </div>
+                            <div class="d-flex justify-content-between mb-2">
+                                <span><i class="bi bi-circle-fill text-primary me-1"></i> Đang xử lý / Giao:</span>
+                                <strong>@processingOrders đơn (@(totalOrders > 0 ? (processingOrders * 100 / totalOrders) : 0)%)</strong>
+                            </div>
+                            <div class="d-flex justify-content-between">
+                                <span><i class="bi bi-circle-fill text-danger me-1"></i> Đã hủy:</span>
+                                <strong>@cancelledOrders đơn (@(totalOrders > 0 ? (cancelledOrders * 100 / totalOrders) : 0)%)</strong>
+                            </div>
+                        </div>
+                    </div>
                 </div>
 
-                <div class="post-item clearfix">
-                  <img src="~/admin/assets/img/news-2.jpg" alt="">
-                  <h4><a href="#">Quidem autem et impedit</a></h4>
-                  <p>Illo nemo neque maiores vitae officiis cum eum turos elan dries werona nande...</p>
+                <!-- Lối tắt quản trị nhanh -->
+                <div class="card shadow-sm border-0" style="border-radius: 12px; background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%);">
+                    <div class="card-body pt-3">
+                        <h5 class="fw-bold mb-3" style="color: #166534; font-size: 15px;">
+                            <i class="bi bi-lightning-charge-fill me-1"></i> Thao Tác Nhanh
+                        </h5>
+                        <div class="d-grid gap-2">
+                            <a href="/Admin/Orders" class="btn btn-sm btn-white text-dark bg-white border fw-bold text-start py-2">
+                                <i class="bi bi-receipt text-success me-2"></i> Quản lý toàn bộ đơn hàng
+                            </a>
+                            <a href="/Admin/Products" class="btn btn-sm btn-white text-dark bg-white border fw-bold text-start py-2">
+                                <i class="bi bi-box text-primary me-2"></i> Thêm & Cập nhật sản phẩm
+                            </a>
+                            <a href="/Admin/Vouchers" class="btn btn-sm btn-white text-dark bg-white border fw-bold text-start py-2">
+                                <i class="bi bi-ticket-perforated text-danger me-2"></i> Quản lý mã giảm giá
+                            </a>
+                            <a href="/" target="_blank" class="btn btn-sm btn-outline-success fw-bold text-start py-2">
+                                <i class="bi bi-shop me-2"></i> Xem trang chủ cửa hàng
+                            </a>
+                        </div>
+                    </div>
                 </div>
-
-                <div class="post-item clearfix">
-                  <img src="~/admin/assets/img/news-3.jpg" alt="">
-                  <h4><a href="#">Id quia et et ut maxime similique occaecati ut</a></h4>
-                  <p>Fugiat voluptas vero eaque accusantium eos. Consequuntur sed ipsam et totam...</p>
-                </div>
-
-                <div class="post-item clearfix">
-                  <img src="~/admin/assets/img/news-4.jpg" alt="">
-                  <h4><a href="#">Laborum corporis quo dara net para</a></h4>
-                  <p>Qui enim quia optio. Eligendi aut asperiores enim repellendusvel rerum cuder...</p>
-                </div>
-
-                <div class="post-item clearfix">
-                  <img src="~/admin/assets/img/news-5.jpg" alt="">
-                  <h4><a href="#">Et dolores corrupti quae illo quod dolor</a></h4>
-                  <p>Odit ut eveniet modi reiciendis. Atque cupiditate libero beatae dignissimos eius...</p>
-                </div>
-
-              </div><!-- End sidebar recent posts-->
-
             </div>
-          </div><!-- End News & Updates -->
-
-        </div><!-- End Right side columns -->
-
-      </div>
+        </div>
     </section>
 
-  </main><!-- End #main -->
+</main><!-- End #main -->
+
+<!-- Script cấu hình ApexCharts -->
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        // Dữ liệu từ C# Backend
+        var labels = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(monthlyLabels));
+        var revenues = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(monthlyRevenues));
+        var orderCounts = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(monthlyOrderCounts));
+
+        var completed = @completedOrders;
+        var processing = @processingOrders;
+        var cancelled = @cancelledOrders;
+
+        // 1. BIỂU ĐỒ DOANH THU & ĐƠN HÀNG KẾT HỢP (COMBO COLUMN & LINE)
+        var optionsRevenue = {
+            series: [{
+                name: 'Doanh thu (VNĐ)',
+                type: 'column',
+                data: revenues
+            }, {
+                name: 'Số đơn hàng (Đơn)',
+                type: 'line',
+                data: orderCounts
+            }],
+            chart: {
+                height: 350,
+                type: 'line',
+                toolbar: {
+                    show: true,
+                    tools: {
+                        download: true,
+                        selection: false,
+                        zoom: false,
+                        zoomin: false,
+                        zoomout: false,
+                        pan: false,
+                        reset: false
+                    }
+                }
+            },
+            stroke: {
+                width: [0, 3],
+                curve: 'smooth'
+            },
+            plotOptions: {
+                bar: {
+                    columnWidth: '45%',
+                    borderRadius: 6
+                }
+            },
+            colors: ['#087e50', '#ff771d'],
+            dataLabels: {
+                enabled: false
+            },
+            labels: labels,
+            yaxis: [{
+                title: {
+                    text: 'Doanh thu (VNĐ)',
+                    style: { color: '#087e50', fontWeight: 600 }
+                },
+                labels: {
+                    formatter: function (val) {
+                        return (val || 0).toLocaleString('vi-VN') + ' đ';
+                    }
+                }
+            }, {
+                opposite: true,
+                title: {
+                    text: 'Số lượng đơn hàng',
+                    style: { color: '#ff771d', fontWeight: 600 }
+                },
+                labels: {
+                    formatter: function (val) {
+                        return (val || 0) + ' đơn';
+                    }
+                }
+            }],
+            tooltip: {
+                shared: true,
+                intersect: false,
+                y: {
+                    formatter: function (y, { seriesIndex }) {
+                        if (seriesIndex === 0) {
+                            return (y || 0).toLocaleString('vi-VN') + ' ₫';
+                        }
+                        return (y || 0) + ' đơn';
+                    }
+                }
+            },
+            legend: {
+                position: 'top',
+                horizontalAlign: 'right'
+            }
+        };
+
+        var chartRevenue = new ApexCharts(document.querySelector("#monthlyRevenueChart"), optionsRevenue);
+        chartRevenue.render();
+
+        // 2. BIỂU ĐỒ TRÒN CƠ CẤU ĐƠN HÀNG (DONUT CHART)
+        var totalDonutOrders = completed + processing + cancelled;
+        var optionsDonut = {
+            series: totalDonutOrders > 0 ? [completed, processing, cancelled] : [1],
+            labels: totalDonutOrders > 0 ? ['Hoàn thành', 'Đang xử lý / Giao', 'Đã hủy'] : ['Chưa có đơn'],
+            chart: {
+                type: 'donut',
+                height: 260
+            },
+            colors: totalDonutOrders > 0 ? ['#087e50', '#4154f1', '#dc3545'] : ['#e2e8f0'],
+            legend: {
+                position: 'bottom'
+            },
+            plotOptions: {
+                pie: {
+                    donut: {
+                        size: '65%',
+                        labels: {
+                            show: true,
+                            total: {
+                                show: true,
+                                label: 'Tổng đơn',
+                                formatter: function () {
+                                    return totalDonutOrders + ' đơn';
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            dataLabels: {
+                enabled: totalDonutOrders > 0
+            }
+        };
+
+        var chartDonut = new ApexCharts(document.querySelector("#orderStatusDonutChart"), optionsDonut);
+        chartDonut.render();
+    });
+</script>

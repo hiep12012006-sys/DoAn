@@ -1,0 +1,82 @@
+@model DoAn.Models.Supplier
+
+@{
+    ViewData["Title"] = "Xóa nhà cung cấp";
+    Layout = "~/Areas/Admin/Views/Shared/_LayoutAdmin.cshtml";
+    int receiptCount = Model.PurchaseReceipts?.Count ?? 0;
+}
+
+<main id="main" class="main">
+    <div class="pagetitle">
+        <h1>Xóa nhà cung cấp</h1>
+        <nav>
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="/Admin">Trang chủ</a></li>
+                <li class="breadcrumb-item"><a asp-action="Index">Nhà cung cấp</a></li>
+                <li class="breadcrumb-item active">Xóa</li>
+            </ol>
+        </nav>
+    </div>
+
+    <section class="section">
+        <div class="row justify-content-center">
+            <div class="col-lg-7">
+
+                <div class="card border-danger">
+                    <div class="card-header bg-danger text-white fw-bold">
+                        <i class="bi bi-exclamation-triangle-fill me-1"></i> Xác nhận xóa nhà cung cấp
+                    </div>
+                    <div class="card-body pt-3">
+                        @if (receiptCount > 0)
+                        {
+                            <div class="alert alert-warning d-flex align-items-center" role="alert">
+                                <i class="bi bi-exclamation-circle-fill fs-4 me-2"></i>
+                                <div>
+                                    <strong>Cảnh báo:</strong> Nhà cung cấp này hiện đang có <strong>@receiptCount phiếu nhập kho</strong> liên kết. Hệ thống không cho phép xóa để bảo toàn lịch sử sổ sách kế toán và nhập hàng.
+                                </div>
+                            </div>
+                        }
+                        else
+                        {
+                            <p class="text-danger fw-bold">Bạn có chắc chắn muốn xóa đối tác cung cấp này không? Hành động này không thể hoàn tác.</p>
+                        }
+
+                        <dl class="row mt-3">
+                            <dt class="col-sm-4 text-muted">Nhà cung cấp:</dt>
+                            <dd class="col-sm-8 fw-bold fs-5 text-dark">@Model.SupplierName</dd>
+
+                            <dt class="col-sm-4 text-muted">Số điện thoại:</dt>
+                            <dd class="col-sm-8">@(string.IsNullOrWhiteSpace(Model.Phone) ? "—" : Model.Phone)</dd>
+
+                            <dt class="col-sm-4 text-muted">Email:</dt>
+                            <dd class="col-sm-8">@(string.IsNullOrWhiteSpace(Model.Email) ? "—" : Model.Email)</dd>
+
+                            <dt class="col-sm-4 text-muted">Địa chỉ:</dt>
+                            <dd class="col-sm-8">@(string.IsNullOrWhiteSpace(Model.Address) ? "—" : Model.Address)</dd>
+
+                            <dt class="col-sm-4 text-muted">Số phiếu nhập kho:</dt>
+                            <dd class="col-sm-8">
+                                <span class="badge @(receiptCount > 0 ? "bg-warning text-dark" : "bg-success")">
+                                    @receiptCount phiếu
+                                </span>
+                            </dd>
+                        </dl>
+
+                        <form asp-action="Delete" method="post" class="mt-4 pt-3 border-top d-flex gap-2">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" asp-for="SupplierID" />
+                            <button type="submit" class="btn btn-danger" @(receiptCount > 0 ? "disabled" : "")>
+                                <i class="bi bi-trash me-1"></i> Xác nhận xóa
+                            </button>
+                            <a asp-action="Index" class="btn btn-secondary">
+                                <i class="bi bi-arrow-left me-1"></i> Hủy bỏ
+                            </a>
+                        </form>
+
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </section>
+</main>

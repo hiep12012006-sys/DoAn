@@ -1,0 +1,255 @@
+@{
+    ViewData["Title"] = "Tạo phiếu nhập kho mới";
+    Layout = "~/Areas/Admin/Views/Shared/_LayoutAdmin.cshtml";
+    var products = ViewBag.Products as IEnumerable<dynamic>;
+}
+
+<main id="main" class="main">
+    <div class="pagetitle">
+        <h1>Tạo phiếu nhập kho hàng mới</h1>
+        <nav>
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="/Admin">Trang chủ</a></li>
+                <li class="breadcrumb-item"><a asp-action="Index">Nhập kho</a></li>
+                <li class="breadcrumb-item active">Tạo phiếu nhập</li>
+            </ol>
+        </nav>
+    </div>
+
+    <section class="section">
+        <div class="row">
+            <div class="col-lg-12">
+
+                <div class="card">
+                    <div class="card-body pt-3">
+                        <h5 class="card-title"><i class="bi bi-box-arrow-in-down me-1"></i> Thông tin phiếu nhập kho</h5>
+
+                        <div class="row g-3 mb-4 p-3 bg-light rounded border">
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">Nhà cung cấp hàng hóa <span class="text-danger">*</span></label>
+                                <select id="supplierSelect" class="form-select" asp-items="ViewBag.SupplierID" required>
+                                    <option value="">-- Chọn đối tác cung cấp --</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">Ngày giờ nhập kho</label>
+                                <input type="datetime-local" id="receiptDateInput" class="form-control" value="@DateTime.Now.ToString("yyyy-MM-ddTHH:mm")" />
+                            </div>
+                        </div>
+
+                        <!-- Bảng danh sách sản phẩm nhập kho -->
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <h6 class="fw-bold m-0 text-dark"><i class="bi bi-list-check me-1"></i> Danh sách mặt hàng nhập kho</h6>
+                            <button type="button" class="btn btn-sm btn-success" onclick="addRow()">
+                                <i class="bi bi-plus-circle me-1"></i> Thêm sản phẩm
+                            </button>
+                        </div>
+
+                        <div class="table-responsive">
+                            <table class="table table-bordered align-middle" id="itemsTable">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th style="width: 40%;">Sản phẩm <span class="text-danger">*</span></th>
+                                        <th style="width: 15%;" class="text-center">Tồn kho hiện tại</th>
+                                        <th style="width: 15%;" class="text-center">Số lượng nhập <span class="text-danger">*</span></th>
+                                        <th style="width: 15%;" class="text-end">Đơn giá nhập (₫) <span class="text-danger">*</span></th>
+                                        <th style="width: 15%;" class="text-end">Thành tiền (₫)</th>
+                                        <th style="width: 50px;" class="text-center">Xóa</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="itemsBody">
+                                    <!-- Dynamic Rows will be inserted here -->
+                                </tbody>
+                                <tfoot>
+                                    <tr class="table-secondary fw-bold">
+                                        <td colspan="2" class="text-end">TỔNG CỘNG:</td>
+                                        <td class="text-center text-primary" id="totalQtyDisplay">0</td>
+                                        <td colspan="2" class="text-end text-danger fs-5" id="totalAmountDisplay">0₫</td>
+                                        <td></td>
+                                    </tr>
+                                </tfoot>
+                            </table>
+                        </div>
+
+                        <div class="d-flex gap-2 pt-3 border-top mt-4">
+                            <button type="button" class="btn btn-primary px-4 py-2 fw-bold" onclick="submitReceipt()">
+                                <i class="bi bi-check-circle me-1"></i> Hoàn thành & Cộng tồn kho
+                            </button>
+                            <a asp-action="Index" class="btn btn-secondary px-3 py-2">
+                                <i class="bi bi-arrow-left me-1"></i> Hủy bỏ
+                            </a>
+                        </div>
+
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </section>
+</main>
+
+<script>
+    // Danh sách sản phẩm từ CSDL
+    var productCatalog = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(ViewBag.Products));
+
+    document.addEventListener("DOMContentLoaded", function () {
+        addRow(); // Tạo sẵn 1 dòng đầu tiên
+    });
+
+    function addRow() {
+        var tbody = document.getElementById("itemsBody");
+        var tr = document.createElement("tr");
+
+        var productOptions = '<option value="">-- Chọn sản phẩm --</option>';
+        productCatalog.forEach(function (p) {
+            productOptions += `<option value="${p.ProductID}" data-stock="${p.StockQuantity}" data-price="${p.Price}">${p.ProductName}</option>`;
+        });
+
+        tr.innerHTML = `
+            <td>
+                <select class="form-select form-select-sm row-product" onchange="onProductChange(this)" required>
+                    ${productOptions}
+                </select>
+            </td>
+            <td class="text-center text-muted small row-stock">—</td>
+            <td>
+                <input type="number" class="form-control form-control-sm text-center row-qty" min="1" value="10" oninput="calculateRow(this)" required />
+            </td>
+            <td>
+                <input type="number" class="form-control form-control-sm text-end row-price" min="0" step="500" value="0" oninput="calculateRow(this)" required />
+            </td>
+            <td class="text-end fw-bold text-dark row-total">0₫</td>
+            <td class="text-center">
+                <button type="button" class="btn btn-sm btn-outline-danger p-1" onclick="removeRow(this)">
+                    <i class="bi bi-x-lg"></i>
+                </button>
+            </td>
+        `;
+
+        tbody.appendChild(tr);
+        updateTotals();
+    }
+
+    function removeRow(btn) {
+        var tbody = document.getElementById("itemsBody");
+        if (tbody.children.length > 1) {
+            btn.closest("tr").remove();
+            updateTotals();
+        } else {
+            alert("Phiếu nhập kho phải có ít nhất 1 sản phẩm!");
+        }
+    }
+
+    function onProductChange(select) {
+        var tr = select.closest("tr");
+        var selectedOpt = select.options[select.selectedIndex];
+        var stock = selectedOpt.getAttribute("data-stock");
+        var price = parseFloat(selectedOpt.getAttribute("data-price") || "0");
+
+        var stockCell = tr.querySelector(".row-stock");
+        var priceInput = tr.querySelector(".row-price");
+
+        if (stock !== null && stock !== undefined && stock !== "") {
+            stockCell.innerText = stock + " cái";
+            // Gợi ý giá vốn nhập = 75% giá bán lẻ
+            if (price > 0 && parseFloat(priceInput.value) === 0) {
+                priceInput.value = Math.round(price * 0.75 / 500) * 500;
+            }
+        } else {
+            stockCell.innerText = "—";
+        }
+
+        calculateRow(priceInput);
+    }
+
+    function calculateRow(input) {
+        var tr = input.closest("tr");
+        var qty = parseInt(tr.querySelector(".row-qty").value || "0");
+        var price = parseFloat(tr.querySelector(".row-price").value || "0");
+        var total = Math.max(0, qty * price);
+
+        tr.querySelector(".row-total").innerText = total.toLocaleString("vi-VN") + "₫";
+        updateTotals();
+    }
+
+    function updateTotals() {
+        var rows = document.querySelectorAll("#itemsBody tr");
+        var totalQty = 0;
+        var grandTotal = 0;
+
+        rows.forEach(function (tr) {
+            var qty = parseInt(tr.querySelector(".row-qty").value || "0");
+            var price = parseFloat(tr.querySelector(".row-price").value || "0");
+            if (qty > 0 && price >= 0) {
+                totalQty += qty;
+                grandTotal += (qty * price);
+            }
+        });
+
+        document.getElementById("totalQtyDisplay").innerText = totalQty.toLocaleString("vi-VN");
+        document.getElementById("totalAmountDisplay").innerText = grandTotal.toLocaleString("vi-VN") + "₫";
+    }
+
+    function submitReceipt() {
+        var supplierId = parseInt(document.getElementById("supplierSelect").value || "0");
+        if (supplierId <= 0) {
+            alert("Vui lòng chọn nhà cung cấp!");
+            document.getElementById("supplierSelect").focus();
+            return;
+        }
+
+        var receiptDate = document.getElementById("receiptDateInput").value;
+        var rows = document.querySelectorAll("#itemsBody tr");
+        var items = [];
+        var isValid = true;
+
+        rows.forEach(function (tr) {
+            var prodId = parseInt(tr.querySelector(".row-product").value || "0");
+            var qty = parseInt(tr.querySelector(".row-qty").value || "0");
+            var price = parseFloat(tr.querySelector(".row-price").value || "0");
+
+            if (prodId <= 0) {
+                isValid = false;
+            } else if (qty <= 0) {
+                isValid = false;
+            } else {
+                items.push({
+                    ProductId: prodId,
+                    Quantity: qty,
+                    ImportPrice: price
+                });
+            }
+        });
+
+        if (!isValid || items.length === 0) {
+            alert("Vui lòng chọn sản phẩm và nhập số lượng hợp lệ cho tất cả các dòng!");
+            return;
+        }
+
+        var payload = {
+            SupplierId: supplierId,
+            ReceiptDate: receiptDate || null,
+            Items: items
+        };
+
+        fetch("/Admin/PurchaseReceipts/CreateReceipt", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify(payload)
+        })
+        .then(function (res) { return res.json(); })
+        .then(function (data) {
+            if (data.success) {
+                window.location.href = data.redirectUrl || "/Admin/PurchaseReceipts";
+            } else {
+                alert("Lỗi: " + data.message);
+            }
+        })
+        .catch(function (err) {
+            console.error(err);
+            alert("Đã xảy ra lỗi kết nối khi lưu phiếu nhập kho!");
+        });
+    }
+</script>

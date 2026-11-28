@@ -1,0 +1,250 @@
+@model IEnumerable<DoAn.Models.Voucher>
+@{
+    ViewData["Title"] = "Quản lý Voucher";
+    Layout = "~/Areas/Admin/Views/Shared/_LayoutAdmin.cshtml";
+    string currentType = ViewBag.CurrentType as string ?? "ALL";
+}
+
+<main id="main" class="main">
+    <div class="pagetitle">
+        <h1>Quản lý Voucher Khuyến Mãi</h1>
+        <nav>
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="/Admin">Trang chủ</a></li>
+                <li class="breadcrumb-item active">Quản lý voucher</li>
+            </ol>
+        </nav>
+    </div>
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            <i class="bi bi-check-circle me-1"></i> @TempData["Success"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    <section class="section">
+        <!-- Khối thống kê tổng quan -->
+        <div class="row mb-3">
+            <div class="col-xxl-3 col-md-6">
+                <div class="card info-card sales-card pb-0">
+                    <div class="card-body">
+                        <h5 class="card-title p-0 pt-3 pb-1">Tổng Voucher</h5>
+                        <div class="d-flex align-items-center">
+                            <div class="card-icon rounded-circle d-flex align-items-center justify-content-center bg-light text-primary">
+                                <i class="bi bi-ticket-perforated"></i>
+                            </div>
+                            <div class="ps-3">
+                                <h6>@ViewBag.TotalCount</h6>
+                                <span class="text-muted small pt-2">Mã trong hệ thống</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-xxl-3 col-md-6">
+                <div class="card info-card pb-0">
+                    <div class="card-body">
+                        <h5 class="card-title p-0 pt-3 pb-1">Giảm Giá Hàng</h5>
+                        <div class="d-flex align-items-center">
+                            <div class="card-icon rounded-circle d-flex align-items-center justify-content-center bg-warning-subtle text-warning">
+                                <i class="bi bi-tag-fill"></i>
+                            </div>
+                            <div class="ps-3">
+                                <h6>@ViewBag.ProductCount</h6>
+                                <span class="text-muted small pt-2">Voucher sản phẩm</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-xxl-3 col-md-6">
+                <div class="card info-card pb-0">
+                    <div class="card-body">
+                        <h5 class="card-title p-0 pt-3 pb-1">Free Ship</h5>
+                        <div class="d-flex align-items-center">
+                            <div class="card-icon rounded-circle d-flex align-items-center justify-content-center bg-info-subtle text-info">
+                                <i class="bi bi-truck"></i>
+                            </div>
+                            <div class="ps-3">
+                                <h6>@ViewBag.ShippingCount</h6>
+                                <span class="text-muted small pt-2">Voucher vận chuyển</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-xxl-3 col-md-6">
+                <div class="card info-card pb-0">
+                    <div class="card-body">
+                        <h5 class="card-title p-0 pt-3 pb-1">Đang Hiệu Lực</h5>
+                        <div class="d-flex align-items-center">
+                            <div class="card-icon rounded-circle d-flex align-items-center justify-content-center bg-success-subtle text-success">
+                                <i class="bi bi-check2-circle"></i>
+                            </div>
+                            <div class="ps-3">
+                                <h6>@ViewBag.ActiveCount</h6>
+                                <span class="text-muted small pt-2">Đang bật cho khách lưu</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-body pt-3">
+                
+                <!-- Thanh công cụ: Tabs lọc loại & Nút thêm mới -->
+                <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+                    <ul class="nav nav-tabs nav-tabs-bordered mb-0">
+                        <li class="nav-item">
+                            <a class="nav-link @(currentType == "ALL" ? "active" : "")" href="/Admin/Vouchers?type=ALL">Tất cả</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link @(currentType == "PRODUCT" ? "active" : "")" href="/Admin/Vouchers?type=PRODUCT">🛒 Giảm giá hàng</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link @(currentType == "SHIPPING" ? "active" : "")" href="/Admin/Vouchers?type=SHIPPING">🚚 Free Ship</a>
+                        </li>
+                    </ul>
+
+                    <a href="/Admin/Vouchers/Create" class="btn btn-success btn-sm">
+                        <i class="bi bi-plus-circle me-1"></i> Thêm Voucher Mới
+                    </a>
+                </div>
+
+                <!-- Form tìm kiếm -->
+                <form method="get" action="/Admin/Vouchers" class="row g-2 mb-3">
+                    <input type="hidden" name="type" value="@currentType" />
+                    <div class="col-md-5">
+                        <div class="input-group input-group-sm">
+                            <span class="input-group-text"><i class="bi bi-search"></i></span>
+                            <input type="text" name="search" class="form-control" placeholder="Tìm theo mã voucher hoặc tiêu đề..." value="@ViewBag.Search" />
+                        </div>
+                    </div>
+                    <div class="col-md-2">
+                        <button type="submit" class="btn btn-primary btn-sm w-100">Tìm kiếm</button>
+                    </div>
+                    @if (!string.IsNullOrEmpty(ViewBag.Search as string))
+                    {
+                        <div class="col-md-2">
+                            <a href="/Admin/Vouchers?type=@currentType" class="btn btn-outline-secondary btn-sm">Bỏ lọc</a>
+                        </div>
+                    }
+                </form>
+
+                <!-- Bảng danh sách voucher -->
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Mã Voucher</th>
+                                <th>Loại</th>
+                                <th>Tiêu đề / Mức giảm</th>
+                                <th>Đơn tối thiểu</th>
+                                <th>Số lượng (Còn / Tổng)</th>
+                                <th>Giới hạn/người</th>
+                                <th>Hạn dùng</th>
+                                <th class="text-center">Trạng thái</th>
+                                <th class="text-end">Thao tác</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @if (!Model.Any())
+                            {
+                                <tr>
+                                    <td colspan="9" class="text-center py-4 text-muted">
+                                        Không tìm thấy voucher nào phù hợp.
+                                    </td>
+                                </tr>
+                            }
+                            else
+                            {
+                                foreach (var item in Model)
+                                {
+                                    var isProduct = item.VoucherType == "PRODUCT";
+                                    <tr>
+                                        <td>
+                                            <strong class="text-primary font-monospace" style="font-size: 15px;">@item.Code</strong>
+                                        </td>
+                                        <td>
+                                            @if (isProduct)
+                                            {
+                                                <span class="badge bg-warning text-dark"><i class="bi bi-tag-fill me-1"></i>Giảm hàng</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="badge bg-info text-dark"><i class="bi bi-truck me-1"></i>Free Ship</span>
+                                            }
+                                        </td>
+                                        <td>
+                                            <div class="fw-semibold">@item.Title</div>
+                                            <small class="text-muted">
+                                                Giảm: <strong class="text-danger">
+                                                    @(item.DiscountType == "PERCENT" ? $"{item.DiscountValue:G29}%" : $"{item.DiscountValue:N0}₫")
+                                                </strong>
+                                                @(item.MaxDiscount.HasValue && item.MaxDiscount > 0 ? $"(Tối đa {item.MaxDiscount.Value:N0}₫)" : "")
+                                            </small>
+                                        </td>
+                                        <td>
+                                            @(item.MinOrderAmount > 0 ? $"{item.MinOrderAmount:N0}₫" : "0₫ (Mọi đơn)")
+                                        </td>
+                                        <td>
+                                            <strong>@item.RemainingQuantity</strong> / @item.TotalQuantity
+                                        </td>
+                                        <td>
+                                            <span class="badge bg-light text-dark border">@item.MaxPerUser cái</span>
+                                        </td>
+                                        <td>
+                                            <small class="text-muted">
+                                                @(item.EndDate.HasValue ? item.EndDate.Value.ToString("dd/MM/yyyy") : "Vô thời hạn")
+                                            </small>
+                                        </td>
+                                        <td class="text-center">
+                                            <div class="form-check form-switch d-inline-block">
+                                                <input class="form-check-input" type="checkbox" @(item.IsActive ? "checked" : "") onchange="toggleVoucherStatus(@item.VoucherID, this)" />
+                                            </div>
+                                        </td>
+                                        <td class="text-end">
+                                            <a href="/Admin/Vouchers/Edit/@item.VoucherID" class="btn btn-outline-primary btn-sm me-1" title="Chỉnh sửa">
+                                                <i class="bi bi-pencil"></i>
+                                            </a>
+                                            <form method="post" action="/Admin/Vouchers/Delete/@item.VoucherID" style="display:inline;" onsubmit="return confirm('Bạn có chắc chắn muốn xóa voucher [@item.Code]?');">
+                                                <button type="submit" class="btn btn-outline-danger btn-sm" title="Xóa">
+                                                    <i class="bi bi-trash"></i>
+                                                </button>
+                                            </form>
+                                        </td>
+                                    </tr>
+                                }
+                            }
+                        </tbody>
+                    </table>
+                </div>
+
+            </div>
+        </div>
+    </section>
+</main>
+
+<script>
+    function toggleVoucherStatus(id, checkbox) {
+        fetch('/Admin/Vouchers/ToggleStatus/' + id, { method: 'POST' })
+            .then(res => res.json())
+            .then(data => {
+                if (!data.success) {
+                    alert('Lỗi: ' + data.message);
+                    checkbox.checked = !checkbox.checked;
+                }
+            })
+            .catch(() => {
+                alert('Lỗi kết nối khi cập nhật trạng thái');
+                checkbox.checked = !checkbox.checked;
+            });
+    }
+</script>

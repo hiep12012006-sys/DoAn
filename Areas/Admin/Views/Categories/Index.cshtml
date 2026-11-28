@@ -1,0 +1,164 @@
+@model IEnumerable<DoAn.Models.Category>
+
+@{
+    ViewData["Title"] = "Quản lý danh mục mua sắm";
+    Layout = "~/Areas/Admin/Views/Shared/_LayoutAdmin.cshtml";
+}
+
+<main id="main" class="main">
+    <div class="pagetitle">
+        <h1>Quản lý Danh mục mua sắm</h1>
+        <nav>
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="/Admin">Trang chủ</a></li>
+                <li class="breadcrumb-item">Danh mục</li>
+                <li class="breadcrumb-item active">Danh sách danh mục mua sắm</li>
+            </ol>
+        </nav>
+    </div>
+
+    <section class="section">
+        <div class="row">
+            <div class="col-lg-12">
+
+                @if (TempData["Success"] != null)
+                {
+                    <div class="alert alert-success alert-dismissible fade show" role="alert">
+                        <i class="bi bi-check-circle me-1"></i>
+                        @TempData["Success"]
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                }
+
+                @if (TempData["Error"] != null)
+                {
+                    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                        <i class="bi bi-exclamation-triangle me-1"></i>
+                        @TempData["Error"]
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                }
+
+                <div class="card">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 pt-3 pb-2 border-bottom mb-3">
+                            <h5 class="card-title p-0 m-0">
+                                <i class="bi bi-grid-3x3-gap me-1"></i> Danh sách danh mục mua sắm trên website
+                            </h5>
+                            <a asp-action="Create" class="btn btn-primary">
+                                <i class="bi bi-plus-circle me-1"></i> Thêm danh mục mới
+                            </a>
+                        </div>
+
+                        <div class="table-responsive">
+                            @{
+                                var catList = Model.ToList();
+                            }
+                            <table class="table table-hover align-middle">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th style="width: 50px;">STT</th>
+                                        <th>Tên danh mục</th>
+                                        <th>Mô tả</th>
+                                        <th class="text-center" style="width: 130px;">Số sản phẩm</th>
+                                        <th>Thứ tự (Đẩy vị trí)</th>
+                                        <th class="text-center" style="width: 120px;">Trạng thái</th>
+                                        <th class="text-center" style="width: 110px;">Thao tác</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @for (int i = 0; i < catList.Count; i++)
+                                    {
+                                        var item = catList[i];
+                                        bool isFirst = (i == 0);
+                                        bool isLast = (i == catList.Count - 1);
+                                        int prodCount = item.Products?.Count ?? 0;
+                                        <tr>
+                                            <td class="fw-bold text-muted text-center">@(i + 1)</td>
+                                            <td>
+                                                <strong class="text-dark" style="font-size: 14px;">@item.CategoryName</strong>
+                                            </td>
+                                            <td class="text-muted small" style="max-width: 200px;">
+                                                @(string.IsNullOrWhiteSpace(item.Description) ? "—" : item.Description)
+                                            </td>
+                                            <td class="text-center">
+                                                <span class="badge bg-info text-dark" style="font-size: 11px; padding: 5px 10px;">
+                                                    <i class="bi bi-box-seam me-1"></i>@prodCount món
+                                                </span>
+                                            </td>
+                                            <td style="white-space: nowrap;">
+                                                <div class="d-flex align-items-center gap-2">
+                                                    <!-- Nút Đẩy lên / Đẩy xuống -->
+                                                    <div class="btn-group btn-group-sm" role="group">
+                                                        <form asp-action="MoveUp" method="post" class="d-inline mb-0">
+                                                            @Html.AntiForgeryToken()
+                                                            <input type="hidden" name="id" value="@item.CategoryID" />
+                                                            <button type="submit" class="btn btn-sm btn-outline-success px-2 fw-bold" 
+                                                                    title="Đẩy lên trên 1 bậc" @(isFirst ? "disabled" : "")>
+                                                                <i class="bi bi-arrow-up"></i> Lên
+                                                            </button>
+                                                        </form>
+                                                        <form asp-action="MoveDown" method="post" class="d-inline mb-0">
+                                                            @Html.AntiForgeryToken()
+                                                            <input type="hidden" name="id" value="@item.CategoryID" />
+                                                            <button type="submit" class="btn btn-sm btn-outline-secondary px-2 fw-bold" 
+                                                                    title="Đẩy xuống dưới 1 bậc" @(isLast ? "disabled" : "")>
+                                                                <i class="bi bi-arrow-down"></i> Xuống
+                                                            </button>
+                                                        </form>
+                                                    </div>
+
+                                                    <!-- Nhập trực tiếp số thứ tự -->
+                                                    <form asp-action="UpdateOrder" method="post" class="d-flex align-items-center gap-1 mb-0 ms-2">
+                                                        @Html.AntiForgeryToken()
+                                                        <input type="hidden" name="id" value="@item.CategoryID" />
+                                                        <input type="number" name="newOrder" value="@item.DisplayOrder" 
+                                                               class="form-control form-control-sm text-center fw-bold text-primary" 
+                                                               style="width: 50px; border-radius: 6px; padding: 2px 4px;" 
+                                                               min="1" max="99" 
+                                                               title="Nhập số thứ tự mong muốn" />
+                                                        <button type="submit" class="btn btn-sm btn-light border p-1" style="line-height: 1;" title="Lưu số thứ tự này">
+                                                            <i class="bi bi-check2 text-success fw-bold"></i>
+                                                        </button>
+                                                    </form>
+                                                </div>
+                                            </td>
+                                            <td class="text-center">
+                                                <form asp-action="ToggleStatus" method="post" class="d-inline">
+                                                    @Html.AntiForgeryToken()
+                                                    <input type="hidden" name="id" value="@item.CategoryID" />
+                                                    @if (item.IsActive)
+                                                    {
+                                                        <button type="submit" class="btn btn-sm btn-success" style="font-size: 11px; padding: 2px 8px;" title="Bấm để ẩn danh mục này khỏi website">
+                                                            <i class="bi bi-eye me-1"></i>Hiển thị
+                                                        </button>
+                                                    }
+                                                    else
+                                                    {
+                                                        <button type="submit" class="btn btn-sm btn-secondary" style="font-size: 11px; padding: 2px 8px;" title="Bấm để bật hiển thị danh mục này">
+                                                            <i class="bi bi-eye-slash me-1"></i>Ẩn
+                                                        </button>
+                                                    }
+                                                </form>
+                                            </td>
+                                            <td class="text-center">
+                                                <a asp-action="Edit" asp-route-id="@item.CategoryID" class="btn btn-sm btn-outline-warning" title="Chỉnh sửa">
+                                                    <i class="bi bi-pencil-square"></i>
+                                                </a>
+                                                <a asp-action="Delete" asp-route-id="@item.CategoryID" class="btn btn-sm btn-outline-danger" title="Xóa">
+                                                    <i class="bi bi-trash"></i>
+                                                </a>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </section>
+</main>

@@ -1,0 +1,315 @@
+@model IEnumerable<DoAn.Models.Order>
+@{
+    ViewData["Title"] = "Quản lý đơn hàng";
+    Layout = "~/Areas/Admin/Views/Shared/_LayoutAdmin.cshtml";
+    string currentStatus = ViewBag.CurrentStatus as string ?? "";
+}
+
+<main id="main" class="main">
+    <div class="pagetitle">
+        <h1>Quản lý đơn hàng</h1>
+        <nav>
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="/Admin">Trang chủ</a></li>
+                <li class="breadcrumb-item active">Quản lý đơn hàng</li>
+            </ol>
+        </nav>
+    </div><!-- End Page Title -->
+
+    <section class="section">
+        <!-- 4 Khối thống kê tổng quan -->
+        <div class="row mb-3">
+            <div class="col-xxl-3 col-md-6">
+                <div class="card info-card sales-card pb-0">
+                    <div class="card-body">
+                        <h5 class="card-title p-0 pt-3 pb-1">Tổng đơn hàng</h5>
+                        <div class="d-flex align-items-center">
+                            <div class="card-icon rounded-circle d-flex align-items-center justify-content-center bg-light text-primary">
+                                <i class="bi bi-cart"></i>
+                            </div>
+                            <div class="ps-3">
+                                <h6>@ViewBag.TotalOrders</h6>
+                                <span class="text-muted small pt-2">Tất cả thời gian</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-xxl-3 col-md-6">
+                <div class="card info-card customers-card pb-0">
+                    <div class="card-body">
+                        <h5 class="card-title p-0 pt-3 pb-1">Đang xử lý (Soạn đồ)</h5>
+                        <div class="d-flex align-items-center">
+                            <div class="card-icon rounded-circle d-flex align-items-center justify-content-center bg-warning-subtle text-warning">
+                                <i class="bi bi-box-seam"></i>
+                            </div>
+                            <div class="ps-3">
+                                <h6 class="text-warning">@ViewBag.ProcessingOrders</h6>
+                                <span class="text-muted small pt-2">Cần soạn và đưa shipper</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-xxl-3 col-md-6">
+                <div class="card info-card pb-0">
+                    <div class="card-body">
+                        <h5 class="card-title p-0 pt-3 pb-1">Đang giao hàng</h5>
+                        <div class="d-flex align-items-center">
+                            <div class="card-icon rounded-circle d-flex align-items-center justify-content-center bg-info-subtle text-info">
+                                <i class="bi bi-truck"></i>
+                            </div>
+                            <div class="ps-3">
+                                <h6 class="text-info">@ViewBag.DeliveringOrders</h6>
+                                <span class="text-muted small pt-2">Shipper đang vận chuyển</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-xxl-3 col-md-6">
+                <div class="card info-card revenue-card pb-0">
+                    <div class="card-body">
+                        <h5 class="card-title p-0 pt-3 pb-1">Doanh thu hoàn thành</h5>
+                        <div class="d-flex align-items-center">
+                            <div class="card-icon rounded-circle d-flex align-items-center justify-content-center bg-success-subtle text-success">
+                                <i class="bi bi-currency-dollar"></i>
+                            </div>
+                            <div class="ps-3">
+                                <h6 class="text-success">@(((decimal)ViewBag.CompletedRevenue).ToString("N0"))₫</h6>
+                                <span class="text-muted small pt-2">@ViewBag.CompletedOrders đơn hoàn thành</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        @if (TempData["Success"] != null)
+        {
+            <div class="alert alert-success alert-dismissible fade show" role="alert">
+                <i class="bi bi-check-circle me-1"></i>
+                @TempData["Success"]
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        }
+
+        @if (TempData["Error"] != null)
+        {
+            <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                <i class="bi bi-exclamation-octagon me-1"></i>
+                @TempData["Error"]
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        }
+
+        <div class="card">
+            <div class="card-body pt-3">
+                
+                <!-- Thanh bộ lọc trạng thái dạng Tab (Đã xóa Chờ khách nhận hàng) -->
+                <ul class="nav nav-tabs nav-tabs-bordered mb-4" id="orderStatusTabs" role="tablist">
+                    <li class="nav-item" role="presentation">
+                        <a class="nav-link @(string.IsNullOrEmpty(currentStatus) ? "active" : "")" href="/Admin/Orders">
+                            Tất cả đơn
+                        </a>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <a class="nav-link @(currentStatus == "Đang xử lý" ? "active" : "")" href="/Admin/Orders?status=Đang xử lý">
+                            📦 Đang xử lý (Soạn đồ)
+                        </a>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <a class="nav-link @(currentStatus == "Đang giao hàng" ? "active" : "")" href="/Admin/Orders?status=Đang giao hàng">
+                            🚚 Đang giao hàng
+                        </a>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <a class="nav-link @(currentStatus == "Hoàn thành" ? "active" : "")" href="/Admin/Orders?status=Hoàn thành">
+                            ✅ Hoàn thành
+                        </a>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <a class="nav-link @(currentStatus == "Đã hủy" ? "active" : "")" href="/Admin/Orders?status=Đã hủy">
+                            ❌ Đã hủy
+                        </a>
+                    </li>
+                </ul>
+
+                <!-- Bộ lọc tìm kiếm & Ngày tháng -->
+                <form method="get" class="row g-2 mb-4 align-items-center bg-light p-3 rounded">
+                    <input type="hidden" name="status" value="@currentStatus" />
+                    
+                    <div class="col-md-4">
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="bi bi-search"></i></span>
+                            <input type="text" name="search" value="@ViewBag.Search" class="form-control" placeholder="Mã đơn hàng, tên người nhận, SĐT..." />
+                        </div>
+                    </div>
+                    
+                    <div class="col-md-3">
+                        <div class="input-group">
+                            <span class="input-group-text">Từ ngày</span>
+                            <input type="date" name="fromDate" value="@ViewBag.FromDate" class="form-control" />
+                        </div>
+                    </div>
+
+                    <div class="col-md-3">
+                        <div class="input-group">
+                            <span class="input-group-text">Đến ngày</span>
+                            <input type="date" name="toDate" value="@ViewBag.ToDate" class="form-control" />
+                        </div>
+                    </div>
+
+                    <div class="col-md-2 d-flex gap-2">
+                        <button type="submit" class="btn btn-primary flex-grow-1"><i class="bi bi-funnel"></i> Lọc</button>
+                        <a href="/Admin/Orders" class="btn btn-outline-secondary" title="Xóa bộ lọc"><i class="bi bi-arrow-clockwise"></i></a>
+                    </div>
+                </form>
+
+                <!-- Bảng danh sách đơn hàng -->
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle">
+                        <thead class="table-light">
+                            <tr>
+                                <th scope="col">Mã đơn</th>
+                                <th scope="col">Người nhận & SĐT</th>
+                                <th scope="col">Thời gian đặt</th>
+                                <th scope="col">Thanh toán</th>
+                                <th scope="col">Tổng tiền</th>
+                                <th scope="col">Trạng thái</th>
+                                <th scope="col" class="text-center" style="min-width: 250px;">Thao tác & Chuyển bước</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @if (Model != null && Model.Any())
+                            {
+                                foreach (var item in Model)
+                                {
+                                    <tr>
+                                        <td>
+                                            <a asp-action="Details" asp-route-id="@item.OrderID" class="fw-bold text-primary">
+                                                #@item.OrderCode
+                                            </a>
+                                            <div class="small text-muted">(@item.OrderItems.Count món)</div>
+                                        </td>
+                                        <td>
+                                            <div class="fw-semibold">@item.ReceiverName</div>
+                                            <div class="small text-muted"><i class="bi bi-telephone me-1"></i>@item.ReceiverPhone</div>
+                                        </td>
+                                        <td>
+                                            <div>@item.OrderDate.ToString("dd/MM/yyyy")</div>
+                                            <small class="text-muted">@item.OrderDate.ToString("HH:mm")</small>
+                                        </td>
+                                        <td>
+                                            <small class="badge bg-light text-dark border">
+                                                @(item.PaymentMethod.Length > 20 ? item.PaymentMethod.Substring(0, 20) + "..." : item.PaymentMethod)
+                                            </small>
+                                        </td>
+                                        <td>
+                                            <span class="fw-bold text-danger">@item.TotalAmount.ToString("N0")₫</span>
+                                        </td>
+                                        <td>
+                                            @if (item.Status == "Đang xử lý")
+                                            {
+                                                <span class="badge bg-warning text-dark"><i class="bi bi-box-seam me-1"></i> Đang soạn đồ</span>
+                                            }
+                                            else if (item.Status == "Đang giao hàng")
+                                            {
+                                                <span class="badge bg-primary"><i class="bi bi-truck me-1"></i> Đang giao hàng</span>
+                                            }
+                                            else if (item.Status == "Hoàn thành")
+                                            {
+                                                <span class="badge bg-success"><i class="bi bi-check-circle me-1"></i> Hoàn thành</span>
+                                            }
+                                            else if (item.Status == "Đã hủy")
+                                            {
+                                                <span class="badge bg-danger"><i class="bi bi-x-circle me-1"></i> Đã hủy</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="badge bg-secondary">@item.Status</span>
+                                            }
+                                        </td>
+                                        <td class="text-center">
+                                            <div class="d-flex align-items-center justify-content-center gap-1 flex-wrap">
+                                                
+                                                <!-- Nút chuyển trạng thái nhanh -->
+                                                @if (item.Status == "Đang xử lý")
+                                                {
+                                                    <form asp-action="UpdateStatus" method="post" style="display:inline;">
+                                                        @Html.AntiForgeryToken()
+                                                        <input type="hidden" name="id" value="@item.OrderID" />
+                                                        <input type="hidden" name="status" value="Đang giao hàng" />
+                                                        <input type="hidden" name="returnUrl" value="@Context.Request.Path@Context.Request.QueryString" />
+                                                        <button type="submit" class="btn btn-sm btn-primary" title="Đã soạn xong hàng, bàn giao cho shipper">
+                                                            <i class="bi bi-truck me-1"></i> Giao shipper
+                                                        </button>
+                                                    </form>
+                                                    <form asp-action="UpdateStatus" method="post" style="display:inline;" onsubmit="return confirm('Xác nhận khách hủy hoặc hủy đơn hàng này? Tồn kho sẽ được tự động hoàn lại.');">
+                                                        @Html.AntiForgeryToken()
+                                                        <input type="hidden" name="id" value="@item.OrderID" />
+                                                        <input type="hidden" name="status" value="Đã hủy" />
+                                                        <input type="hidden" name="returnUrl" value="@Context.Request.Path@Context.Request.QueryString" />
+                                                        <button type="submit" class="btn btn-sm btn-outline-danger" title="Khách hủy đơn trong lúc đang xử lý">
+                                                            <i class="bi bi-x-circle me-1"></i> Hủy
+                                                        </button>
+                                                    </form>
+                                                }
+                                                else if (item.Status == "Đang giao hàng")
+                                                {
+                                                    <span class="badge bg-light text-primary border py-2 px-2" title="Đang giao hàng, chờ khách nhận hàng và xác nhận">
+                                                        <i class="bi bi-clock-history me-1"></i> Chờ khách nhận
+                                                    </span>
+                                                    <form asp-action="UpdateStatus" method="post" style="display:inline;" onsubmit="return confirm('Xác nhận giao hàng thất bại hoặc hủy đơn này?');">
+                                                        @Html.AntiForgeryToken()
+                                                        <input type="hidden" name="id" value="@item.OrderID" />
+                                                        <input type="hidden" name="status" value="Đã hủy" />
+                                                        <input type="hidden" name="returnUrl" value="@Context.Request.Path@Context.Request.QueryString" />
+                                                        <button type="submit" class="btn btn-sm btn-outline-danger" title="Giao hàng thất bại / Hủy">
+                                                            <i class="bi bi-x-circle"></i>
+                                                        </button>
+                                                    </form>
+                                                }
+
+                                                <!-- Các nút xem, in, xóa -->
+                                                <div class="btn-group ms-1" role="group">
+                                                    <a asp-action="Details" asp-route-id="@item.OrderID" class="btn btn-sm btn-outline-primary" title="Xem chi tiết">
+                                                        <i class="bi bi-eye"></i>
+                                                    </a>
+                                                    <a asp-action="Print" asp-route-id="@item.OrderID" target="_blank" class="btn btn-sm btn-outline-secondary" title="In phiếu">
+                                                        <i class="bi bi-printer"></i>
+                                                    </a>
+                                                    <form asp-action="Delete" asp-route-id="@item.OrderID" method="post" style="display:inline;" onsubmit="return confirm('Bạn có chắc chắn muốn xóa đơn hàng #@item.OrderCode này không?');">
+                                                        @Html.AntiForgeryToken()
+                                                        <button type="submit" class="btn btn-sm btn-outline-danger" title="Xóa">
+                                                            <i class="bi bi-trash"></i>
+                                                        </button>
+                                                    </form>
+                                                </div>
+
+                                            </div>
+                                        </td>
+                                    </tr>
+                                }
+                            }
+                            else
+                            {
+                                <tr>
+                                    <td colspan="7" class="text-center py-5 text-muted">
+                                        <i class="bi bi-inbox fs-1 d-block mb-2"></i>
+                                        Không tìm thấy đơn hàng nào phù hợp với bộ lọc hiện tại.
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+
+            </div>
+        </div>
+
+    </section>
+</main>

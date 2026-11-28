@@ -110,7 +110,7 @@ namespace DoAn.Areas.Admin.Controllers
                 _context.Add(product);
                 await _context.SaveChangesAsync();
                 TempData["Success"] = $"Đã thêm sản phẩm \"{product.ProductName}\" thành công!";
-                return RedirectToAction(nameof(Index));
+                return RedirectToAction("Index", "Products", new { area = "Admin" });
             }
 
             ViewBag.CategoryID = new SelectList(await _context.Categories.OrderBy(c => c.CategoryName).ToListAsync(), "CategoryID", "CategoryName", product.CategoryID);
@@ -172,7 +172,7 @@ namespace DoAn.Areas.Admin.Controllers
                     _context.Update(product);
                     await _context.SaveChangesAsync();
                     TempData["Success"] = $"Đã cập nhật sản phẩm \"{product.ProductName}\" thành công!";
-                    return RedirectToAction(nameof(Index));
+                    return RedirectToAction("Index", "Products", new { area = "Admin" });
                 }
                 catch (DbUpdateConcurrencyException)
                 {
@@ -217,7 +217,7 @@ namespace DoAn.Areas.Admin.Controllers
                 await _context.SaveChangesAsync();
                 TempData["Success"] = $"Đã xóa sản phẩm \"{product.ProductName}\" thành công!";
             }
-            return RedirectToAction(nameof(Index));
+            return RedirectToAction("Index", "Products", new { area = "Admin" });
         }
 
         private bool ProductExists(int id)

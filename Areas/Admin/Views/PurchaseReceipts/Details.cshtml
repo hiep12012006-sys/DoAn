@@ -1,0 +1,136 @@
+@model DoAn.Models.PurchaseReceipt
+
+@{
+    ViewData["Title"] = $"Chi tiết phiếu nhập #PN{Model.PurchaseReceiptID:D5}";
+    Layout = "~/Areas/Admin/Views/Shared/_LayoutAdmin.cshtml";
+    var details = Model.PurchaseReceiptDetails?.ToList() ?? new List<DoAn.Models.PurchaseReceiptDetail>();
+}
+
+<main id="main" class="main">
+    <div class="pagetitle d-flex justify-content-between align-items-center">
+        <div>
+            <h1>Chi tiết Phiếu Nhập Kho #PN@Model.PurchaseReceiptID.ToString("D5")</h1>
+            <nav>
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="/Admin">Trang chủ</a></li>
+                    <li class="breadcrumb-item"><a asp-action="Index">Nhập kho</a></li>
+                    <li class="breadcrumb-item active">#PN@Model.PurchaseReceiptID.ToString("D5")</li>
+                </ol>
+            </nav>
+        </div>
+        <div class="d-flex gap-2">
+            <a asp-action="Print" asp-route-id="@Model.PurchaseReceiptID" target="_blank" class="btn btn-outline-primary">
+                <i class="bi bi-printer me-1"></i> In hóa đơn nhập
+            </a>
+            <a asp-action="Index" class="btn btn-secondary">
+                <i class="bi bi-arrow-left me-1"></i> Quay lại danh sách
+            </a>
+        </div>
+    </div>
+
+    <section class="section">
+        <div class="row">
+            <div class="col-lg-12">
+
+                <div class="card p-4">
+                    <div class="card-body">
+
+                        <!-- Header Hóa đơn -->
+                        <div class="d-flex justify-content-between align-items-start border-bottom pb-4 mb-4">
+                            <div>
+                                <h3 class="fw-bold text-success m-0 mb-1">TẠP HÓA NHÀ MÌNH</h3>
+                                <p class="text-muted small m-0">Hệ thống phân phối và bán lẻ thực phẩm & tạp hóa gia đình</p>
+                                <p class="text-muted small m-0"><i class="bi bi-geo-alt me-1"></i> Số 15 ngõ 42 Triều Khúc, Thanh Xuân, Hà Nội</p>
+                                <p class="text-muted small m-0"><i class="bi bi-telephone me-1"></i> Hotline: 0987.654.321</p>
+                            </div>
+                            <div class="text-end">
+                                <h4 class="fw-bold text-primary mb-1">PHIẾU NHẬP KHO</h4>
+                                <p class="fw-bold text-danger m-0 mb-1 fs-5">MÃ: #PN@Model.PurchaseReceiptID.ToString("D5")</p>
+                                <p class="text-muted small m-0"><i class="bi bi-clock me-1"></i> Ngày nhập: @Model.ReceiptDate.ToString("dd/MM/yyyy HH:mm")</p>
+                                <p class="text-muted small m-0"><i class="bi bi-person me-1"></i> Người lập: @(Model.User?.FullName ?? Model.User?.Username ?? "Quản trị viên")</p>
+                            </div>
+                        </div>
+
+                        <!-- Thông tin Đối tác Cung cấp -->
+                        <div class="row mb-4 p-3 bg-light rounded">
+                            <div class="col-md-6">
+                                <h6 class="fw-bold text-secondary mb-2"><i class="bi bi-truck-front me-1"></i> THÔNG TIN NHÀ CUNG CẤP</h6>
+                                <p class="m-0 mb-1 fw-bold fs-6 text-dark">@(Model.Supplier?.SupplierName ?? "Chưa rõ")</p>
+                                <p class="m-0 mb-1 text-muted small"><i class="bi bi-telephone me-1"></i> SĐT: @(Model.Supplier?.Phone ?? "—")</p>
+                                <p class="m-0 text-muted small"><i class="bi bi-envelope me-1"></i> Email: @(Model.Supplier?.Email ?? "—")</p>
+                            </div>
+                            <div class="col-md-6">
+                                <h6 class="fw-bold text-secondary mb-2"><i class="bi bi-geo me-1"></i> ĐỊA CHỈ NHÀ CUNG CẤP</h6>
+                                <p class="m-0 text-muted small">@(Model.Supplier?.Address ?? "—")</p>
+                            </div>
+                        </div>
+
+                        <!-- Bảng danh sách hàng nhập -->
+                        <h6 class="fw-bold text-dark mb-3"><i class="bi bi-boxes me-1"></i> DANH SÁCH MẶT HÀNG NHẬP KHO</h6>
+                        <div class="table-responsive mb-4">
+                            <table class="table table-bordered align-middle">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th style="width: 50px;" class="text-center">STT</th>
+                                        <th>Tên sản phẩm</th>
+                                        <th>Đơn vị tính</th>
+                                        <th class="text-center" style="width: 140px;">Số lượng nhập</th>
+                                        <th class="text-end" style="width: 160px;">Đơn giá nhập (₫)</th>
+                                        <th class="text-end" style="width: 180px;">Thành tiền (₫)</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @for (int i = 0; i < details.Count; i++)
+                                    {
+                                        var item = details[i];
+                                        <tr>
+                                            <td class="text-center fw-bold text-muted">@(i + 1)</td>
+                                            <td>
+                                                <strong class="text-dark">@(item.Product?.ProductName ?? "Sản phẩm")</strong>
+                                            </td>
+                                            <td>
+                                                @(item.Product?.Unit ?? "Gói / Chai / Cái")
+                                            </td>
+                                            <td class="text-center fw-bold text-primary fs-6">
+                                                @item.Quantity
+                                            </td>
+                                            <td class="text-end">
+                                                @item.ImportPrice.ToString("N0")₫
+                                            </td>
+                                            <td class="text-end fw-bold text-danger">
+                                                @item.LineTotal.ToString("N0")₫
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                                <tfoot>
+                                    <tr class="table-light fw-bold fs-6">
+                                        <td colspan="3" class="text-end">TỔNG CỘNG:</td>
+                                        <td class="text-center text-primary">@details.Sum(d => d.Quantity)</td>
+                                        <td></td>
+                                        <td class="text-end text-danger fs-5">@Model.TotalAmount.ToString("N0")₫</td>
+                                    </tr>
+                                </tfoot>
+                            </table>
+                        </div>
+
+                        <!-- Chữ ký -->
+                        <div class="row text-center mt-5 pt-3">
+                            <div class="col-6">
+                                <p class="fw-bold m-0 mb-5">ĐẠI DIỆN GIAO HÀNG</p>
+                                <p class="text-muted small">(Ký và ghi rõ họ tên)</p>
+                            </div>
+                            <div class="col-6">
+                                <p class="fw-bold m-0 mb-5">THỦ KHO / NGƯỜI LẬP PHIẾU</p>
+                                <p class="fw-bold text-primary m-0">@(Model.User?.FullName ?? "Quản trị viên")</p>
+                                <p class="text-muted small">(Đã ký nhận & cộng tồn kho)</p>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </section>
+</main>

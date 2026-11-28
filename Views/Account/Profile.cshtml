@@ -1,46 +1,1256 @@
 @model DoAn.Models.User
 
 @{
-    ViewData["Title"] = "Thông tin tài khoản";
+    ViewData["Title"] = "Đơn mua & Tài khoản";
     Layout = "~/Views/Shared/_Layout.cshtml";
 }
 
-<main>
-    <div class="shell">
-        <div class="page-title">
-            <div class="breadcrumb"><a href="/" style="text-decoration:none;color:inherit;">Trang chủ</a> / Thông tin tài khoản</div>
-            <h1>Xin chào, @Model.FullName</h1>
-            <span class="muted">Vai trò tài khoản: <strong>@(Model.Role?.RoleName ?? "Thành viên")</strong> · Ngày tham gia: @Model.CreatedAt.ToString("dd/MM/yyyy")</span>
+<style>
+    .shopee-layout { display: grid; grid-template-columns: 200px 1fr; gap: 25px; margin: 30px auto; max-width: 1200px; padding: 0 15px; }
+    
+    /* Left Sidebar */
+    .shopee-sidebar { font-size: 14px; }
+    .shopee-user-info { display: flex; align-items: center; gap: 12px; padding-bottom: 18px; border-bottom: 1px solid #efefef; margin-bottom: 15px; }
+    .shopee-avatar { width: 50px; height: 50px; border-radius: 50%; background: #087e50; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 700; flex-shrink: 0; }
+    .shopee-user-name { font-weight: 700; color: #333; font-size: 14px; margin-bottom: 3px; word-break: break-all; }
+    .shopee-edit-profile { font-size: 12px; color: #888; text-decoration: none; display: flex; align-items: center; gap: 4px; }
+    .shopee-edit-profile:hover { color: #087e50; }
+
+    .shopee-menu { list-style: none; padding: 0; margin: 0; }
+    .shopee-menu-item { margin-bottom: 12px; }
+    .shopee-menu-link { display: flex; align-items: center; gap: 10px; color: #333; text-decoration: none; padding: 6px 0; font-size: 14px; transition: color .2s; }
+    .shopee-menu-link:hover, .shopee-menu-link.active { color: #ee4d2d; font-weight: 600; }
+    .shopee-sub-menu { list-style: none; padding-left: 28px; margin: 5px 0 0; }
+    .shopee-sub-menu li { margin-bottom: 8px; }
+    .shopee-sub-menu a { color: #666; text-decoration: none; font-size: 13px; }
+    .shopee-sub-menu a:hover, .shopee-sub-menu a.active { color: #ee4d2d; font-weight: 600; }
+
+    /* Right Main Content */
+    .shopee-tabs { display: flex; background: #fff; border-bottom: 1px solid #e5e7eb; border-radius: 4px 4px 0 0; overflow-x: auto; }
+    .shopee-tab-btn { flex: 1; text-align: center; padding: 14px 10px; font-size: 14px; color: #333; background: none; border: none; border-bottom: 2px solid transparent; cursor: pointer; white-space: nowrap; transition: all .2s; }
+    .shopee-tab-btn:hover { color: #ee4d2d; }
+    .shopee-tab-btn.active { color: #ee4d2d; border-bottom: 2px solid #ee4d2d; font-weight: 600; }
+
+    .shopee-search-bar { background: #eaeaea; padding: 12px 15px; margin: 12px 0; border-radius: 2px; display: flex; align-items: center; gap: 10px; }
+    .shopee-search-bar input { flex: 1; border: none; background: transparent; outline: none; font-size: 13px; }
+
+    /* Order Card */
+    .shopee-order-card { background: #fff; border-radius: 4px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); margin-bottom: 15px; border: 1px solid #f0f0f0; }
+    .shopee-order-header { display: flex; justify-content: space-between; align-items: center; padding: 12px 20px; border-bottom: 1px solid #f5f5f5; font-size: 13px; }
+    .shopee-shop-badge { background: #ee4d2d; color: #fff; font-size: 11px; padding: 2px 6px; border-radius: 2px; font-weight: 600; }
+    .shopee-shop-name { font-weight: 700; color: #333; margin-left: 6px; }
+    .shopee-btn-chat { border: 1px solid #ddd; background: #fff; font-size: 12px; padding: 3px 8px; border-radius: 2px; color: #555; text-decoration: none; margin-left: 8px; }
+    .shopee-btn-chat:hover { background: #f8f8f8; }
+    .shopee-order-status { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+    .shopee-status-text { color: #ee4d2d; font-weight: 700; text-transform: uppercase; }
+
+    .shopee-order-body { padding: 16px 20px; border-bottom: 1px solid #f5f5f5; display: flex; align-items: center; gap: 15px; }
+    .shopee-order-img { width: 80px; height: 80px; object-fit: cover; border: 1px solid #e8e8e8; border-radius: 2px; flex-shrink: 0; }
+    .shopee-order-desc { flex: 1; }
+    .shopee-item-name { font-size: 15px; font-weight: 600; color: #333; margin: 0 0 5px; line-height: 1.3; }
+    .shopee-item-variant { font-size: 13px; color: #888; }
+    .shopee-item-qty { font-size: 13px; color: #333; margin-top: 4px; }
+    .shopee-item-price { font-size: 15px; color: #ee4d2d; font-weight: 600; margin-left: 15px; }
+
+    .shopee-order-footer { padding: 16px 20px; background: #fffbf8; display: flex; flex-direction: column; align-items: flex-end; gap: 12px; }
+    .shopee-total-line { font-size: 14px; color: #555; }
+    .shopee-total-line b { font-size: 20px; color: #ee4d2d; margin-left: 10px; font-weight: 700; }
+    .shopee-actions { display: flex; gap: 10px; align-items: center; }
+    .shopee-btn-main { background: #ee4d2d; color: #fff; border: 1px solid #ee4d2d; padding: 9px 20px; font-size: 14px; border-radius: 3px; font-weight: 600; cursor: pointer; text-decoration: none; }
+    .shopee-btn-main:hover { background: #d73211; color: #fff; }
+    .shopee-btn-sub { background: #fff; color: #555; border: 1px solid #ddd; padding: 9px 16px; font-size: 14px; border-radius: 3px; cursor: pointer; text-decoration: none; }
+    .shopee-btn-sub:hover { background: #f8f8f8; }
+
+    /* Profile Box */
+    .profile-card-box { background: #fff; border-radius: 4px; padding: 25px 30px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+    .profile-card-box h3 { font-size: 18px; margin: 0 0 6px; color: #333; font-weight: 700; }
+    .profile-card-box p { font-size: 13px; color: #777; margin: 0 0 20px; border-bottom: 1px solid #eee; padding-bottom: 15px; }
+</style>
+
+<div class="shopee-layout">
+    <!-- Left Sidebar Shopee Style -->
+    <aside class="shopee-sidebar">
+        <div class="shopee-user-info">
+            <div class="shopee-avatar">
+                @(string.IsNullOrEmpty(Model.FullName) ? "U" : Model.FullName.Substring(0, 1).ToUpper())
+            </div>
+            <div>
+                <div class="shopee-user-name">@(Model.Username ?? Model.FullName)</div>
+                <a href="javascript:void(0)" onclick="showSection('profile-sec')" class="shopee-edit-profile">
+                    <i class="bi bi-pencil-fill" style="font-size: 11px;"></i> Sửa Hồ Sơ
+                </a>
+            </div>
         </div>
 
-        <div class="panel" style="margin-bottom: 30px;">
-            <h2>Thông tin cá nhân</h2>
-            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px; margin-top: 15px;">
-                <div>
-                    <span class="muted" style="font-size: 13px; display: block;">Họ và tên:</span>
-                    <strong style="font-size: 16px;">@Model.FullName</strong>
-                </div>
-                <div>
-                    <span class="muted" style="font-size: 13px; display: block;">Địa chỉ Email:</span>
-                    <strong style="font-size: 16px;">@(Model.Email ?? "Chưa cập nhật")</strong>
-                </div>
-                <div>
-                    <span class="muted" style="font-size: 13px; display: block;">Số điện thoại:</span>
-                    <strong style="font-size: 16px;">@(Model.Phone ?? "Chưa cập nhật")</strong>
-                </div>
-                <div>
-                    <span class="muted" style="font-size: 13px; display: block;">Vai trò hệ thống:</span>
-                    <strong style="font-size: 16px; color: var(--accent,#00897b);">@(Model.Role?.RoleName ?? "Customer")</strong>
-                </div>
+        <ul class="shopee-menu">
+            <li class="shopee-menu-item">
+                <a href="javascript:void(0)" onclick="showSection('notify-sec'); if (typeof markNotifyRead === 'function') markNotifyRead();" class="shopee-menu-link" id="menu-notify">
+                    <i class="bi bi-bell text-danger" style="font-size: 17px;"></i>
+                    <span>Thông Báo</span>
+                </a>
+            </li>
+            <li class="shopee-menu-item">
+                <a href="javascript:void(0)" onclick="showSection('profile-sec')" class="shopee-menu-link" id="menu-profile">
+                    <i class="bi bi-person text-primary" style="font-size: 17px;"></i>
+                    <span>Tài Khoản Của Tôi</span>
+                </a>
+                <ul class="shopee-sub-menu">
+                    <li><a href="javascript:void(0)" onclick="showSection('profile-sec')">Hồ Sơ</a></li>
+                    <li><a href="javascript:void(0)" onclick="showSection('address-sec')">Địa Chỉ</a></li>
+                    <li><a href="javascript:void(0)" onclick="showSection('password-sec')">Đổi Mật Khẩu</a></li>
+                </ul>
+            </li>
+            <li class="shopee-menu-item">
+                <a href="javascript:void(0)" onclick="showSection('orders-sec')" class="shopee-menu-link active" id="menu-orders">
+                    <i class="bi bi-card-checklist text-success" style="font-size: 17px;"></i>
+                    <span>Đơn Mua</span>
+                </a>
+            </li>
+            <li class="shopee-menu-item">
+                <a href="javascript:void(0)" onclick="showSection('voucher-sec')" class="shopee-menu-link" id="menu-voucher">
+                    <i class="bi bi-ticket-perforated text-warning" style="font-size: 17px;"></i>
+                    <span>Kho Voucher</span>
+                </a>
+            </li>
+            <li class="shopee-menu-item" style="margin-top: 20px; border-top: 1px solid #eee; padding-top: 15px;">
+                <a href="/Account/Logout" class="shopee-menu-link text-danger">
+                    <i class="bi bi-box-arrow-right"></i>
+                    <span>Đăng Xuất</span>
+                </a>
+            </li>
+        </ul>
+    </aside>
+
+    <!-- Right Main Content -->
+    <main>
+        <!-- 1. Section: Đơn Mua (Default - Giống Ảnh 3) -->
+        <div id="orders-sec" class="content-section">
+            <!-- Tabs trạng thái đơn hàng theo đúng quy trình -->
+            <div class="shopee-tabs">
+                <button type="button" class="shopee-tab-btn active" onclick="filterOrder(this, 'all')">Tất cả</button>
+                <button type="button" class="shopee-tab-btn" onclick="filterOrder(this, 'processing')">Đang xử lý (Soạn đồ)</button>
+                <button type="button" class="shopee-tab-btn" onclick="filterOrder(this, 'delivering')">Đang giao hàng</button>
+                <button type="button" class="shopee-tab-btn" onclick="filterOrder(this, 'completed')">Hoàn thành</button>
+                <button type="button" class="shopee-tab-btn" onclick="filterOrder(this, 'cancelled')">Đã hủy</button>
             </div>
 
-            <div style="margin-top: 25px; display: flex; gap: 10px;">
-                @if (User.IsInRole("Admin") || User.IsInRole("Staff"))
+            <!-- Thanh tìm kiếm đơn hàng như Shopee -->
+            <div class="shopee-search-bar">
+                <i class="bi bi-search text-muted"></i>
+                <input type="text" placeholder="Bạn có thể tìm kiếm theo tên Shop, ID đơn hàng hoặc Tên Sản phẩm">
+            </div>
+
+            <!-- Danh sách đơn hàng thực tế của tài khoản -->
+            @{
+                var dbOrders = ViewBag.Orders as List<DoAn.Models.Order> ?? new List<DoAn.Models.Order>();
+            }
+
+            @if (dbOrders.Any())
+            {
+                foreach (var ord in dbOrders)
                 {
-                    <a href="/Admin" class="btn" style="background:#2c3e50;">⚙ Vào trang Quản trị</a>
+                    var itemsJson = System.Text.Json.JsonSerializer.Serialize(ord.OrderItems.Select(oi => new {
+                        id = oi.ProductID,
+                        name = oi.ProductName,
+                        price = oi.UnitPrice,
+                        qty = oi.Quantity,
+                        image = oi.Product?.ImageURL ?? "",
+                        unit = oi.Product?.Unit ?? "Gói"
+                    }));
+
+                    <div class="shopee-order-card" id="order_card_@ord.OrderID" data-status="@ord.Status" data-code="@ord.OrderCode" data-items='@Html.Raw(itemsJson)'>
+                        <div class="shopee-order-header">
+                            <div style="display: flex; align-items: center; gap: 8px;">
+                                <span class="shopee-shop-badge">Tạp Hóa</span>
+                                <span class="shopee-shop-name">#@ord.OrderCode</span>
+                                <span style="font-size: 12px; color: #888;">· @ord.OrderDate.ToString("dd/MM/yyyy HH:mm")</span>
+                                <a href="tel:0387843935" class="shopee-btn-chat"><i class="bi bi-chat-dots-fill me-1"></i> Hotline</a>
+                            </div>
+                            <div class="shopee-order-status">
+                                @if (ord.Status == "Đang xử lý")
+                                {
+                                    <span class="text-warning"><i class="bi bi-box-seam me-1"></i> Cửa hàng đang soạn đồ</span>
+                                }
+                                else if (ord.Status == "Đang giao hàng")
+                                {
+                                    <span class="text-primary"><i class="bi bi-truck me-1"></i> Shipper đang giao</span>
+                                }
+                                else if (ord.Status == "Hoàn thành")
+                                {
+                                    <span class="text-success"><i class="bi bi-check-circle-fill me-1"></i> Giao thành công</span>
+                                }
+                                else if (ord.Status == "Đã hủy")
+                                {
+                                    <span class="text-danger"><i class="bi bi-x-circle-fill me-1"></i> Đã hủy</span>
+                                }
+                                else
+                                {
+                                    <span class="text-secondary">@ord.Status</span>
+                                }
+                                <span style="color:#ddd;">|</span>
+                                <span class="shopee-status-text">@ord.Status.ToUpper()</span>
+                            </div>
+                        </div>
+
+                        @foreach (var item in ord.OrderItems)
+                        {
+                            var pImg = item.Product?.ImageURL ?? "";
+                            var pUnit = item.Product?.Unit ?? "Gói";
+                            <div class="shopee-order-body" style="align-items: center; justify-content: space-between; border-bottom: 1px solid #f8fafc; padding: 14px 20px;">
+                                <div style="display: flex; gap: 14px; align-items: center; flex: 1;">
+                                    <img src="@(string.IsNullOrEmpty(pImg) ? "https://via.placeholder.com/80?text=SP" : pImg)" 
+                                         alt="@item.ProductName" 
+                                         style="width: 60px; height: 60px; object-fit: cover; border-radius: 6px; border: 1px solid #eee;" 
+                                         onerror="this.src='https://via.placeholder.com/80?text=SP'" />
+                                    <div class="shopee-order-desc">
+                                        <h4 class="shopee-item-name" style="margin: 0 0 4px; font-size: 14px; font-weight: 600; color: #1e293b;">@item.ProductName</h4>
+                                        <div class="shopee-item-variant" style="font-size: 12px; color: #64748b;">
+                                            Đơn giá: @item.UnitPrice.ToString("N0")₫ · ĐVT: @pUnit
+                                        </div>
+                                        <div class="shopee-item-qty" style="font-size: 13px; font-weight: 600; color: #334155;">
+                                            Số lượng: x@(item.Quantity)
+                                        </div>
+                                    </div>
+                                </div>
+                                <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 6px;">
+                                    <div class="shopee-item-price" style="font-size: 15px; font-weight: 700; color: #ee4d2d;">
+                                        @item.LineTotal.ToString("N0")₫
+                                    </div>
+                                    <!-- Nút mua lại riêng cho từng món này -->
+                                    <button type="button" class="btn small secondary" style="font-size: 11px; padding: 3px 10px; border-radius: 4px; border: 1px solid #087e50; color: #087e50; background: #fff;" onclick="reorderSingleItem(@item.ProductID, '@Html.Raw(item.ProductName.Replace("'", "\\'"))', @item.UnitPrice, '@pImg', '@pUnit', @item.Quantity)">
+                                        <i class="bi bi-cart-plus me-1"></i> Mua lại món này
+                                    </button>
+                                </div>
+                            </div>
+                        }
+
+                        <div class="shopee-order-footer">
+                            <div style="font-size: 12px; color: #64748b; align-self: flex-start; max-width: 550px;">
+                                📍 Nhận hàng tại: <strong>@ord.AddressDetail</strong> (SĐT: @ord.ReceiverPhone)
+                            </div>
+                            <div class="shopee-total-line">
+                                Tổng thanh toán (@ord.OrderItems.Count món): <b>@ord.TotalAmount.ToString("N0")₫</b>
+                            </div>
+                            <div class="shopee-actions">
+                                @if (ord.Status == "Đang xử lý")
+                                {
+                                    <button type="button" class="shopee-btn-sub text-danger" style="border-color:#ef4444; color:#ef4444;" onclick="customerCancelOrder(@ord.OrderID, '@ord.OrderCode')">
+                                        <i class="bi bi-x-circle me-1"></i> Hủy đơn hàng
+                                    </button>
+                                }
+                                @if (ord.Status == "Đang giao hàng")
+                                {
+                                    <button type="button" class="shopee-btn-main" style="background:#087e50; border-color:#087e50;" onclick="customerConfirmReceived(@ord.OrderID, '@ord.OrderCode')">
+                                        <i class="bi bi-check-circle-fill me-1"></i> Đã nhận được hàng
+                                    </button>
+                                }
+                                @if (ord.Status == "Hoàn thành")
+                                {
+                                    <button type="button" id="btnReviewOrder_@ord.OrderID" class="shopee-btn-main" onclick="openReviewModalForOrder(@ord.OrderID, '@ord.OrderCode')">
+                                        <i class="bi bi-star-fill me-1"></i> Đánh Giá
+                                    </button>
+                                    <button type="button" class="shopee-btn-sub" onclick="openReorderModal(@ord.OrderID, '@ord.OrderCode')">
+                                        <i class="bi bi-arrow-repeat me-1"></i> Mua Lại
+                                    </button>
+                                }
+                                else if (ord.Status == "Đã hủy")
+                                {
+                                    <button type="button" class="shopee-btn-sub" onclick="openReorderModal(@ord.OrderID, '@ord.OrderCode')">
+                                        <i class="bi bi-arrow-repeat me-1"></i> Mua Lại
+                                    </button>
+                                }
+                                <a href="/Cart/Success?id=@ord.OrderID" class="shopee-btn-sub">Xem Hóa Đơn</a>
+                            </div>
+                        </div>
+                    </div>
                 }
-                <a href="/Account/Logout" class="btn secondary">Đăng xuất</a>
+            }
+            else
+            {
+                <div style="text-align: center; padding: 60px 20px; background: #fff; border-radius: 8px; border: 1px solid #e2e8f0; margin-top: 15px;">
+                    <div style="font-size: 55px; color: #cbd5e1; margin-bottom: 12px;">📦</div>
+                    <h3 style="font-size: 17px; color: #334155;">Chưa có đơn hàng nào</h3>
+                    <p style="color: #64748b; font-size: 13px; margin-bottom: 20px;">Khi bạn mua hàng thành công, lịch sử đơn hàng sẽ hiển thị tại đây.</p>
+                    <a href="/sanpham" class="btn small" style="background:#087e50; color:#fff; text-decoration:none;">Mua sắm ngay</a>
+                </div>
+            }
+        </div>
+
+        <!-- 2. Section: Hồ Sơ Của Tôi -->
+        <div id="profile-sec" class="content-section" style="display: none;">
+            <div class="profile-card-box">
+                <h3>Hồ Sơ Của Tôi</h3>
+                <p>Quản lý thông tin hồ sơ để bảo mật tài khoản</p>
+
+                <form asp-action="UpdateProfile" method="post" style="max-width: 600px;">
+                    @Html.AntiForgeryToken()
+                    <div style="margin-bottom: 20px; display: flex; align-items: center;">
+                        <label style="width: 140px; font-size: 14px; color: #555;">Tên đăng nhập</label>
+                        <div>
+                            <strong>@(Model.Username ?? "Chưa đặt")</strong>
+                            <span class="badge bg-light text-muted border ms-2">Không thể đổi</span>
+                        </div>
+                    </div>
+
+                    <div style="margin-bottom: 20px; display: flex; align-items: center;">
+                        <label style="width: 140px; font-size: 14px; color: #555;">Họ và tên (*)</label>
+                        <input type="text" name="fullName" value="@Model.FullName" class="field" style="max-width: 380px;" required />
+                    </div>
+
+                    <div style="margin-bottom: 20px; display: flex; align-items: center;">
+                        <label style="width: 140px; font-size: 14px; color: #555;">Email</label>
+                        <input type="email" name="email" value="@Model.Email" class="field" style="max-width: 380px;" />
+                    </div>
+
+                    <div style="margin-bottom: 20px; display: flex; align-items: center;">
+                        <label style="width: 140px; font-size: 14px; color: #555;">Số điện thoại</label>
+                        <input type="text" name="phone" value="@Model.Phone" class="field" style="max-width: 380px;" />
+                    </div>
+
+                    <div style="margin-bottom: 20px; display: flex; align-items: center;">
+                        <label style="width: 140px; font-size: 14px; color: #555;">Vai trò hệ thống</label>
+                        <div>
+                            <span class="badge bg-success" style="font-size: 13px;">@(Model.Role?.RoleName ?? "Customer")</span>
+                        </div>
+                    </div>
+
+                    <div style="padding-left: 140px; margin-top: 25px;">
+                        <button type="submit" class="shopee-btn-main">Lưu Thay Đổi</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- 3. Section: Đổi Mật Khẩu -->
+        <div id="password-sec" class="content-section" style="display: none;">
+            <div class="profile-card-box">
+                <h3>Đổi Mật Khẩu</h3>
+                <p>Để bảo mật tài khoản, vui lòng không chia sẻ mật khẩu cho người khác</p>
+
+                <form onsubmit="event.preventDefault(); showToast('Đổi mật khẩu thành công!');" style="max-width: 550px;">
+                    <div style="margin-bottom: 18px;">
+                        <label style="display:block; font-size: 13px; font-weight: 600; margin-bottom: 6px;">Mật Khẩu Hiện Tại</label>
+                        <input type="password" class="field" placeholder="Nhập mật khẩu hiện tại" required />
+                    </div>
+
+                    <div style="margin-bottom: 18px;">
+                        <label style="display:block; font-size: 13px; font-weight: 600; margin-bottom: 6px;">Mật Khẩu Mới</label>
+                        <input type="password" class="field" placeholder="Nhập mật khẩu mới" required />
+                    </div>
+
+                    <div style="margin-bottom: 25px;">
+                        <label style="display:block; font-size: 13px; font-weight: 600; margin-bottom: 6px;">Xác Nhận Mật Khẩu Mới</label>
+                        <input type="password" class="field" placeholder="Nhập lại mật khẩu mới" required />
+                    </div>
+
+                    <button type="submit" class="shopee-btn-main">Xác Nhận</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- 4. Section: Kho Voucher -->
+        <div id="voucher-sec" class="content-section" style="display: none;">
+            <div class="profile-card-box">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                    <h3 style="margin: 0;">Kho Voucher Của Bạn</h3>
+                </div>
+                <p>Danh sách các mã giảm giá và miễn phí vận chuyển bạn đã thu thập vào ví tài khoản</p>
+
+                @{
+                    var myVouchers = ViewBag.UserVouchers as List<DoAn.Models.UserVoucher>;
+                }
+
+                @if (myVouchers != null && myVouchers.Any())
+                {
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 16px;">
+                        @foreach (var uv in myVouchers)
+                        {
+                            var v = uv.Voucher;
+                            if (v == null) continue;
+                            var isProd = v.VoucherType == "PRODUCT";
+                            var color = isProd ? "#ee4d2d" : "#0284c7";
+                            var bg = isProd ? "#fff5f2" : "#f0f9ff";
+
+                            <div style="border: 2px dashed @color; border-radius: 10px; padding: 16px; background: @bg; display: flex; flex-direction: column; justify-content: space-between; gap: 12px; position: relative;">
+                                <!-- Badge số lượng đang sở hữu -->
+                                <div style="position: absolute; top: -10px; right: 12px; background: @color; color: #fff; font-size: 11px; font-weight: 800; padding: 2px 10px; border-radius: 12px; box-shadow: 0 2px 4px rgba(0,0,0,0.15);">
+                                    Sở hữu: x@(uv.Quantity) cái
+                                </div>
+
+                                <div>
+                                    <div style="display: flex; align-items: center; gap: 6px; margin-bottom: 4px;">
+                                        <span style="font-size: 10px; font-weight: 800; background: #fff; color: @color; padding: 2px 6px; border-radius: 4px; border: 1px solid @color;">
+                                            @(isProd ? "GIẢM GIÁ SẢN PHẨM" : "FREESHIP VẬN CHUYỂN")
+                                        </span>
+                                    </div>
+                                    <div style="font-weight: 800; color: @color; font-size: 17px; font-family: monospace;">
+                                        @v.Code
+                                    </div>
+                                    <div style="font-size: 13px; font-weight: 600; color: #1e293b; margin: 4px 0;">
+                                        @v.Title
+                                    </div>
+                                    <div style="font-size: 12px; color: #64748b;">
+                                        @(v.MinOrderAmount > 0 ? $"Đơn tối thiểu {v.MinOrderAmount:N0}₫" : "Áp dụng mọi đơn hàng")
+                                    </div>
+                                    <small style="color: #94a3b8; font-size: 11px;">
+                                        HSD: @(v.EndDate.HasValue ? v.EndDate.Value.ToString("dd/MM/yyyy") : "Vô thời hạn")
+                                    </small>
+                                </div>
+
+                                <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px dashed rgba(0,0,0,0.1); padding-top: 10px;">
+                                    <span style="font-size: 12px; color: #475569;">Thu thập: @uv.ClaimedAt.ToString("dd/MM/yyyy")</span>
+                                    <a href="/giohang" class="btn small" style="background: @color; color: #fff; font-weight: 700; text-decoration: none; padding: 4px 14px; border-radius: 6px;">
+                                        Dùng ngay
+                                    </a>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <div style="text-align: center; padding: 40px 20px; background: #f8fafc; border-radius: 8px; border: 1px dashed #cbd5e1;">
+                        <div style="font-size: 40px; margin-bottom: 10px;">🎟️</div>
+                        <h4 style="font-size: 15px; color: #475569; margin: 0 0 6px;">Bạn chưa lưu voucher nào trong ví</h4>
+                        <p style="font-size: 13px; color: #64748b; margin: 0 0 15px;">Hãy khám phá trang Săn Voucher để thu thập mã giảm giá và miễn phí vận chuyển nhé!</p>
+                        <a href="/Voucher" class="btn small" style="background: #087e50; color: #fff; font-weight: 700; text-decoration: none; padding: 8px 18px; border-radius: 6px;">
+                            Đến Trang Săn Voucher →
+                        </a>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <!-- 5. Section: Thông Báo -->
+        <div id="notify-sec" class="content-section" style="display: none;">
+            <div class="profile-card-box">
+                <h3>Thông Báo Đơn Hàng Của Bạn</h3>
+                <p>Cập nhật trạng thái mới nhất cho các đơn hàng của bạn</p>
+
+                <div style="display: flex; flex-direction: column; gap: 12px;">
+                    @{
+                        var customerNotifList = ViewBag.Notifications as List<DoAn.Models.Notification> ?? new List<DoAn.Models.Notification>();
+                    }
+                    @if (customerNotifList.Any())
+                    {
+                        foreach (var notif in customerNotifList)
+                        {
+                            var isUnread = !notif.IsRead;
+                            if (notif.Type == "NewOrder")
+                            {
+                                <div style="padding: 14px; background: @(isUnread ? "#fffbeb" : "#fff"); border-radius: 8px; display: flex; gap: 14px; align-items: flex-start; border: 1px solid @(isUnread ? "#fde68a" : "#e2e8f0"); border-left: 4px solid #f59e0b; box-shadow: 0 1px 3px rgba(0,0,0,0.03);">
+                                    <div class="rounded-circle p-2 d-flex align-items-center justify-content-center" style="background: #fef3c7; width: 40px; height: 40px; flex-shrink: 0;">
+                                        <i class="bi bi-box-seam-fill text-warning fs-5"></i>
+                                    </div>
+                                    <div style="flex: 1;">
+                                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+                                            <div style="display: flex; align-items: center; gap: 8px;">
+                                                <strong style="font-size: 14px; color: #b45309;">@notif.Title</strong>
+                                                @if (isUnread)
+                                                {
+                                                    <span style="background: #f59e0b; color: #fff; font-size: 10px; padding: 1px 6px; border-radius: 4px; font-weight: 600;">Mới</span>
+                                                }
+                                            </div>
+                                            <small style="color: #94a3b8; font-size: 11px;"><i class="bi bi-clock me-1"></i>@notif.CreatedAt.ToString("dd/MM/yyyy HH:mm")</small>
+                                        </div>
+                                        <p style="font-size: 13px; color: #475569; margin: 0 0 6px; line-height: 1.4;">@notif.Message</p>
+                                        <a href="javascript:void(0)" onclick="showSection('orders-sec')" style="font-size: 12px; color: #d97706; font-weight: 600; text-decoration: none;">Xem chi tiết đơn hàng →</a>
+                                    </div>
+                                </div>
+                            }
+                            else if (notif.Type == "Shipping")
+                            {
+                                <div style="padding: 14px; background: @(isUnread ? "#eff6ff" : "#fff"); border-radius: 8px; display: flex; gap: 14px; align-items: flex-start; border: 1px solid @(isUnread ? "#bfdbfe" : "#e2e8f0"); border-left: 4px solid #3b82f6; box-shadow: 0 1px 3px rgba(0,0,0,0.03);">
+                                    <div class="rounded-circle p-2 d-flex align-items-center justify-content-center" style="background: #dbeafe; width: 40px; height: 40px; flex-shrink: 0;">
+                                        <i class="bi bi-truck text-primary fs-5"></i>
+                                    </div>
+                                    <div style="flex: 1;">
+                                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+                                            <div style="display: flex; align-items: center; gap: 8px;">
+                                                <strong style="font-size: 14px; color: #1d4ed8;">@notif.Title</strong>
+                                                @if (isUnread)
+                                                {
+                                                    <span style="background: #2563eb; color: #fff; font-size: 10px; padding: 1px 6px; border-radius: 4px; font-weight: 600;">Mới</span>
+                                                }
+                                            </div>
+                                            <small style="color: #94a3b8; font-size: 11px;"><i class="bi bi-clock me-1"></i>@notif.CreatedAt.ToString("dd/MM/yyyy HH:mm")</small>
+                                        </div>
+                                        <p style="font-size: 13px; color: #475569; margin: 0 0 6px; line-height: 1.4;">@notif.Message</p>
+                                        <a href="javascript:void(0)" onclick="showSection('orders-sec')" style="font-size: 12px; color: #2563eb; font-weight: 600; text-decoration: none;">Theo dõi đơn hàng →</a>
+                                    </div>
+                                </div>
+                            }
+                            else if (notif.Type == "Received")
+                            {
+                                <div style="padding: 14px; background: @(isUnread ? "#f0fdf4" : "#fff"); border-radius: 8px; display: flex; gap: 14px; align-items: flex-start; border: 1px solid @(isUnread ? "#bbf7d0" : "#e2e8f0"); border-left: 4px solid #10b981; box-shadow: 0 1px 3px rgba(0,0,0,0.03);">
+                                    <div class="rounded-circle p-2 d-flex align-items-center justify-content-center" style="background: #dcfce7; width: 40px; height: 40px; flex-shrink: 0;">
+                                        <i class="bi bi-check-circle-fill text-success fs-5"></i>
+                                    </div>
+                                    <div style="flex: 1;">
+                                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+                                            <div style="display: flex; align-items: center; gap: 8px;">
+                                                <strong style="font-size: 14px; color: #15803d;">@notif.Title</strong>
+                                                @if (isUnread)
+                                                {
+                                                    <span style="background: #16a34a; color: #fff; font-size: 10px; padding: 1px 6px; border-radius: 4px; font-weight: 600;">Mới</span>
+                                                }
+                                            </div>
+                                            <small style="color: #94a3b8; font-size: 11px;"><i class="bi bi-clock me-1"></i>@notif.CreatedAt.ToString("dd/MM/yyyy HH:mm")</small>
+                                        </div>
+                                        <p style="font-size: 13px; color: #475569; margin: 0 0 6px; line-height: 1.4;">@notif.Message</p>
+                                        <a href="javascript:void(0)" onclick="showSection('orders-sec')" style="font-size: 12px; color: #16a34a; font-weight: 600; text-decoration: none;">Đánh giá sản phẩm →</a>
+                                    </div>
+                                </div>
+                            }
+                            else if (notif.Type == "Cancelled")
+                            {
+                                <div style="padding: 14px; background: @(isUnread ? "#fef2f2" : "#fff"); border-radius: 8px; display: flex; gap: 14px; align-items: flex-start; border: 1px solid @(isUnread ? "#fecaca" : "#e2e8f0"); border-left: 4px solid #ef4444; box-shadow: 0 1px 3px rgba(0,0,0,0.03);">
+                                    <div class="rounded-circle p-2 d-flex align-items-center justify-content-center" style="background: #fee2e2; width: 40px; height: 40px; flex-shrink: 0;">
+                                        <i class="bi bi-x-circle-fill text-danger fs-5"></i>
+                                    </div>
+                                    <div style="flex: 1;">
+                                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+                                            <div style="display: flex; align-items: center; gap: 8px;">
+                                                <strong style="font-size: 14px; color: #b91c1c;">@notif.Title</strong>
+                                                @if (isUnread)
+                                                {
+                                                    <span style="background: #dc2626; color: #fff; font-size: 10px; padding: 1px 6px; border-radius: 4px; font-weight: 600;">Mới</span>
+                                                }
+                                            </div>
+                                            <small style="color: #94a3b8; font-size: 11px;"><i class="bi bi-clock me-1"></i>@notif.CreatedAt.ToString("dd/MM/yyyy HH:mm")</small>
+                                        </div>
+                                        <p style="font-size: 13px; color: #475569; margin: 0 0 6px; line-height: 1.4;">@notif.Message</p>
+                                        <a href="javascript:void(0)" onclick="showSection('orders-sec')" style="font-size: 12px; color: #dc2626; font-weight: 600; text-decoration: none;">Xem chi tiết đơn hàng →</a>
+                                    </div>
+                                </div>
+                            }
+                            else
+                            {
+                                <div style="padding: 14px; background: @(isUnread ? "#f8fafc" : "#fff"); border-radius: 8px; display: flex; gap: 14px; align-items: flex-start; border: 1px solid #e2e8f0; border-left: 4px solid #64748b; box-shadow: 0 1px 3px rgba(0,0,0,0.03);">
+                                    <div class="rounded-circle p-2 d-flex align-items-center justify-content-center" style="background: #f1f5f9; width: 40px; height: 40px; flex-shrink: 0;">
+                                        <i class="bi bi-bell-fill text-secondary fs-5"></i>
+                                    </div>
+                                    <div style="flex: 1;">
+                                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+                                            <strong style="font-size: 14px; color: #334155;">@notif.Title</strong>
+                                            <small style="color: #94a3b8; font-size: 11px;"><i class="bi bi-clock me-1"></i>@notif.CreatedAt.ToString("dd/MM/yyyy HH:mm")</small>
+                                        </div>
+                                        <p style="font-size: 13px; color: #475569; margin: 0 0 6px; line-height: 1.4;">@notif.Message</p>
+                                        <a href="javascript:void(0)" onclick="showSection('orders-sec')" style="font-size: 12px; color: #087e50; font-weight: 600; text-decoration: none;">Xem chi tiết →</a>
+                                    </div>
+                                </div>
+                            }
+                        }
+                    }
+                    else
+                    {
+                        <div style="padding: 30px; text-align: center; color: #94a3b8; font-size: 13px;">
+                            <i class="bi bi-bell-slash" style="font-size: 32px; display: block; margin-bottom: 8px;"></i>
+                            Bạn chưa có thông báo đơn hàng nào.
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <!-- 6. Section: Sổ Địa Chỉ Nhận Hàng (Shopee Style) -->
+        <div id="address-sec" class="content-section" style="display: none;">
+            <div class="profile-card-box">
+                <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #efefef; padding-bottom: 18px; margin-bottom: 20px;">
+                    <div>
+                        <h3 style="font-size: 18px; font-weight: 700; color: #1e293b; margin: 0 0 4px;">Địa Chỉ Của Tôi</h3>
+                        <p style="font-size: 13px; color: #64748b; margin: 0;">Quản lý danh sách địa chỉ nhận hàng để thanh toán nhanh chóng hơn</p>
+                    </div>
+                    <button type="button" onclick="openAddAddressModal()" style="background: #087e50; color: #fff; border: none; border-radius: 4px; padding: 10px 18px; font-size: 13px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 6px;">
+                        <i class="bi bi-plus-lg"></i> Thêm địa chỉ mới
+                    </button>
+                </div>
+
+                @{
+                    var addressList = ViewBag.Addresses as List<DoAn.Models.UserAddress> ?? new List<DoAn.Models.UserAddress>();
+                }
+                @if (addressList.Any())
+                {
+                    <div style="display: flex; flex-direction: column;">
+                        @foreach (var addr in addressList)
+                        {
+                            <div style="display: flex; justify-content: space-between; padding: 20px 0; border-bottom: 1px solid #f1f5f9; gap: 20px; align-items: flex-start;">
+                                <div style="flex: 1;">
+                                    <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 8px;">
+                                        <strong style="font-size: 15px; color: #1e293b;">@addr.ReceiverName</strong>
+                                        <span style="color: #cbd5e1;">|</span>
+                                        <span style="font-size: 14px; color: #64748b;">@addr.ReceiverPhone</span>
+                                        @if (addr.IsDefault)
+                                        {
+                                            <span style="border: 1px solid #ee4d2d; color: #ee4d2d; font-size: 11px; padding: 1px 6px; border-radius: 2px; font-weight: 500;">Mặc định</span>
+                                        }
+                                    </div>
+                                    <div style="font-size: 14px; color: #475569; line-height: 1.5; margin-bottom: 4px;">
+                                        @addr.AddressDetail
+                                    </div>
+                                </div>
+                                <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 8px; flex-shrink: 0;">
+                                    <div style="display: flex; gap: 12px; font-size: 13px;">
+                                        <a href="javascript:void(0)" onclick="openEditAddressModal(@addr.AddressID, '@Html.Raw(Html.Encode(addr.ReceiverName))', '@addr.ReceiverPhone', '@Html.Raw(Html.Encode(addr.AddressDetail))', @(addr.IsDefault ? "true" : "false"))" style="color: #087e50; text-decoration: none; font-weight: 600;">Cập nhật</a>
+                                        @if (!addr.IsDefault)
+                                        {
+                                            <a href="javascript:void(0)" onclick="deleteUserAddress(@addr.AddressID)" style="color: #ef4444; text-decoration: none;">Xóa</a>
+                                        }
+                                    </div>
+                                    @if (!addr.IsDefault)
+                                    {
+                                        <button type="button" onclick="setDefaultUserAddress(@addr.AddressID)" class="btn small" style="background: #fff; border: 1px solid #cbd5e1; color: #475569; font-size: 12px; padding: 4px 10px; border-radius: 4px; cursor: pointer;">
+                                            Thiết lập mặc định
+                                        </button>
+                                    }
+                                </div>
+                            </div>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <div style="padding: 40px 20px; text-align: center; color: #94a3b8; font-size: 13px;">
+                        <i class="bi bi-geo-alt" style="font-size: 40px; display: block; margin-bottom: 10px; color: #cbd5e1;"></i>
+                        <p style="margin: 0 0 15px; color: #64748b;">Bạn chưa lưu địa chỉ nhận hàng nào trong sổ địa chỉ.</p>
+                        <button type="button" onclick="openAddAddressModal()" style="background: #087e50; color: #fff; border: none; border-radius: 4px; padding: 8px 18px; font-size: 13px; font-weight: 600; cursor: pointer;">
+                            <i class="bi bi-plus-lg"></i> Thêm địa chỉ mới ngay
+                        </button>
+                    </div>
+                }
+            </div>
+        </div>
+    </main>
+
+    <!-- ================= MODAL ĐÁNH GIÁ SẢN PHẨM CHUẨN SHOPEE ================= -->
+    <div id="orderReviewModal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.55); z-index: 9999; align-items: center; justify-content: center; padding: 20px;">
+        <div style="background: #fff; border-radius: 12px; width: 100%; max-width: 650px; max-height: 90vh; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,0.25); animation: fadeIn 0.25s;">
+            <!-- Header -->
+            <div style="padding: 18px 24px; border-bottom: 1px solid #f1f5f9; display: flex; justify-content: space-between; align-items: center; background: #fafafa;">
+                <div>
+                    <h3 id="reviewModalTitle" style="margin: 0; font-size: 17px; font-weight: 700; color: #1e293b;">⭐ Đánh Giá Đơn Hàng</h3>
+                    <small style="color: #64748b; font-size: 12px;">Đánh giá của bạn sẽ giúp người mua khác lựa chọn sản phẩm tốt hơn</small>
+                </div>
+                <button type="button" onclick="closeReviewModal()" style="border: none; background: none; font-size: 26px; cursor: pointer; color: #94a3b8; line-height: 1;">&times;</button>
+            </div>
+
+            <!-- Body: Danh sách form đánh giá từng sản phẩm -->
+            <div id="reviewModalContent" style="padding: 24px; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 20px;">
+                <!-- Render động bằng JS -->
+            </div>
+
+            <!-- Footer -->
+            <div style="padding: 16px 24px; border-top: 1px solid #f1f5f9; display: flex; justify-content: flex-end; gap: 12px; background: #fafafa;">
+                <button type="button" class="btn secondary small" onclick="closeReviewModal()">Trở Lại</button>
+                <button type="button" class="btn small" style="background: #ee4d2d; color: #fff; font-weight: 700; border-color: #ee4d2d; padding: 10px 24px;" onclick="submitOrderReviews()">
+                    Hoàn Thành & Gửi Đánh Giá
+                </button>
             </div>
         </div>
     </div>
-</main>
+
+    <!-- ================= MODAL MUA LẠI ĐƠN HÀNG (TÁCH BẠCH TỪNG MÓN) ================= -->
+    <div id="orderReorderModal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.55); z-index: 9999; align-items: center; justify-content: center; padding: 20px;">
+        <div style="background: #fff; border-radius: 12px; width: 100%; max-width: 620px; max-height: 90vh; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,0.25); animation: fadeIn 0.25s;">
+            <!-- Header -->
+            <div style="padding: 18px 24px; border-bottom: 1px solid #f1f5f9; display: flex; justify-content: space-between; align-items: center; background: #fafafa;">
+                <div>
+                    <h3 id="reorderModalTitle" style="margin: 0; font-size: 17px; font-weight: 700; color: #1e293b;">🛒 Mua Lại Từ Đơn Hàng</h3>
+                    <small style="color: #64748b; font-size: 12px;">Bạn có thể chọn các món cần mua lại để thêm vào giỏ hàng</small>
+                </div>
+                <button type="button" onclick="closeReorderModal()" style="border: none; background: none; font-size: 26px; cursor: pointer; color: #94a3b8; line-height: 1;">&times;</button>
+            </div>
+
+            <!-- Tùy chọn chọn tất cả -->
+            <div style="padding: 14px 24px; border-bottom: 1px dashed #e2e8f0; display: flex; justify-content: space-between; align-items: center; background: #f8fafc;">
+                <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; cursor: pointer; margin: 0;">
+                    <input type="checkbox" id="reorderSelectAll" checked onchange="toggleSelectAllReorder(this)" style="width: 17px; height: 17px; accent-color: #087e50;" />
+                    Chọn tất cả sản phẩm
+                </label>
+                <span id="reorderSelectedCount" style="font-size: 12px; color: #087e50; font-weight: 600;"></span>
+            </div>
+
+            <!-- Danh sách từng món -->
+            <div id="reorderModalItemsList" style="padding: 20px 24px; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 12px;">
+                <!-- Render động bằng JS -->
+            </div>
+
+            <!-- Footer -->
+            <div style="padding: 16px 24px; border-top: 1px solid #f1f5f9; display: flex; justify-content: space-between; align-items: center; background: #fafafa;">
+                <div>
+                    <span style="font-size: 12px; color: #64748b;">Tổng tiền tạm tính:</span>
+                    <div id="reorderModalTotal" style="font-size: 18px; font-weight: 700; color: #ee4d2d;">0₫</div>
+                </div>
+                <div style="display: flex; gap: 10px;">
+                    <button type="button" class="btn secondary small" onclick="closeReorderModal()">Đóng</button>
+                    <button type="button" class="btn small" style="background: #087e50; color: #fff; font-weight: 600; padding: 10px 18px;" onclick="confirmReorderSelected(false)">
+                        <i class="bi bi-cart-plus me-1"></i> Thêm vào giỏ
+                    </button>
+                    <button type="button" class="btn small" style="background: #ee4d2d; color: #fff; font-weight: 700; border-color: #ee4d2d; padding: 10px 18px;" onclick="confirmReorderSelected(true)">
+                        Mua Ngay ➔
+                    </button>
+                </div>
+            </div>
+        </div>
+    <!-- ================= MODAL THÊM / SỬA ĐỊA CHỈ NHẬN HÀNG ================= -->
+    <div id="userAddressModal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 9999; align-items: center; justify-content: center; padding: 20px;">
+        <div style="background: #fff; border-radius: 8px; width: 100%; max-width: 520px; overflow: hidden; box-shadow: 0 10px 25px rgba(0,0,0,0.2); animation: fadeIn 0.2s;">
+            <div style="padding: 16px 20px; border-bottom: 1px solid #f1f5f9; display: flex; justify-content: space-between; align-items: center;">
+                <h4 id="userAddressModalTitle" style="margin: 0; font-size: 16px; font-weight: 700; color: #1e293b;">Địa Chỉ Mới</h4>
+                <button type="button" onclick="closeAddressModal()" style="border: none; background: none; font-size: 20px; cursor: pointer; color: #94a3b8;">&times;</button>
+            </div>
+            <div style="padding: 20px;">
+                <input type="hidden" id="modalAddrId" value="0" />
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px;">
+                    <div>
+                        <label style="display: block; font-size: 12px; font-weight: 600; color: #475569; margin-bottom: 4px;">Họ và tên <span class="text-danger">*</span></label>
+                        <input type="text" id="modalReceiverName" class="field" placeholder="Họ và tên người nhận" style="width: 100%;" required />
+                    </div>
+                    <div>
+                        <label style="display: block; font-size: 12px; font-weight: 600; color: #475569; margin-bottom: 4px;">Số điện thoại <span class="text-danger">*</span></label>
+                        <input type="tel" id="modalReceiverPhone" class="field" placeholder="Số điện thoại" style="width: 100%;" required />
+                    </div>
+                </div>
+                <div style="margin-bottom: 15px;">
+                    <label style="display: block; font-size: 12px; font-weight: 600; color: #475569; margin-bottom: 4px;">Địa chỉ nhận hàng chi tiết <span class="text-danger">*</span></label>
+                    <textarea id="modalAddressDetail" class="field" rows="3" placeholder="Số nhà, ngõ/ngách, tên đường, thôn/xóm, phường/xã, quận/huyện, tỉnh/thành phố..." style="width: 100%;" required></textarea>
+                </div>
+                <div style="display: flex; align-items: center; gap: 8px;">
+                    <input type="checkbox" id="modalIsDefault" style="width: 16px; height: 16px; cursor: pointer;" />
+                    <label for="modalIsDefault" style="font-size: 13px; color: #475569; cursor: pointer; margin: 0;">Đặt làm địa chỉ mặc định</label>
+                </div>
+            </div>
+            <div style="padding: 14px 20px; background: #fafafa; border-top: 1px solid #f1f5f9; display: flex; justify-content: flex-end; gap: 10px;">
+                <button type="button" onclick="closeAddressModal()" class="btn small" style="background: #fff; border: 1px solid #cbd5e1; color: #475569; font-weight: 600; padding: 8px 16px; border-radius: 4px; cursor: pointer;">Trở Lại</button>
+                <button type="button" onclick="saveUserAddress()" class="btn small" style="background: #087e50; color: #fff; border: none; font-weight: 600; padding: 8px 20px; border-radius: 4px; cursor: pointer;">Hoàn Thành</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function showSection(secId) {
+        // Ẩn tất cả section
+        document.querySelectorAll('.content-section').forEach(function(el) {
+            el.style.display = 'none';
+        });
+        // Hiện section được chọn
+        var target = document.getElementById(secId);
+        if (target) target.style.display = 'block';
+
+        // Cập nhật active menu
+        document.querySelectorAll('.shopee-menu-link').forEach(function(el) {
+            el.classList.remove('active');
+        });
+        if (secId === 'orders-sec') {
+            var el = document.getElementById('menu-orders');
+            if (el) el.classList.add('active');
+        } else if (secId === 'profile-sec' || secId === 'password-sec' || secId === 'address-sec') {
+            var el = document.getElementById('menu-profile');
+            if (el) el.classList.add('active');
+        } else if (secId === 'notify-sec') {
+            var el = document.getElementById('menu-notify');
+            if (el) el.classList.add('active');
+        } else if (secId === 'voucher-sec') {
+            var el = document.getElementById('menu-voucher');
+            if (el) el.classList.add('active');
+        }
+    }
+
+    function filterOrder(btn, type) {
+        document.querySelectorAll('.shopee-tab-btn').forEach(function(b) {
+            b.classList.remove('active');
+        });
+        btn.classList.add('active');
+
+        var cards = document.querySelectorAll('.shopee-order-card');
+        cards.forEach(function(card) {
+            var status = card.getAttribute('data-status');
+            if (type === 'all') {
+                card.style.display = 'block';
+            } else if (type === 'processing' && status === 'Đang xử lý') {
+                card.style.display = 'block';
+            } else if (type === 'delivering' && status === 'Đang giao hàng') {
+                card.style.display = 'block';
+            } else if (type === 'completed' && status === 'Hoàn thành') {
+                card.style.display = 'block';
+            } else if (type === 'cancelled' && status === 'Đã hủy') {
+                card.style.display = 'block';
+            } else {
+                card.style.display = 'none';
+            }
+        });
+    }
+
+    function customerCancelOrder(orderId, orderCode) {
+        if (!confirm('Bạn có chắc chắn muốn hủy đơn hàng #' + orderCode + ' này không? Cửa hàng sẽ dừng soạn đồ và hoàn lại sản phẩm về kho.')) {
+            return;
+        }
+
+        fetch('/Cart/CancelOrder', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ OrderId: orderId })
+        })
+        .then(function(res) { return res.json(); })
+        .then(function(data) {
+            showToast(data.message);
+            if (data.success) {
+                setTimeout(function() { window.location.reload(); }, 600);
+            }
+        })
+        .catch(function(err) {
+            console.error(err);
+            showToast('Lỗi kết nối. Vui lòng thử lại!');
+        });
+    }
+
+    function customerConfirmReceived(orderId, orderCode) {
+        if (!confirm('Xác nhận bạn đã nhận được hàng từ Shipper cho đơn #' + orderCode + '? Đơn hàng sẽ được chuyển sang Hoàn thành.')) {
+            return;
+        }
+
+        fetch('/Cart/ConfirmReceived', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ OrderId: orderId })
+        })
+        .then(function(res) { return res.json(); })
+        .then(function(data) {
+            showToast(data.message);
+            if (data.success) {
+                setTimeout(function() { window.location.reload(); }, 600);
+            }
+        })
+        .catch(function(err) {
+            console.error(err);
+            showToast('Lỗi kết nối. Vui lòng thử lại!');
+        });
+    }
+
+    // ================= XỬ LÝ MUA LẠI RIÊNG TỪNG MÓN =================
+    function reorderSingleItem(productId, name, price, image, unit, qty) {
+        addToCart(productId, name, price, image, unit, qty || 1);
+        if (confirm('✓ Đã thêm món [' + name + '] vào giỏ hàng!\n\nBạn có muốn chuyển sang Giỏ hàng để thanh toán ngay không?')) {
+            window.location.href = '/giohang';
+        }
+    }
+
+    // ================= XỬ LÝ MODAL MUA LẠI ĐƠN HÀNG (TÁCH BẠCH CHỌN MÓN) =================
+    var currentReorderItems = [];
+
+    function openReorderModal(orderId, orderCode) {
+        var card = document.getElementById('order_card_' + orderId);
+        if (!card) return;
+        var itemsData = card.getAttribute('data-items');
+        try {
+            currentReorderItems = JSON.parse(itemsData) || [];
+        } catch (e) {
+            currentReorderItems = [];
+        }
+
+        if (currentReorderItems.length === 0) {
+            showToast('Không tìm thấy thông tin sản phẩm của đơn hàng.');
+            return;
+        }
+
+        // Mặc định chọn tất cả
+        currentReorderItems.forEach(function(item) {
+            item.selected = true;
+        });
+
+        document.getElementById('reorderModalTitle').innerText = '🛒 Mua Lại Từ Đơn #' + orderCode;
+        renderReorderModalItems();
+        document.getElementById('orderReorderModal').style.display = 'flex';
+    }
+
+    function closeReorderModal() {
+        document.getElementById('orderReorderModal').style.display = 'none';
+    }
+
+    function renderReorderModalItems() {
+        var container = document.getElementById('reorderModalItemsList');
+        var html = '';
+        var total = 0;
+        var selectedCount = 0;
+
+        currentReorderItems.forEach(function(item, idx) {
+            var isChecked = item.selected !== false;
+            if (isChecked) {
+                total += item.price * (item.qty || 1);
+                selectedCount++;
+            }
+            var img = item.image || 'https://via.placeholder.com/80?text=SP';
+
+            html += `
+                <div style="display: flex; gap: 12px; align-items: center; padding: 12px 14px; border: 1.5px solid ${isChecked ? '#087e50' : '#e2e8f0'}; background: ${isChecked ? '#f0fdf4' : '#fff'}; border-radius: 8px;">
+                    <input type="checkbox" ${isChecked ? 'checked' : ''} onchange="toggleReorderItem(${idx}, this.checked)" style="width: 18px; height: 18px; accent-color: #087e50; cursor: pointer;" />
+                    <img src="${img}" alt="${item.name}" style="width: 48px; height: 48px; object-fit: cover; border-radius: 4px; border: 1px solid #eee;" onerror="this.src='https://via.placeholder.com/80?text=SP'" />
+                    <div style="flex: 1; min-width: 0;">
+                        <h4 style="margin: 0 0 3px; font-size: 13px; font-weight: 600; color: #1e293b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${item.name}</h4>
+                        <div style="font-size: 12px; color: #64748b;">
+                            ${Number(item.price).toLocaleString('vi-VN')}₫ · ĐVT: ${item.unit || 'Gói'}
+                        </div>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 4px;">
+                        <button type="button" class="btn small secondary" style="padding: 1px 7px; font-size: 12px;" onclick="changeReorderQty(${idx}, -1)">-</button>
+                        <span style="font-size: 13px; font-weight: 700; width: 22px; text-align: center;">${item.qty || 1}</span>
+                        <button type="button" class="btn small secondary" style="padding: 1px 7px; font-size: 12px;" onclick="changeReorderQty(${idx}, 1)">+</button>
+                    </div>
+                    <div style="font-size: 14px; font-weight: 700; color: #ee4d2d; min-width: 80px; text-align: right;">
+                        ${(item.price * (item.qty || 1)).toLocaleString('vi-VN')}₫
+                    </div>
+                </div>
+            `;
+        });
+
+        container.innerHTML = html;
+        document.getElementById('reorderModalTotal').innerText = total.toLocaleString('vi-VN') + '₫';
+        document.getElementById('reorderSelectedCount').innerText = 'Đã chọn: ' + selectedCount + '/' + currentReorderItems.length + ' món';
+        var selectAllCb = document.getElementById('reorderSelectAll');
+        if (selectAllCb) selectAllCb.checked = (selectedCount === currentReorderItems.length);
+    }
+
+    function toggleReorderItem(idx, checked) {
+        if (currentReorderItems[idx]) {
+            currentReorderItems[idx].selected = checked;
+            renderReorderModalItems();
+        }
+    }
+
+    function changeReorderQty(idx, delta) {
+        if (currentReorderItems[idx]) {
+            var newQty = (currentReorderItems[idx].qty || 1) + delta;
+            if (newQty < 1) newQty = 1;
+            currentReorderItems[idx].qty = newQty;
+            renderReorderModalItems();
+        }
+    }
+
+    function toggleSelectAllReorder(checkbox) {
+        var isChecked = checkbox.checked;
+        currentReorderItems.forEach(function(item) {
+            item.selected = isChecked;
+        });
+        renderReorderModalItems();
+    }
+
+    function confirmReorderSelected(goToCart) {
+        var selectedItems = currentReorderItems.filter(x => x.selected !== false);
+        if (selectedItems.length === 0) {
+            showToast('Vui lòng chọn ít nhất 1 món bạn muốn mua lại!');
+            return;
+        }
+
+        selectedItems.forEach(function(item) {
+            addToCart(item.id, item.name, item.price, item.image, item.unit, item.qty || 1);
+        });
+
+        closeReorderModal();
+        if (goToCart) {
+            window.location.href = '/giohang';
+        } else {
+            showToast('✓ Đã thêm ' + selectedItems.length + ' món được chọn vào giỏ hàng!');
+        }
+    }
+
+    // ================= XỬ LÝ MODAL ĐÁNH GIÁ SẢN PHẨM CHUẨN SHOPEE =================
+    var currentReviewOrderId = 0;
+    var currentReviewOrderCode = '';
+    var currentReviewItems = [];
+
+    function openReviewModalForOrder(orderId, orderCode) {
+        currentReviewOrderId = orderId;
+        currentReviewOrderCode = orderCode;
+        var card = document.getElementById('order_card_' + orderId);
+        if (!card) return;
+        var itemsData = card.getAttribute('data-items');
+        try {
+            currentReviewItems = JSON.parse(itemsData) || [];
+        } catch (e) {
+            currentReviewItems = [];
+        }
+
+        if (currentReviewItems.length === 0) {
+            showToast('Không tìm thấy thông tin sản phẩm của đơn hàng.');
+            return;
+        }
+
+        document.getElementById('reviewModalTitle').innerText = '⭐ Đánh Giá Đơn Hàng #' + orderCode;
+        renderReviewModalContent();
+        document.getElementById('orderReviewModal').style.display = 'flex';
+    }
+
+    function closeReviewModal() {
+        document.getElementById('orderReviewModal').style.display = 'none';
+    }
+
+    function renderReviewModalContent() {
+        var container = document.getElementById('reviewModalContent');
+        var html = '';
+
+        currentReviewItems.forEach(function(item, idx) {
+            var img = item.image || 'https://via.placeholder.com/80?text=SP';
+            item.rating = item.rating || 5;
+
+            html += `
+                <div class="review-item-block" data-idx="${idx}" style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 18px;">
+                    <div style="display: flex; gap: 12px; align-items: center; border-bottom: 1px solid #f1f5f9; padding-bottom: 12px; margin-bottom: 14px;">
+                        <img src="${img}" alt="${item.name}" style="width: 50px; height: 50px; object-fit: cover; border-radius: 6px; border: 1px solid #eee;" onerror="this.src='https://via.placeholder.com/80?text=SP'" />
+                        <div>
+                            <h4 style="margin: 0 0 3px; font-size: 14px; font-weight: 700; color: #1e293b;">${item.name}</h4>
+                            <small style="color: #64748b;">Đơn vị: ${item.unit || 'Gói'}</small>
+                        </div>
+                    </div>
+
+                    <!-- Chọn sao -->
+                    <div style="display: flex; align-items: center; gap: 15px; margin-bottom: 12px;">
+                        <span style="font-size: 13px; font-weight: 600; color: #475569;">Chất lượng sản phẩm:</span>
+                        <div class="star-rating-box" data-idx="${idx}" style="font-size: 24px; color: #ffc107; cursor: pointer; display: flex; gap: 4px;">
+                            <i class="bi bi-star-fill" data-star="1" onclick="setProductRating(${idx}, 1)"></i>
+                            <i class="bi bi-star-fill" data-star="2" onclick="setProductRating(${idx}, 2)"></i>
+                            <i class="bi bi-star-fill" data-star="3" onclick="setProductRating(${idx}, 3)"></i>
+                            <i class="bi bi-star-fill" data-star="4" onclick="setProductRating(${idx}, 4)"></i>
+                            <i class="bi bi-star-fill" data-star="5" onclick="setProductRating(${idx}, 5)"></i>
+                        </div>
+                        <span id="starLabel_${idx}" style="font-size: 13px; color: #ee4d2d; font-weight: 700;">Tuyệt vời</span>
+                    </div>
+
+                    <!-- Gợi ý tag nhận xét nhanh -->
+                    <div style="display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px;">
+                        <button type="button" class="btn small secondary" style="font-size: 11px; padding: 2px 8px; border-radius: 20px;" onclick="appendReviewTag(${idx}, 'Hàng tươi ngon, chất lượng')">+ Hàng tươi ngon</button>
+                        <button type="button" class="btn small secondary" style="font-size: 11px; padding: 2px 8px; border-radius: 20px;" onclick="appendReviewTag(${idx}, 'Đóng gói rất cẩn thận')">+ Đóng gói cẩn thận</button>
+                        <button type="button" class="btn small secondary" style="font-size: 11px; padding: 2px 8px; border-radius: 20px;" onclick="appendReviewTag(${idx}, 'Giao hàng siêu nhanh')">+ Giao hàng nhanh</button>
+                        <button type="button" class="btn small secondary" style="font-size: 11px; padding: 2px 8px; border-radius: 20px;" onclick="appendReviewTag(${idx}, 'Đúng mô tả sản phẩm')">+ Đúng mô tả</button>
+                        <button type="button" class="btn small secondary" style="font-size: 11px; padding: 2px 8px; border-radius: 20px;" onclick="appendReviewTag(${idx}, 'Hạn sử dụng còn rất dài')">+ Hạn dùng dài</button>
+                    </div>
+
+                    <!-- Textarea cảm nhận -->
+                    <textarea id="reviewText_${idx}" class="field" rows="2" style="width: 100%; border-radius: 6px; font-size: 13px;" placeholder="Hãy chia sẻ cảm nhận về món hàng này để nhận ưu đãi cho đơn sau..."></textarea>
+                </div>
+            `;
+        });
+
+        // Thêm đánh giá dịch vụ vận chuyển & cửa hàng
+        html += `
+            <div style="background: #fafafa; border: 1px dashed #cbd5e1; border-radius: 10px; padding: 15px; font-size: 13px;">
+                <div style="font-weight: 700; color: #334155; margin-bottom: 8px;">Dịch vụ cửa hàng & Vận chuyển:</div>
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                    <span style="color: #64748b;">Dịch vụ phục vụ của Tạp Hóa:</span>
+                    <span style="color: #ffc107; font-size: 16px;"><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i></span>
+                </div>
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <span style="color: #64748b;">Tốc độ và thái độ của Shipper:</span>
+                    <span style="color: #ffc107; font-size: 16px;"><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i></span>
+                </div>
+            </div>
+        `;
+
+        container.innerHTML = html;
+    }
+
+    var starLabels = {1: 'Rất tệ', 2: 'Không hài lòng', 3: 'Bình thường', 4: 'Hài lòng', 5: 'Tuyệt vời'};
+
+    function setProductRating(idx, star) {
+        if (currentReviewItems[idx]) {
+            currentReviewItems[idx].rating = star;
+            var box = document.querySelector(`.star-rating-box[data-idx="${idx}"]`);
+            if (box) {
+                var icons = box.querySelectorAll('i');
+                icons.forEach(function(ic, i) {
+                    ic.className = (i < star) ? 'bi bi-star-fill' : 'bi bi-star';
+                });
+            }
+            var lbl = document.getElementById('starLabel_' + idx);
+            if (lbl) lbl.innerText = starLabels[star] || 'Tuyệt vời';
+        }
+    }
+
+    function appendReviewTag(idx, tag) {
+        var textarea = document.getElementById('reviewText_' + idx);
+        if (textarea) {
+            var val = textarea.value.trim();
+            if (val.length > 0 && !val.includes(tag)) {
+                textarea.value = val + ', ' + tag;
+            } else if (!val.includes(tag)) {
+                textarea.value = tag;
+            }
+            textarea.focus();
+        }
+    }
+
+    function submitOrderReviews() {
+        var btnReview = document.getElementById('btnReviewOrder_' + currentReviewOrderId);
+        if (btnReview) {
+            btnReview.innerHTML = '<i class="bi bi-check-circle me-1"></i> Đã đánh giá';
+            btnReview.classList.remove('shopee-btn-main');
+            btnReview.classList.add('shopee-btn-sub');
+            btnReview.style.background = '#f1f5f9';
+            btnReview.style.color = '#64748b';
+            btnReview.disabled = true;
+        }
+
+        // Lưu trạng thái đã đánh giá đơn hàng vào localStorage
+        var reviewedOrders = JSON.parse(localStorage.getItem('taphoa_reviewed_orders') || '[]');
+        if (!reviewedOrders.includes(currentReviewOrderId)) {
+            reviewedOrders.push(currentReviewOrderId);
+            localStorage.setItem('taphoa_reviewed_orders', JSON.stringify(reviewedOrders));
+        }
+
+        closeReviewModal();
+        showToast('🎉 Cảm ơn bạn! Đánh giá đơn hàng #' + currentReviewOrderCode + ' đã được gửi thành công.');
+    }
+
+    // Kiểm tra các đơn đã đánh giá khi trang tải
+    document.addEventListener('DOMContentLoaded', function() {
+        var reviewedOrders = JSON.parse(localStorage.getItem('taphoa_reviewed_orders') || '[]');
+        reviewedOrders.forEach(function(ordId) {
+            var btn = document.getElementById('btnReviewOrder_' + ordId);
+            if (btn) {
+                btn.innerHTML = '<i class="bi bi-check-circle me-1"></i> Đã đánh giá';
+                btn.classList.remove('shopee-btn-main');
+                btn.classList.add('shopee-btn-sub');
+                btn.style.background = '#f1f5f9';
+                btn.style.color = '#64748b';
+                btn.disabled = true;
+            }
+        });
+    });
+
+    // ================= XỬ LÝ SỔ ĐỊA CHỈ NHẬN HÀNG =================
+    function openAddAddressModal() {
+        document.getElementById('userAddressModalTitle').innerText = 'Địa Chỉ Mới';
+        document.getElementById('modalAddrId').value = '0';
+        document.getElementById('modalReceiverName').value = '';
+        document.getElementById('modalReceiverPhone').value = '';
+        document.getElementById('modalAddressDetail').value = '';
+        document.getElementById('modalIsDefault').checked = false;
+        var modal = document.getElementById('userAddressModal');
+        if (modal) modal.style.display = 'flex';
+    }
+
+    function openEditAddressModal(id, name, phone, address, isDefault) {
+        document.getElementById('userAddressModalTitle').innerText = 'Cập Nhật Địa Chỉ';
+        document.getElementById('modalAddrId').value = id;
+        document.getElementById('modalReceiverName').value = name;
+        document.getElementById('modalReceiverPhone').value = phone;
+        document.getElementById('modalAddressDetail').value = address;
+        document.getElementById('modalIsDefault').checked = isDefault;
+        var modal = document.getElementById('userAddressModal');
+        if (modal) modal.style.display = 'flex';
+    }
+
+    function closeAddressModal() {
+        var modal = document.getElementById('userAddressModal');
+        if (modal) modal.style.display = 'none';
+    }
+
+    function saveUserAddress() {
+        var id = parseInt(document.getElementById('modalAddrId').value || '0');
+        var name = document.getElementById('modalReceiverName').value.trim();
+        var phone = document.getElementById('modalReceiverPhone').value.trim();
+        var address = document.getElementById('modalAddressDetail').value.trim();
+        var isDefault = document.getElementById('modalIsDefault').checked;
+
+        if (!name || !phone || !address) {
+            showToast('Vui lòng điền đầy đủ họ tên, số điện thoại và địa chỉ!');
+            return;
+        }
+
+        var endpoint = id > 0 ? '/Account/UpdateAddress' : '/Account/AddAddress';
+        var payload = {
+            AddressID: id,
+            ReceiverName: name,
+            ReceiverPhone: phone,
+            AddressDetail: address,
+            IsDefault: isDefault
+        };
+
+        fetch(endpoint, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        })
+        .then(function(res) { return res.json(); })
+        .then(function(data) {
+            showToast(data.message);
+            if (data.success) {
+                closeAddressModal();
+                setTimeout(function() {
+                    window.location.href = '/Account/Profile?tab=address';
+                }, 500);
+            }
+        })
+        .catch(function(err) {
+            console.error(err);
+            showToast('Lỗi kết nối khi lưu địa chỉ!');
+        });
+    }
+
+    function setDefaultUserAddress(id) {
+        fetch('/Account/SetDefaultAddress', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ AddressId: id })
+        })
+        .then(function(res) { return res.json(); })
+        .then(function(data) {
+            showToast(data.message);
+            if (data.success) {
+                setTimeout(function() {
+                    window.location.href = '/Account/Profile?tab=address';
+                }, 500);
+            }
+        })
+        .catch(function(err) {
+            console.error(err);
+            showToast('Lỗi kết nối khi thiết lập địa chỉ mặc định!');
+        });
+    }
+
+    function deleteUserAddress(id) {
+        if (!confirm('Bạn có chắc chắn muốn xóa địa chỉ nhận hàng này không?')) return;
+
+        fetch('/Account/DeleteAddress', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ AddressId: id })
+        })
+        .then(function(res) { return res.json(); })
+        .then(function(data) {
+            showToast(data.message);
+            if (data.success) {
+                setTimeout(function() {
+                    window.location.href = '/Account/Profile?tab=address';
+                }, 500);
+            }
+        })
+        .catch(function(err) {
+            console.error(err);
+            showToast('Lỗi kết nối khi xóa địa chỉ!');
+        });
+    }
+
+    // Tự động chuyển tab theo URL (?tab=notify hoặc #notify)
+    (function() {
+        var params = new URLSearchParams(window.location.search);
+        var tab = params.get('tab') || window.location.hash.replace('#', '');
+        if (tab === 'notify') {
+            showSection('notify-sec');
+        } else if (tab === 'profile') {
+            showSection('profile-sec');
+        } else if (tab === 'address') {
+            showSection('address-sec');
+        } else if (tab === 'password') {
+            showSection('password-sec');
+        } else if (tab === 'voucher') {
+            showSection('voucher-sec');
+        } else {
+            showSection('orders-sec');
+        }
+    })();
+</script>

@@ -68,7 +68,11 @@ namespace DoAn.Controllers
                     break;
             }
 
-            ViewBag.Categories = await _context.Categories.OrderBy(c => c.CategoryID).ToListAsync();
+            ViewBag.Categories = await _context.Categories
+                .Where(c => c.IsActive)
+                .OrderBy(c => c.DisplayOrder)
+                .ThenBy(c => c.CategoryID)
+                .ToListAsync();
             ViewBag.CurrentCat = cat;
             ViewBag.CurrentCatId = catId;
             ViewBag.CurrentSearch = search;

@@ -1,0 +1,207 @@
+@model IEnumerable<DoAn.Models.PurchaseReceipt>
+
+@{
+    ViewData["Title"] = "Quản lý nhập kho";
+    Layout = "~/Areas/Admin/Views/Shared/_LayoutAdmin.cshtml";
+    var suppliers = ViewBag.Suppliers as List<DoAn.Models.Supplier> ?? new List<DoAn.Models.Supplier>();
+}
+
+<main id="main" class="main">
+    <div class="pagetitle">
+        <h1>Quản lý Nhập kho hàng hóa</h1>
+        <nav>
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="/Admin">Trang chủ</a></li>
+                <li class="breadcrumb-item">Kho hàng</li>
+                <li class="breadcrumb-item active">Lịch sử phiếu nhập kho</li>
+            </ol>
+        </nav>
+    </div>
+
+    <section class="section">
+        <div class="row">
+            <!-- 3 KPI Cards -->
+            <div class="col-xxl-4 col-md-4">
+                <div class="card info-card sales-card">
+                    <div class="card-body">
+                        <h5 class="card-title">Tổng phiếu nhập</h5>
+                        <div class="d-flex align-items-center">
+                            <div class="card-icon rounded-circle d-flex align-items-center justify-content-center bg-primary text-white" style="width: 50px; height: 50px;">
+                                <i class="bi bi-file-earmark-text fs-4"></i>
+                            </div>
+                            <div class="ps-3">
+                                <h6>@ViewBag.TotalReceiptCount phiếu</h6>
+                                <span class="text-muted small pt-2">Lịch sử nhập hàng</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-xxl-4 col-md-4">
+                <div class="card info-card revenue-card">
+                    <div class="card-body">
+                        <h5 class="card-title">Tổng tiền nhập hàng</h5>
+                        <div class="d-flex align-items-center">
+                            <div class="card-icon rounded-circle d-flex align-items-center justify-content-center bg-danger text-white" style="width: 50px; height: 50px;">
+                                <i class="bi bi-currency-dollar fs-4"></i>
+                            </div>
+                            <div class="ps-3">
+                                <h6 class="text-danger">@(((decimal)(ViewBag.TotalImportAmount ?? 0)).ToString("N0"))₫</h6>
+                                <span class="text-muted small pt-2">Chi phí vốn nhập kho</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-xxl-4 col-md-4">
+                <div class="card info-card customers-card">
+                    <div class="card-body">
+                        <h5 class="card-title">Tổng số lượng SP nhập</h5>
+                        <div class="d-flex align-items-center">
+                            <div class="card-icon rounded-circle d-flex align-items-center justify-content-center bg-success text-white" style="width: 50px; height: 50px;">
+                                <i class="bi bi-boxes fs-4"></i>
+                            </div>
+                            <div class="ps-3">
+                                <h6 class="text-success">@ViewBag.TotalProductQty sản phẩm</h6>
+                                <span class="text-muted small pt-2">Đã cộng vào tồn kho</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-12">
+                @if (TempData["Success"] != null)
+                {
+                    <div class="alert alert-success alert-dismissible fade show" role="alert">
+                        <i class="bi bi-check-circle me-1"></i>
+                        @TempData["Success"]
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                }
+
+                <div class="card">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 pt-3 pb-2 border-bottom mb-3">
+                            <h5 class="card-title p-0 m-0">
+                                <i class="bi bi-box-arrow-in-down me-1"></i> Danh sách các phiếu nhập hàng vào kho
+                            </h5>
+                            <a asp-action="Create" class="btn btn-primary">
+                                <i class="bi bi-plus-circle me-1"></i> Tạo phiếu nhập kho mới
+                            </a>
+                        </div>
+
+                        <!-- Bộ lọc tìm kiếm -->
+                        <form method="get" class="row g-2 mb-3 bg-light p-2 rounded">
+                            <div class="col-md-4">
+                                <label class="form-label small fw-bold mb-1">Nhà cung cấp:</label>
+                                <select name="supplierId" class="form-select form-select-sm">
+                                    <option value="">-- Tất cả nhà cung cấp --</option>
+                                    @foreach (var s in suppliers)
+                                    {
+                                        <option value="@s.SupplierID" selected="@(ViewBag.CurrentSupplierId == s.SupplierID ? "selected" : null)">@s.SupplierName</option>
+                                    }
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label small fw-bold mb-1">Từ ngày:</label>
+                                <input type="date" name="fromDate" value="@ViewBag.FromDate" class="form-control form-control-sm" />
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label small fw-bold mb-1">Đến ngày:</label>
+                                <input type="date" name="toDate" value="@ViewBag.ToDate" class="form-control form-control-sm" />
+                            </div>
+                            <div class="col-md-2 d-flex align-items-end gap-1">
+                                <button type="submit" class="btn btn-sm btn-primary w-100"><i class="bi bi-filter"></i> Lọc</button>
+                                <a href="/Admin/PurchaseReceipts" class="btn btn-sm btn-outline-secondary" title="Xóa bộ lọc"><i class="bi bi-arrow-counterclockwise"></i></a>
+                            </div>
+                        </form>
+
+                        <div class="table-responsive">
+                            @{
+                                var receiptList = Model.ToList();
+                            }
+                            <table class="table table-hover align-middle">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th style="width: 50px;">STT</th>
+                                        <th>Mã phiếu</th>
+                                        <th>Ngày nhập</th>
+                                        <th>Nhà cung cấp</th>
+                                        <th>Người lập phiếu</th>
+                                        <th class="text-center">Số món nhập</th>
+                                        <th class="text-end">Tổng tiền nhập</th>
+                                        <th class="text-center" style="width: 140px;">Thao tác</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @if (receiptList.Any())
+                                    {
+                                        for (int i = 0; i < receiptList.Count; i++)
+                                        {
+                                            var item = receiptList[i];
+                                            int itemCount = item.PurchaseReceiptDetails?.Count ?? 0;
+                                            int totalQty = item.PurchaseReceiptDetails?.Sum(d => d.Quantity) ?? 0;
+                                            <tr>
+                                                <td class="fw-bold text-muted text-center">@(i + 1)</td>
+                                                <td>
+                                                    <a asp-action="Details" asp-route-id="@item.PurchaseReceiptID" class="fw-bold text-primary">
+                                                        #PN@(item.PurchaseReceiptID.ToString("D5"))
+                                                    </a>
+                                                </td>
+                                                <td>
+                                                    <i class="bi bi-clock me-1 text-muted"></i>@item.ReceiptDate.ToString("dd/MM/yyyy HH:mm")
+                                                </td>
+                                                <td>
+                                                    <strong>@(item.Supplier?.SupplierName ?? "Nhà cung cấp")</strong>
+                                                </td>
+                                                <td>
+                                                    <i class="bi bi-person me-1 text-secondary"></i>@(item.User?.FullName ?? item.User?.Username ?? "Quản trị viên")
+                                                </td>
+                                                <td class="text-center">
+                                                    <span class="badge bg-light text-dark border">
+                                                        @itemCount loại (@totalQty cái)
+                                                    </span>
+                                                </td>
+                                                <td class="text-end fw-bold text-danger">
+                                                    @item.TotalAmount.ToString("N0")₫
+                                                </td>
+                                                <td class="text-center">
+                                                    <a asp-action="Details" asp-route-id="@item.PurchaseReceiptID" class="btn btn-sm btn-outline-info" title="Xem chi tiết hóa đơn">
+                                                        <i class="bi bi-eye"></i>
+                                                    </a>
+                                                    <a asp-action="Print" asp-route-id="@item.PurchaseReceiptID" target="_blank" class="btn btn-sm btn-outline-secondary" title="In phiếu nhập">
+                                                        <i class="bi bi-printer"></i>
+                                                    </a>
+                                                    <form asp-action="Delete" asp-route-id="@item.PurchaseReceiptID" method="post" class="d-inline" onsubmit="return confirm('Bạn có chắc muốn xóa phiếu nhập kho #PN@(item.PurchaseReceiptID.ToString("D5"))? Hệ thống sẽ trừ lại số lượng tồn kho tương ứng.');">
+                                                        @Html.AntiForgeryToken()
+                                                        <button type="submit" class="btn btn-sm btn-outline-danger" title="Xóa phiếu nhập">
+                                                            <i class="bi bi-trash"></i>
+                                                        </button>
+                                                    </form>
+                                                </td>
+                                            </tr>
+                                        }
+                                    }
+                                    else
+                                    {
+                                        <tr>
+                                            <td colspan="8" class="text-center py-4 text-muted">
+                                                <i class="bi bi-inbox fs-3 d-block mb-1"></i>
+                                                Chưa có phiếu nhập kho nào phù hợp điều kiện lọc.
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </section>
+</main>

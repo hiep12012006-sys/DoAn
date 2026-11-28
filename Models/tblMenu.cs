@@ -14,7 +14,7 @@ namespace DoAn.Models
         public string? MenuName { get; set; }
 
         [Display(Name = "Kích hoạt")]
-        public bool? IsActive { get; set; }
+        public bool IsActive { get; set; } = true;
 
         [StringLength(50)]
         public string? ControllerName { get; set; }

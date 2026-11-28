@@ -1,5 +1,11 @@
 @model IEnumerable<DoAn.Models.tblMenu>
 
+@{
+    var currentPath = ViewContext.HttpContext.Request.Path.Value ?? "/";
+    var currentQuery = ViewContext.HttpContext.Request.QueryString.Value ?? "";
+    var currentFull = System.Net.WebUtility.UrlDecode(currentPath + currentQuery);
+}
+
 <nav class="nav">
     <div class="shell">
         @if (Model != null && Model.Any())
@@ -7,8 +13,33 @@
             foreach (var item in Model)
             {
                 var link = string.IsNullOrEmpty(item.Link) ? "#" : item.Link;
-                var style = link.Contains("/Admin") ? "color:var(--accent,#00897b);font-weight:600;" : "";
-                <a href="@link" style="@style">@item.MenuName</a>
+                var decodedLink = System.Net.WebUtility.UrlDecode(link);
+                
+                bool isActive = false;
+                if (decodedLink == "/" || decodedLink.Equals("/Home", StringComparison.OrdinalIgnoreCase) || decodedLink.Equals("/Home/Index", StringComparison.OrdinalIgnoreCase))
+                {
+                    isActive = (currentPath == "/" || currentPath.Equals("/Home", StringComparison.OrdinalIgnoreCase) || currentPath.Equals("/Home/Index", StringComparison.OrdinalIgnoreCase));
+                }
+                else if (decodedLink.Contains("?"))
+                {
+                    // Menu có chứa query string (ví dụ: ?cat=Mì gói hoặc ?cat=Nước giải khát)
+                    var linkQuery = decodedLink.Substring(decodedLink.IndexOf('?'));
+                    isActive = currentPath.Equals(decodedLink.Split('?')[0], StringComparison.OrdinalIgnoreCase) 
+                               && currentFull.Contains(linkQuery, StringComparison.OrdinalIgnoreCase);
+                }
+                else if (!string.IsNullOrEmpty(decodedLink) && decodedLink != "#")
+                {
+                    // Menu không có tham số ? (ví dụ: /baiviet)
+                    isActive = currentPath.StartsWith(decodedLink, StringComparison.OrdinalIgnoreCase) 
+                               && string.IsNullOrEmpty(currentQuery);
+                }
+
+                var activeClass = isActive ? "active" : "";
+                var activeStyle = isActive 
+                    ? "color: var(--accent, #087e50); font-weight: 800; border-bottom: 3px solid var(--accent, #087e50); padding-bottom: 12px; display: inline-block;" 
+                    : "display: inline-block; padding-bottom: 12px;";
+
+                <a href="@link" class="@activeClass" style="@activeStyle">@item.MenuName</a>
             }
         }
     </div>

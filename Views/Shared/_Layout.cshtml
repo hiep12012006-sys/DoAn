@@ -1,3 +1,19 @@
+@using System.Security.Claims
+@using Microsoft.EntityFrameworkCore
+@inject DoAn.Models.DataContext _context
+@{
+    var userIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
+    int.TryParse(userIdClaim, out int currentUserId);
+
+    var customerNotifs = currentUserId > 0
+        ? await _context.Notifications
+            .Where(n => n.UserID == currentUserId)
+            .OrderByDescending(n => n.CreatedAt)
+            .Take(15)
+            .ToListAsync()
+        : new List<DoAn.Models.Notification>();
+    var unreadCustomerCount = customerNotifs.Count(n => !n.IsRead);
+}
 <!doctype html>
 <html lang="vi">
 <head>
@@ -8,44 +24,166 @@
 
     <!-- CSS here -->
     <link rel="stylesheet" href="~/assets/css/style.css">
+    <link rel="stylesheet" href="~/admin/assets/vendor/bootstrap-icons/bootstrap-icons.css">
+    <style>
+        .topline { background: #075336; color: #fff; font-size: 12px; padding: 7px 0; border-bottom: 1px solid rgba(255,255,255,0.1); }
+        .topline a { color: #fff; text-decoration: none; transition: opacity .2s; }
+        .topline a:hover { opacity: 0.85; }
+        .topline-sep { margin: 0 8px; color: rgba(255,255,255,0.4); }
+        
+        .head-shopee { display: flex; align-items: center; justify-content: space-between; gap: 30px; padding: 18px 0 12px; }
+        .search-wrapper { flex: 1; max-width: 720px; }
+        .search-box-shopee { display: flex; background: #fff; border: 2px solid #087e50; border-radius: 4px; overflow: hidden; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+        .search-box-shopee input { border: 0; outline: none; padding: 10px 16px; flex: 1; font-size: 14px; }
+        .search-box-shopee button { border: 0; background: #087e50; color: #fff; padding: 0 24px; font-weight: 600; font-size: 15px; cursor: pointer; display: flex; align-items: center; gap: 6px; }
+        .search-box-shopee button:hover { background: #06633f; }
+        .search-tags { display: flex; gap: 12px; margin-top: 6px; font-size: 12px; color: #64748b; }
+        .search-tags a { color: #64748b; text-decoration: none; }
+        .search-tags a:hover { color: #087e50; }
+
+        .cart-wrapper { position: relative; }
+        .cart-btn-shopee { display: flex; align-items: center; justify-content: center; position: relative; color: #087e50; font-size: 32px; text-decoration: none; padding: 6px 12px; }
+        .cart-badge-shopee { position: absolute; top: 0px; right: 2px; background: #ee4d2d; color: #fff; font-size: 11px; font-weight: 700; border-radius: 10px; min-width: 18px; height: 18px; display: none; align-items: center; justify-content: center; padding: 0 5px; border: 2px solid #fff; }
+
+        .notify-wrapper { position: relative; display: inline-block; }
+        .notify-dropdown { display: none; position: absolute; right: 0; top: 100%; width: 340px; background: #fff; color: #1e293b; border-radius: 8px; box-shadow: 0 10px 25px rgba(0,0,0,0.15); border: 1px solid #e2e8f0; z-index: 100; font-size: 13px; }
+        .notify-dropdown.show { display: block; }
+        .notify-header { padding: 10px 15px; border-bottom: 1px solid #f1f5f9; font-weight: 700; color: #64748b; }
+        .notify-item { padding: 10px 15px; border-bottom: 1px solid #f8fafc; display: flex; gap: 10px; align-items: flex-start; text-decoration: none; color: inherit; }
+        .notify-item:hover { background: #f8fafc; }
+        .notify-footer { padding: 8px 15px; text-align: center; border-top: 1px solid #f1f5f9; background: #fcfcfc; }
+    </style>
 </head>
 <body class="grocery">
 
     <!-- Header Start -->
     <header>
-        <!-- Topline info -->
+        <!-- Topline Shopee Style -->
         <div class="topline">
             <div class="shell" style="display:flex; justify-content:space-between; align-items:center;">
-                <span>HÀNG THIẾT YẾU MỖI NGÀY · MUA LẺ TIỆN LỢI</span>
-                <span>Hỗ trợ: 1900 0000 (demo) · Tiếng Việt / VND</span>
-            </div>
-        </div>
+                <div style="display:flex; align-items:center;">
+                    @if (User.IsInRole("Admin") || User.IsInRole("Staff"))
+                    {
+                        <a href="/Admin" style="font-weight:600;"><i class="bi bi-shop me-1"></i> Kênh Quản Trị</a>
+                        <span class="topline-sep">|</span>
+                    }
+                    <a href="#">Tải ứng dụng</a>
+                    <span class="topline-sep">|</span>
+                    <span>Kết nối</span>
+                    <a href="#" style="margin-left: 6px;" title="Facebook"><i class="bi bi-facebook"></i></a>
+                    <a href="#" style="margin-left: 6px;" title="Instagram"><i class="bi bi-instagram"></i></a>
+                </div>
 
-        <!-- Header Mid: Logo, Search, Cart & Account -->
-        <div class="head">
-            <div class="shell">
-                <a href="/" class="logo">TẠP HÓA <em>NHÀ MÌNH</em><span style="font-size:10px;letter-spacing:0;display:block;color:#73808a;font-weight:600">TẠP HÓA GIA ĐÌNH</span></a>
-                <form class="search" id="searchform" action="/sanpham" method="get">
-                    <input id="searchinput" name="search" placeholder="Tìm mì gói, nước ngọt, bánh kẹo, bột giặt..." aria-label="Tìm kiếm">
-                    <button type="submit">Tìm kiếm</button>
-                </form>
-                <div class="head-actions">
+                <div style="display:flex; align-items:center;">
+                    <!-- Dropdown Thông Báo -->
+                    <div class="notify-wrapper">
+                        <a href="javascript:void(0)" onclick="toggleNotifyDropdown(event)" style="display:flex; align-items:center; gap:4px; padding: 4px 0;">
+                            <i class="bi bi-bell"></i> Thông Báo 
+                            <span id="notifyBadgeCount" style="background:#ee4d2d; color:#fff; font-size:10px; border-radius:8px; padding:1px 5px; font-weight:bold; @(unreadCustomerCount > 0 ? "" : "display: none;")">@unreadCustomerCount</span>
+                        </a>
+                        <div class="notify-dropdown" id="notifyDropdown" style="width: 360px; max-height: 440px; overflow-y: auto;">
+                            <div class="notify-header d-flex justify-content-between align-items-center" style="display:flex; justify-content:space-between; align-items:center; padding: 10px 14px; border-bottom: 1px solid #f1f5f9; background: #fafafa;">
+                                <span style="font-weight: 700; color: #334155; font-size: 13px;">
+                                    Thông báo đơn hàng <span id="customerUnreadText">@(unreadCustomerCount > 0 ? $"({unreadCustomerCount} mới)" : "")</span>
+                                </span>
+                                <a href="javascript:void(0)" onclick="markCustomerNotifyRead(true)" style="font-size: 11px; color: #087e50; font-weight: 500; text-decoration: none;">Đánh dấu đã đọc</a>
+                            </div>
+                            @if (customerNotifs.Any())
+                            {
+                                foreach (var notif in customerNotifs)
+                                {
+                                    var isUnread = !notif.IsRead;
+                                    <a href="@(notif.Link ?? "/Account/Profile?tab=orders")" class="notify-item customer-notif-item @(isUnread ? "cust-unread" : "")" 
+                                       style="display: flex; gap: 10px; padding: 10px 14px; text-decoration: none; border-bottom: 1px solid #f1f5f9; align-items: flex-start; transition: background-color .2s; @(isUnread ? "background-color: #f0fdf4; border-left: 3px solid #087e50;" : "background-color: #fff;")">
+                                        @if (notif.Type == "NewOrder")
+                                        {
+                                            <i class="bi bi-box-seam-fill text-warning" style="font-size:20px; flex-shrink: 0; margin-top: 2px;"></i>
+                                        }
+                                        else if (notif.Type == "Shipping")
+                                        {
+                                            <i class="bi bi-truck text-primary" style="font-size:20px; flex-shrink: 0; margin-top: 2px;"></i>
+                                        }
+                                        else if (notif.Type == "Received")
+                                        {
+                                            <i class="bi bi-check-circle-fill text-success" style="font-size:20px; flex-shrink: 0; margin-top: 2px;"></i>
+                                        }
+                                        else if (notif.Type == "Cancelled")
+                                        {
+                                            <i class="bi bi-x-circle-fill text-danger" style="font-size:20px; flex-shrink: 0; margin-top: 2px;"></i>
+                                        }
+                                        else
+                                        {
+                                            <i class="bi bi-bell-fill text-info" style="font-size:20px; flex-shrink: 0; margin-top: 2px;"></i>
+                                        }
+                                        <div style="flex: 1;">
+                                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2px;">
+                                                <strong style="font-size:12px; color: @(isUnread ? "#065f46" : "#334155");">@notif.Title</strong>
+                                                @if (isUnread)
+                                                {
+                                                    <span class="cust-notif-badge-new" style="background: #087e50; color:#fff; font-size: 9px; padding: 1px 5px; border-radius: 4px; font-weight: 600;">Mới</span>
+                                                }
+                                            </div>
+                                            <span style="font-size:11px; color:#64748b; line-height: 1.4; display: block; margin-bottom: 3px;">@notif.Message</span>
+                                            <small style="color: #94a3b8; font-size: 10px;"><i class="bi bi-clock me-1"></i>@notif.CreatedAt.ToString("dd/MM/yyyy HH:mm")</small>
+                                        </div>
+                                    </a>
+                                }
+                            }
+                            else
+                            {
+                                <div style="padding: 24px; text-align: center; color: #94a3b8; font-size: 12px;">
+                                    <i class="bi bi-bell-slash" style="font-size: 24px; display: block; margin-bottom: 6px;"></i>
+                                    Bạn chưa có thông báo đơn hàng nào.
+                                </div>
+                            }
+                            <div class="notify-footer" style="padding: 8px 15px; text-align: center; border-top: 1px solid #f1f5f9; background: #fcfcfc;">
+                                <a href="/Account/Profile?tab=orders" style="color:var(--accent,#087e50); font-weight:600; font-size:12px; text-decoration: none;">Xem toàn bộ đơn mua →</a>
+                            </div>
+                        </div>
+                    </div>
+
+                    <span class="topline-sep">|</span>
                     @if (User.Identity != null && User.Identity.IsAuthenticated)
                     {
-                        <a href="/Account/Profile" style="color:#2c3e50; font-weight:600;">👤 @User.Identity.Name</a>
-                        <a href="/Account/Logout" style="color:#e74c3c; font-size:13px;">[Đăng xuất]</a>
-                        @if (User.IsInRole("Admin") || User.IsInRole("Staff"))
-                        {
-                            <a href="/Admin" style="color:var(--accent,#00897b); font-weight:bold;">⚙ Quản trị</a>
-                        }
+                        var accountUrl = (User.IsInRole("Admin") || User.IsInRole("Staff")) ? "/Admin" : "/Account/Profile";
+                        <a href="@accountUrl" style="display:flex; align-items:center; gap:5px; font-weight:700;" title="@(User.IsInRole("Admin") ? "Đi đến trang Quản trị Admin" : "Xem trang cá nhân")">
+                            <i class="bi bi-person-circle" style="font-size:14px;"></i> @User.Identity.Name
+                        </a>
+                        <a href="/Account/Logout" style="color:#ffcdd2; margin-left:8px;" title="Đăng xuất">[Đăng xuất]</a>
                     }
                     else
                     {
-                        <a href="/Account/Login">♙ Đăng nhập</a>
-                        <a href="/Account/Register">Đăng ký</a>
-                        <a href="/Admin" style="color:var(--accent,#00897b);">⚙ Quản trị</a>
+                        <a href="/Account/Register" style="font-weight:600;">Đăng Ký</a>
+                        <span class="topline-sep">|</span>
+                        <a href="/Account/Login" style="font-weight:600;">Đăng Nhập</a>
                     }
-                    <a href="gio-hang.html">🛒 Giỏ hàng <span class="pillcount" id="cartcount">3</span></a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Header Mid: Logo, Search, Cart -->
+        <div class="head" style="border-bottom: 1px solid var(--border,#e1e6e9); background:#fff;">
+            <div class="shell head-shopee">
+                <!-- Logo -->
+                <a href="/" class="logo" style="text-decoration:none;">
+                    TẠP HÓA <em>NHÀ MÌNH</em>
+                    <span style="font-size:10px;letter-spacing:0;display:block;color:#73808a;font-weight:600">TẠP HÓA GIA ĐÌNH</span>
+                </a>
+
+                <!-- Search Box -->
+                <div class="search-wrapper">
+                    <form class="search-box-shopee" id="searchform" action="/sanpham" method="get">
+                        <input id="searchinput" name="search" placeholder="Tìm mì gói, nước ngọt, bánh kẹo, bột giặt, gia vị..." aria-label="Tìm kiếm">
+                        <button type="submit"><i class="bi bi-search"></i> Tìm kiếm</button>
+                    </form>
+                </div>
+
+                <!-- Giỏ Hàng Shopee Style -->
+                <div class="cart-wrapper">
+                    <a href="/giohang" class="cart-btn-shopee" title="Xem giỏ hàng của bạn">
+                        <i class="bi bi-cart3"></i>
+                        <span class="cart-badge-shopee" id="cartBadgeCount">3</span>
+                    </a>
                 </div>
             </div>
         </div>
@@ -80,13 +218,16 @@
                 <b>Khám phá</b>
                 <a href="/">Trang chủ</a>
                 <a href="/sanpham">Sản phẩm</a>
-                <a href="/Account/Profile">Tài khoản</a>
+                <a href="/baiviet">Tin tức & Mẹo hay</a>
             </div>
             <div>
-                <b>Hỗ trợ</b>
-                <a href="gio-hang.html">Giỏ hàng</a>
-                <a href="thanh-toan.html">Thanh toán</a>
-                <a href="/Admin">Quản trị</a>
+                <b>Hệ thống</b>
+                <a href="/Account/Profile">Tài khoản</a>
+                <a href="/Account/Login">Đăng nhập</a>
+                @if (User.IsInRole("Admin") || User.IsInRole("Staff"))
+                {
+                    <a href="/Admin">Trang quản trị</a>
+                }
             </div>
             <div>
                 <b>Thông tin</b>
@@ -101,6 +242,130 @@
     <!-- JS here -->
     <script src="~/assets/js/data.js"></script>
     <script src="~/assets/js/app.js"></script>
+    
+    <!-- Hệ thống Giỏ hàng và Thông báo tương tác thực tế -->
+    <script>
+        // --- LOGIC GIỎ HÀNG THỰC TẾ (LƯU TRÊN LOCALSTORAGE) ---
+        function getCart() {
+            try {
+                return JSON.parse(localStorage.getItem('taphoa_cart')) || [];
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function saveCart(cart) {
+            localStorage.setItem('taphoa_cart', JSON.stringify(cart));
+            updateCartBadge();
+        }
+
+        function updateCartBadge() {
+            var cart = getCart();
+            var totalCount = cart.reduce(function(sum, item) { return sum + (item.qty || 1); }, 0);
+            var badge = document.getElementById('cartBadgeCount');
+            if (badge) {
+                badge.innerText = totalCount;
+                badge.style.display = totalCount > 0 ? 'flex' : 'none';
+            }
+        }
+
+        function addToCart(productId, name, price, image, unit, qty) {
+            qty = parseInt(qty) || 1;
+            var cart = getCart();
+            var existing = cart.find(function(x) { return x.id == productId; });
+            if (existing) {
+                existing.qty = (existing.qty || 1) + qty;
+            } else {
+                cart.push({
+                    id: productId,
+                    name: name,
+                    price: parseFloat(price) || 0,
+                    image: image || '',
+                    unit: unit || 'Gói',
+                    qty: qty
+                });
+            }
+            saveCart(cart);
+            showToast('✓ Đã thêm [' + name + '] vào giỏ hàng!');
+        }
+
+        function showToast(msg) {
+            var t = document.getElementById('toast');
+            if (!t) {
+                t = document.createElement('div');
+                t.id = 'toast';
+                t.className = 'toast';
+                document.body.appendChild(t);
+            }
+            t.innerText = msg;
+            t.style.display = 'block';
+            setTimeout(function() { t.style.display = 'none'; }, 2500);
+        }
+
+        // --- XỬ LÝ CLICK MỞ THÔNG BÁO VÀ ĐÁNH DẤU ĐÃ ĐỌC ---
+        function toggleNotifyDropdown(e) {
+            if (e) {
+                e.preventDefault();
+                e.stopPropagation();
+            }
+            var dd = document.getElementById('notifyDropdown');
+            if (!dd) return;
+
+            if (dd.classList.contains('show')) {
+                // Đóng dropdown (tắt đi) -> xóa số thông báo chưa đọc và cập nhật đã đọc
+                dd.classList.remove('show');
+                markCustomerNotifyRead();
+            } else {
+                // Mở dropdown -> hiển thị để người dùng đọc (giữ nguyên nổi bật)
+                dd.classList.add('show');
+            }
+        }
+
+        function markCustomerNotifyRead(forceUpdateDom) {
+            // Ẩn badge số đếm trên chuông
+            var badge = document.getElementById('notifyBadgeCount');
+            if (badge) {
+                badge.style.display = 'none';
+                badge.innerText = '0';
+            }
+            var unreadTxt = document.getElementById('customerUnreadText');
+            if (unreadTxt) {
+                unreadTxt.innerText = '';
+            }
+
+            // Chuyển giao diện các mục thông báo về nền trắng
+            document.querySelectorAll('.customer-notif-item').forEach(function(el) {
+                el.style.backgroundColor = '#fff';
+                el.style.borderLeft = 'none';
+                var badgeNew = el.querySelector('.cust-notif-badge-new');
+                if (badgeNew) badgeNew.remove();
+            });
+
+            // Gửi POST cập nhật database
+            fetch('/Notification/MarkCustomerRead', {
+                method: 'POST'
+            }).catch(function(err) {
+                console.error('Lỗi cập nhật đã đọc khách:', err);
+            });
+        }
+
+        // Bấm ra ngoài thì đóng dropdown thông báo -> TẮT ĐI THÌ MẤT SỐ CHƯA ĐỌC
+        document.addEventListener('click', function(e) {
+            var wrapper = document.querySelector('.notify-wrapper');
+            if (wrapper && !wrapper.contains(e.target)) {
+                var dd = document.getElementById('notifyDropdown');
+                if (dd && dd.classList.contains('show')) {
+                    dd.classList.remove('show');
+                    markCustomerNotifyRead();
+                }
+            }
+        });
+
+        // Khởi động trang: cập nhật giỏ hàng
+        document.addEventListener('DOMContentLoaded', function() {
+            updateCartBadge();
+        });
+    </script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

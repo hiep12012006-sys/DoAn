@@ -1,0 +1,77 @@
+@{
+    ViewData["Title"] = "Hỏi đáp thường gặp";
+}
+<main id="main" class="main">
+
+  <div class="pagetitle">
+    <h1>Hỏi đáp thường gặp (F.A.Q)</h1>
+    <nav>
+      <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="/Admin">Trang chủ</a></li>
+        <li class="breadcrumb-item">Hệ thống</li>
+        <li class="breadcrumb-item active">Hỏi đáp</li>
+      </ol>
+    </nav>
+  </div><!-- End Page Title -->
+
+  <section class="section faq">
+    <div class="row">
+      <div class="col-lg-6">
+
+        <div class="card basic">
+          <div class="card-body">
+            <h5 class="card-title">Quản lý Sản phẩm & Kho hàng</h5>
+
+            <div>
+              <h6>1. Làm thế nào để thêm sản phẩm mới vào website?</h6>
+              <p>Bạn vào menu <strong>Quản lý sản phẩm &gt; Danh sách sản phẩm</strong> rồi nhấn nút <strong>"Thêm mới sản phẩm"</strong>. Tại form nhập liệu, bạn điền đầy đủ tên, danh mục, giá bán, số lượng tồn kho và bấm nút chọn ảnh từ máy tính để tải ảnh lên.</p>
+            </div>
+
+            <div class="pt-2">
+              <h6>2. Ảnh sản phẩm được lưu ở đâu trong hệ thống?</h6>
+              <p>Ảnh upload được tự động lưu vật lý vào thư mục <code>wwwroot/uploads/products/</code> trên máy chủ. Trong cơ sở dữ liệu SQL Server chỉ lưu đường dẫn tương đối đến file ảnh.</p>
+            </div>
+
+            <div class="pt-2">
+              <h6>3. Có thể dán link ảnh trực tiếp từ internet được không?</h6>
+              <p>Có. Bạn hoàn toàn có thể dán link ảnh từ trang web khác vào ô <em>"Đường dẫn ảnh (ImageURL)"</em> mà không cần tải file về máy.</p>
+            </div>
+
+          </div>
+        </div>
+
+      </div>
+
+      <div class="col-lg-6">
+
+        <div class="card">
+          <div class="card-body">
+            <h5 class="card-title">Tài khoản & Phân quyền</h5>
+
+            <div>
+              <h6>4. Có những vai trò (Role) người dùng nào trong hệ thống?</h6>
+              <p>Hệ thống chia làm 3 nhóm quyền chính:
+                <br>- <strong>Admin (Quản trị viên):</strong> Toàn quyền quản lý hệ thống, menu, danh mục và hàng hóa.
+                <br>- <strong>Staff (Nhân viên / Thu ngân):</strong> Quản lý sản phẩm và hỗ trợ bán lẻ.
+                <br>- <strong>Customer (Khách hàng):</strong> Mua hàng, xem giỏ hàng và lịch sử đơn hàng ở phía ngoài website.
+              </p>
+            </div>
+
+            <div class="pt-2">
+              <h6>5. Khách hàng có thể truy cập trang Admin này không?</h6>
+              <p>Không. Khu vực Admin được bảo vệ bởi bộ lọc <code>[Authorize(Roles = "Admin,Staff")]</code>. Khách hàng thông thường khi cố tình vào đường dẫn <code>/Admin</code> sẽ bị chặn và chuyển sang trang thông báo từ chối truy cập (Access Denied).</p>
+            </div>
+
+            <div class="pt-2">
+              <h6>6. Đổi mật khẩu tài khoản Admin như thế nào?</h6>
+              <p>Bạn vào mục <strong>Hồ sơ cá nhân</strong> trên menu trái hoặc bấm vào ảnh đại diện góc phải chọn Hồ sơ, sau đó chọn tab <strong>"Đổi mật khẩu"</strong>.</p>
+            </div>
+
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+</main>

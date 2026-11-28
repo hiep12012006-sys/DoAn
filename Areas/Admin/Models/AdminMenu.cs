@@ -12,7 +12,7 @@ namespace DoAn.Areas.Admin.Models
         public int? ItemLevel { get; set; }
         public int? ParentLevel { get; set; }
         public int? ItemOrder { get; set; }
-        public bool? IsActive { get; set; }
+        public bool IsActive { get; set; } = true;
         public string? ItemTarget { get; set; }
         public string? AreaName { get; set; }
         public string? ControllerName { get; set; }

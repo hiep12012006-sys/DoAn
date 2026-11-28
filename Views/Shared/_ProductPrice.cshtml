@@ -1,0 +1,20 @@
+@model DoAn.Models.Products
+@inject DoAn.Services.PromotionService PromoService
+@{
+    // Dùng chung cho mọi thẻ sản phẩm: hiện giá Sale + giá gốc gạch ngang + % giảm
+    var sale = await PromoService.GetSaleAsync(Model.ProductID);
+    var big = ViewData["Big"] as bool? ?? false;
+}
+@if (sale != null)
+{
+    var percent = (int)Math.Round((Model.Price - sale.SalePrice) / Model.Price * 100);
+    <div class="price" style="display:flex; align-items:baseline; gap:8px; flex-wrap:wrap;">
+        <span style="color:#ee4d2d;">@sale.SalePrice.ToString("N0")đ</span>
+        <span style="font-size:@(big ? "16px" : "12px"); color:#94a3b8; text-decoration:line-through; font-weight:400;">@Model.Price.ToString("N0")đ</span>
+        <span style="background:#ee4d2d; color:#fff; font-size:@(big ? "13px" : "11px"); font-weight:700; padding:1px 6px; border-radius:4px;">-@percent%</span>
+    </div>
+}
+else
+{
+    <div class="price">@Model.Price.ToString("N0")đ</div>
+}

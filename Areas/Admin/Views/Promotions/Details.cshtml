@@ -1,0 +1,115 @@
+@model DoAn.Models.Promotion
+
+@{
+    ViewData["Title"] = "Chi tiết khuyến mãi";
+    Layout = "~/Areas/Admin/Views/Shared/_LayoutAdmin.cshtml";
+    var now = DateTime.Now;
+    bool isActive = Model.StartAt <= now && Model.EndAt >= now;
+    bool isUpcoming = Model.StartAt > now;
+    var items = Model.PromotionProducts?.ToList() ?? new List<DoAn.Models.PromotionProduct>();
+}
+
+<main id="main" class="main">
+    <div class="pagetitle d-flex justify-content-between align-items-center">
+        <div>
+            <h1>Chi tiết chương trình khuyến mãi</h1>
+            <nav>
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="/Admin">Trang chủ</a></li>
+                    <li class="breadcrumb-item"><a asp-action="Index">Khuyến mãi</a></li>
+                    <li class="breadcrumb-item active">Chi tiết</li>
+                </ol>
+            </nav>
+        </div>
+        <div class="d-flex gap-2">
+            <a asp-action="Edit" asp-route-id="@Model.PromotionID" class="btn btn-warning">
+                <i class="bi bi-pencil-square me-1"></i> Chỉnh sửa
+            </a>
+            <a asp-action="Index" class="btn btn-secondary">
+                <i class="bi bi-arrow-left me-1"></i> Quay lại
+            </a>
+        </div>
+    </div>
+
+    <section class="section">
+        <div class="card">
+            <div class="card-body pt-3">
+                <div class="d-flex justify-content-between align-items-start border-bottom pb-3 mb-3">
+                    <div>
+                        <h4 class="fw-bold text-primary mb-1">@Model.PromotionName</h4>
+                        <p class="text-muted mb-0">@(string.IsNullOrWhiteSpace(Model.Description) ? "—" : Model.Description)</p>
+                    </div>
+                    <div>
+                        @if (isActive)
+                        {
+                            <span class="badge bg-success fs-6"><i class="bi bi-lightning-fill me-1"></i>Đang diễn ra</span>
+                        }
+                        else if (isUpcoming)
+                        {
+                            <span class="badge bg-warning text-dark fs-6"><i class="bi bi-clock-history me-1"></i>Sắp diễn ra</span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-secondary fs-6"><i class="bi bi-x-circle me-1"></i>Đã kết thúc</span>
+                        }
+                    </div>
+                </div>
+
+                <div class="row mb-4">
+                    <div class="col-md-6">
+                        <i class="bi bi-calendar-event text-success me-1"></i><strong>Bắt đầu:</strong> @Model.StartAt.ToString("dd/MM/yyyy HH:mm")
+                    </div>
+                    <div class="col-md-6">
+                        <i class="bi bi-calendar-check text-danger me-1"></i><strong>Kết thúc:</strong> @Model.EndAt.ToString("dd/MM/yyyy HH:mm")
+                    </div>
+                </div>
+
+                <h6 class="fw-bold mb-2"><i class="bi bi-tags me-1"></i> Sản phẩm áp dụng (@items.Count)</h6>
+                <div class="table-responsive">
+                    <table class="table table-bordered align-middle">
+                        <thead class="table-light">
+                            <tr>
+                                <th class="text-center" style="width: 50px;">STT</th>
+                                <th>Sản phẩm</th>
+                                <th class="text-end">Giá gốc</th>
+                                <th class="text-end">Giá khuyến mãi</th>
+                                <th class="text-center">Mức giảm</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @if (items.Any())
+                            {
+                                for (int i = 0; i < items.Count; i++)
+                                {
+                                    var it = items[i];
+                                    decimal orig = it.Product?.Price ?? 0;
+                                    int percent = orig > 0 && it.SalePrice < orig ? (int)Math.Round((orig - it.SalePrice) / orig * 100) : 0;
+                                    <tr>
+                                        <td class="text-center fw-bold text-muted">@(i + 1)</td>
+                                        <td><strong>@(it.Product?.ProductName ?? "Sản phẩm đã xóa")</strong></td>
+                                        <td class="text-end text-muted text-decoration-line-through">@orig.ToString("N0")₫</td>
+                                        <td class="text-end fw-bold text-danger">@it.SalePrice.ToString("N0")₫</td>
+                                        <td class="text-center">
+                                            @if (percent > 0)
+                                            {
+                                                <span class="badge bg-danger">-@percent%</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="badge bg-secondary">—</span>
+                                            }
+                                        </td>
+                                    </tr>
+                                }
+                            }
+                            else
+                            {
+                                <tr><td colspan="5" class="text-center text-muted py-3">Chưa có sản phẩm nào.</td></tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </section>
+</main>

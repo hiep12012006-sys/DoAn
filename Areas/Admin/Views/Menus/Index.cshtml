@@ -1,0 +1,134 @@
+@model IEnumerable<DoAn.Models.tblMenu>
+
+@{
+    ViewData["Title"] = "Quản lý Menu";
+    Layout = "~/Areas/Admin/Views/Shared/_LayoutAdmin.cshtml";
+}
+
+<main id="main" class="main">
+    <div class="pagetitle">
+        <h1>Quản lý Menu điều hướng</h1>
+        <nav>
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="/Admin">Trang chủ</a></li>
+                <li class="breadcrumb-item">Menu</li>
+                <li class="breadcrumb-item active">Danh sách Menu</li>
+            </ol>
+        </nav>
+    </div>
+
+    <section class="section">
+        <div class="row">
+            <div class="col-lg-12">
+
+                @if (TempData["Success"] != null)
+                {
+                    <div class="alert alert-success alert-dismissible fade show" role="alert">
+                        <i class="bi bi-check-circle me-1"></i>
+                        @TempData["Success"]
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                }
+
+                <div class="card">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 pt-3 pb-2 border-bottom mb-3">
+                            <h5 class="card-title p-0 m-0"><i class="bi bi-list-task me-1"></i> Danh sách menu thanh điều hướng website</h5>
+                            <a asp-action="Create" class="btn btn-primary">
+                                <i class="bi bi-plus-circle me-1"></i> Thêm menu mới
+                            </a>
+                        </div>
+
+                        <div class="table-responsive">
+                            @{
+                                var menuList = Model.ToList();
+                            }
+                            <table class="table table-hover align-middle">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>STT</th>
+                                        <th>Tên Menu</th>
+                                        <th>Liên kết (Link)</th>
+                                        <th>Thứ tự (Đẩy vị trí)</th>
+                                        <th>Trạng thái</th>
+                                        <th class="text-center">Thao tác</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @for (int i = 0; i < menuList.Count; i++)
+                                    {
+                                        var item = menuList[i];
+                                        bool isFirst = (i == 0);
+                                        bool isLast = (i == menuList.Count - 1);
+                                        <tr>
+                                            <td class="fw-bold text-muted">@(i + 1)</td>
+                                            <td><strong>@item.MenuName</strong></td>
+                                            <td><code>@item.Link</code></td>
+                                            <td style="white-space: nowrap;">
+                                                <div class="d-flex align-items-center gap-2">
+                                                    <!-- Nút Đẩy lên / Đẩy xuống -->
+                                                    <div class="btn-group btn-group-sm" role="group">
+                                                        <form asp-action="MoveUp" method="post" class="d-inline mb-0">
+                                                            @Html.AntiForgeryToken()
+                                                            <input type="hidden" name="id" value="@item.MenuID" />
+                                                            <button type="submit" class="btn btn-sm btn-outline-success px-2 fw-bold" 
+                                                                    title="Đẩy lên trên 1 bậc" @(isFirst ? "disabled" : "")>
+                                                                <i class="bi bi-arrow-up"></i> Lên
+                                                            </button>
+                                                        </form>
+                                                        <form asp-action="MoveDown" method="post" class="d-inline mb-0">
+                                                            @Html.AntiForgeryToken()
+                                                            <input type="hidden" name="id" value="@item.MenuID" />
+                                                            <button type="submit" class="btn btn-sm btn-outline-secondary px-2 fw-bold" 
+                                                                    title="Đẩy xuống dưới 1 bậc" @(isLast ? "disabled" : "")>
+                                                                <i class="bi bi-arrow-down"></i> Xuống
+                                                            </button>
+                                                        </form>
+                                                    </div>
+
+                                                    <!-- Nhập trực tiếp số thứ tự -->
+                                                    <form asp-action="UpdateOrder" method="post" class="d-flex align-items-center gap-1 mb-0 ms-2">
+                                                        @Html.AntiForgeryToken()
+                                                        <input type="hidden" name="id" value="@item.MenuID" />
+                                                        <input type="number" name="newOrder" value="@item.MenuOrder" 
+                                                               class="form-control form-control-sm text-center fw-bold text-primary" 
+                                                               style="width: 50px; border-radius: 6px; padding: 2px 4px;" 
+                                                               min="1" max="99" 
+                                                               title="Nhập số thứ tự mong muốn" />
+                                                        <button type="submit" class="btn btn-sm btn-light border p-1" style="line-height: 1;" title="Lưu số thứ tự này">
+                                                            <i class="bi bi-check2 text-success fw-bold"></i>
+                                                        </button>
+                                                    </form>
+                                                </div>
+                                            </td>
+                                            <td>
+                                                @if (item.IsActive == true)
+                                                {
+                                                    <span class="badge bg-success">Hiển thị</span>
+                                                }
+                                                else
+                                                {
+                                                    <span class="badge bg-secondary">Ẩn</span>
+                                                }
+                                            </td>
+                                            <td class="text-center">
+                                                <a asp-action="Edit" asp-route-id="@item.MenuID" class="btn btn-sm btn-outline-warning" title="Chỉnh sửa">
+                                                    <i class="bi bi-pencil-square"></i>
+                                                </a>
+                                                <a asp-action="Delete" asp-route-id="@item.MenuID" class="btn btn-sm btn-outline-danger" title="Xóa">
+                                                    <i class="bi bi-trash"></i>
+                                                </a>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </section>
+</main>

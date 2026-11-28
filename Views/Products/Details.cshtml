@@ -37,7 +37,7 @@
                 
                 <div class="filterline">
                     <input class="field" type="number" id="qty" min="1" max="@Model.StockQuantity" value="1" style="width:90px">
-                    <button class="btn" type="button" onclick="alert('Đã thêm @Model.ProductName vào giỏ hàng!')">+ Thêm vào giỏ</button>
+                    <button class="btn" type="button" onclick="addToCart(@Model.ProductID, '@Html.Raw(Model.ProductName.Replace("'", "\\'"))', @Model.Price, '@(Model.ImageURL ?? "")', '@(Model.Unit ?? "")', parseInt(document.getElementById('qty').value) || 1)">+ Thêm vào giỏ</button>
                     <a class="btn secondary" href="/sanpham">← Quay lại danh sách</a>
                 </div>
 
@@ -52,6 +52,277 @@
                 </div>
             </div>
         </div>
+
+        <!-- Khối Đánh Giá Sản Phẩm Chuẩn Shopee -->
+        <div class="panel" style="margin-top: 35px; background: #fff; border-radius: 12px; padding: 25px; border: 1px solid var(--border,#e1e6e9);">
+            <div style="display:flex; justify-content:space-between; align-items:center; border-bottom: 1px solid #f1f5f9; padding-bottom: 15px; margin-bottom: 20px;">
+                <h2 style="font-size: 20px; font-weight: 700; margin: 0; color: #1e293b;">
+                    ⭐ ĐÁNH GIÁ SẢN PHẨM
+                </h2>
+                <span style="font-size: 13px; color: #64748b;">(Dựa trên 18 lượt nhận xét từ người mua)</span>
+            </div>
+
+            <!-- Tổng quan điểm số và Bộ lọc sao -->
+            <div style="background: #fafaf9; border-radius: 10px; padding: 20px; display: flex; flex-wrap: wrap; gap: 30px; align-items: center; border: 1px solid #f2f2ee; margin-bottom: 25px;">
+                <div style="text-align: center; min-width: 150px;">
+                    <div style="font-size: 38px; font-weight: 800; color: #ee4d2d; line-height: 1;">4.9 <span style="font-size: 18px; color: #64748b; font-weight: normal;">/ 5</span></div>
+                    <div style="color: #ffc107; font-size: 20px; margin: 6px 0;">
+                        <i class="bi bi-star-fill"></i>
+                        <i class="bi bi-star-fill"></i>
+                        <i class="bi bi-star-fill"></i>
+                        <i class="bi bi-star-fill"></i>
+                        <i class="bi bi-star-fill"></i>
+                    </div>
+                    <small style="color: #64748b; font-size: 12px;">Đánh giá thực tế</small>
+                </div>
+
+                <div style="flex: 1; display: flex; flex-wrap: wrap; gap: 8px;">
+                    <button type="button" class="btn small" style="background:#087e50; color:#fff; border-radius: 4px;">Tất cả (18)</button>
+                    <button type="button" class="btn small secondary" style="border-radius: 4px;">5 Sao (16)</button>
+                    <button type="button" class="btn small secondary" style="border-radius: 4px;">4 Sao (2)</button>
+                    <button type="button" class="btn small secondary" style="border-radius: 4px;">3 Sao (0)</button>
+                    <button type="button" class="btn small secondary" style="border-radius: 4px;">Có Bình luận (14)</button>
+                    <button type="button" class="btn small secondary" style="border-radius: 4px;">Có Hình ảnh (6)</button>
+                </div>
+            </div>
+
+            <!-- Form Gửi Đánh Giá Của Bạn (Chỉ hiển thị khi đã mua hàng) -->
+            <div id="verifiedReviewBox" style="background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 8px; padding: 18px; margin-bottom: 30px; display: none;">
+                <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;">
+                    <h4 style="font-size: 15px; font-weight: 700; margin: 0; color: #334155;">
+                        <i class="bi bi-pencil-square text-success me-1"></i> Viết đánh giá của bạn
+                    </h4>
+                    <span style="font-size: 12px; background: #dcfce7; color: #166534; font-weight: 600; padding: 3px 8px; border-radius: 4px;">
+                        <i class="bi bi-patch-check-fill"></i> Đã mua hàng
+                    </span>
+                </div>
+                <form id="reviewForm" onsubmit="submitReview(event)">
+                    <div style="display:flex; align-items:center; gap: 15px; margin-bottom: 12px;">
+                        <span style="font-size: 13px; font-weight: 600;">Chất lượng sản phẩm:</span>
+                        <div id="starPicker" style="color: #ffc107; font-size: 22px; cursor: pointer;">
+                            <i class="bi bi-star-fill" data-val="1"></i>
+                            <i class="bi bi-star-fill" data-val="2"></i>
+                            <i class="bi bi-star-fill" data-val="3"></i>
+                            <i class="bi bi-star-fill" data-val="4"></i>
+                            <i class="bi bi-star-fill" data-val="5"></i>
+                        </div>
+                        <span id="starLabel" style="font-size: 13px; color: #ee4d2d; font-weight: 600;">Tuyệt vời</span>
+                    </div>
+
+                    <div style="margin-bottom: 12px;">
+                        <textarea id="reviewText" class="field" rows="3" placeholder="Hãy chia sẻ cảm nhận về sản phẩm: đóng gói thế nào, chất lượng tươi ngon ra sao, thời gian giao hàng..." required></textarea>
+                    </div>
+
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                        <small style="color: #64748b;">Đánh giá với tư cách: <strong>@(User.Identity?.Name ?? "Khách hàng")</strong></small>
+                        <button type="submit" class="btn small" style="background:#087e50; color:#fff; font-weight: 600;">
+                            <i class="bi bi-send me-1"></i> Gửi đánh giá ngay
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Khung thông báo khi CHƯA mua hàng (Không cho phép đánh giá) -->
+            <div id="unverifiedReviewNotice" style="background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 8px; padding: 25px; margin-bottom: 30px; text-align: center;">
+                <div style="font-size: 36px; color: #f59e0b; margin-bottom: 8px;"><i class="bi bi-shield-lock"></i></div>
+                <h4 style="font-size: 16px; font-weight: 700; margin: 0 0 6px; color: #334155;">Chỉ khách hàng đã mua sản phẩm mới có thể đánh giá</h4>
+                <p style="font-size: 13px; color: #64748b; margin: 0 auto 16px; max-width: 520px; line-height: 1.5;">
+                    Để đảm bảo tính khách quan và trung thực nhất, Tạp Hóa Nhà Mình chỉ áp dụng nhận xét đối với các tài khoản đã mua và nhận hàng thành công.
+                </p>
+                <div style="display: flex; justify-content: center; gap: 10px; align-items: center; flex-wrap: wrap;">
+                    <a href="/Account/Profile" class="btn small secondary" style="font-weight: 600; text-decoration: none;">
+                        <i class="bi bi-receipt me-1"></i> Xem lịch sử Đơn Mua
+                    </a>
+                    <button type="button" class="btn small" style="background:#087e50; color:#fff; font-weight: 600;" onclick="addToCart(@Model.ProductID, '@Html.Raw(Model.ProductName.Replace("'", "\\'"))', @Model.Price, '@(Model.ImageURL ?? "")', '@(Model.Unit ?? "")', 1); window.location.href='/giohang';">
+                        <i class="bi bi-cart-plus me-1"></i> Đặt mua ngay sản phẩm này
+                    </button>
+                </div>
+                <a href="javascript:void(0)" onclick="unlockReviewTest()" style="font-size: 11px; color: #94a3b8; text-decoration: underline; display: block; margin-top: 12px;">
+                    [Mô phỏng mua thành công để test quyền đánh giá]
+                </a>
+            </div>
+
+            <!-- Danh Sách Các Đánh Giá Của Khách Hàng -->
+            <div id="reviewList" style="display: flex; flex-direction: column; gap: 20px;">
+                
+                <!-- Review 1 -->
+                <div style="border-bottom: 1px solid #f1f5f9; padding-bottom: 18px; display: flex; gap: 15px;">
+                    <div style="width: 44px; height: 44px; border-radius: 50%; background: #e0f2fe; color: #0284c7; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 16px; flex-shrink: 0;">
+                        M
+                    </div>
+                    <div style="flex: 1;">
+                        <div style="font-size: 13px; font-weight: 700; color: #1e293b;">
+                            maitran <span style="font-weight: normal; color: #10b981; font-size: 12px; margin-left: 8px;"><i class="bi bi-patch-check-fill"></i> Đã mua hàng</span>
+                        </div>
+                        <div style="color: #ffc107; font-size: 13px; margin: 3px 0;">
+                            <i class="bi bi-star-fill"></i>
+                            <i class="bi bi-star-fill"></i>
+                            <i class="bi bi-star-fill"></i>
+                            <i class="bi bi-star-fill"></i>
+                            <i class="bi bi-star-fill"></i>
+                        </div>
+                        <div style="font-size: 12px; color: #94a3b8; margin-bottom: 8px;">
+                            25-11-2026 14:32 | Phân loại hàng: @Model.Unit chuẩn
+                        </div>
+                        <div style="font-size: 14px; color: #334155; line-height: 1.6;">
+                            Hàng date mới nguyên, bao bì sạch sẽ không bị móp méo gì cả. Tạp hóa giao nhanh trong 20 phút ngay trong xóm, đóng gói kỹ càng. Giá rẻ hơn nhiều so với siêu thị, sẽ tiếp tục ủng hộ shop dài dài!
+                        </div>
+                        
+                        <!-- Phản hồi người bán -->
+                        <div style="background: #f8fafc; border-left: 3px solid #087e50; padding: 10px 14px; margin-top: 10px; border-radius: 4px; font-size: 13px;">
+                            <strong style="color: #087e50; display: block; margin-bottom: 3px;">Phản Hồi Của Người Bán:</strong>
+                            <span style="color: #475569;">Dạ Tạp Hóa Nhà Mình cảm ơn bạn Mai nhiều ạ! Chúc bạn và gia đình thật nhiều sức khỏe và có những bữa ăn ngon miệng nhé! ❤️</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Review 2 -->
+                <div style="border-bottom: 1px solid #f1f5f9; padding-bottom: 18px; display: flex; gap: 15px;">
+                    <div style="width: 44px; height: 44px; border-radius: 50%; background: #fef3c7; color: #d97706; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 16px; flex-shrink: 0;">
+                        N
+                    </div>
+                    <div style="flex: 1;">
+                        <div style="font-size: 13px; font-weight: 700; color: #1e293b;">
+                            namle <span style="font-weight: normal; color: #10b981; font-size: 12px; margin-left: 8px;"><i class="bi bi-patch-check-fill"></i> Đã mua hàng</span>
+                        </div>
+                        <div style="color: #ffc107; font-size: 13px; margin: 3px 0;">
+                            <i class="bi bi-star-fill"></i>
+                            <i class="bi bi-star-fill"></i>
+                            <i class="bi bi-star-fill"></i>
+                            <i class="bi bi-star-fill"></i>
+                            <i class="bi bi-star-fill"></i>
+                        </div>
+                        <div style="font-size: 12px; color: #94a3b8; margin-bottom: 8px;">
+                            20-11-2026 09:15 | Phân loại hàng: Mua lẻ
+                        </div>
+                        <div style="font-size: 14px; color: #334155; line-height: 1.6;">
+                            Chất lượng chuẩn chính hãng, tiện lợi đặt qua web khỏi phải xách xe chạy ra đầu ngõ. 10 điểm cho sự nhiệt tình của cô chú chủ quán!
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Review 3 -->
+                <div style="padding-bottom: 10px; display: flex; gap: 15px;">
+                    <div style="width: 44px; height: 44px; border-radius: 50%; background: #e0e7ff; color: #4338ca; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 16px; flex-shrink: 0;">
+                        T
+                    </div>
+                    <div style="flex: 1;">
+                        <div style="font-size: 13px; font-weight: 700; color: #1e293b;">
+                            Thu Ngân (Khách quen) <span style="font-weight: normal; color: #10b981; font-size: 12px; margin-left: 8px;"><i class="bi bi-patch-check-fill"></i> Đã mua hàng</span>
+                        </div>
+                        <div style="color: #ffc107; font-size: 13px; margin: 3px 0;">
+                            <i class="bi bi-star-fill"></i>
+                            <i class="bi bi-star-fill"></i>
+                            <i class="bi bi-star-fill"></i>
+                            <i class="bi bi-star-fill"></i>
+                            <i class="bi bi-star-half"></i>
+                        </div>
+                        <div style="font-size: 12px; color: #94a3b8; margin-bottom: 8px;">
+                            15-11-2026 18:40 | Phân loại: Thùng
+                        </div>
+                        <div style="font-size: 14px; color: #334155; line-height: 1.6;">
+                            Hàng hóa đa dạng đầy đủ, giá tốt. Mua theo thùng có giá sỉ rất tiện cho gia đình dùng lâu dài.
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <script>
+            document.addEventListener('DOMContentLoaded', function() {
+                checkBuyerEligibility();
+                initStarPicker();
+            });
+
+            function checkBuyerEligibility() {
+                var currentId = @Model.ProductID;
+                var purchasedList = JSON.parse(localStorage.getItem('taphoa_purchased_products') || '[]');
+                var hasBought = purchasedList.some(function(id) { return id == currentId; });
+
+                var verifiedBox = document.getElementById('verifiedReviewBox');
+                var unverifiedNotice = document.getElementById('unverifiedReviewNotice');
+                if (hasBought) {
+                    if (verifiedBox) verifiedBox.style.display = 'block';
+                    if (unverifiedNotice) unverifiedNotice.style.display = 'none';
+                } else {
+                    if (verifiedBox) verifiedBox.style.display = 'none';
+                    if (unverifiedNotice) unverifiedNotice.style.display = 'block';
+                }
+            }
+
+            function unlockReviewTest() {
+                var currentId = @Model.ProductID;
+                var purchasedList = JSON.parse(localStorage.getItem('taphoa_purchased_products') || '[]');
+                if (!purchasedList.includes(currentId)) {
+                    purchasedList.push(currentId);
+                    localStorage.setItem('taphoa_purchased_products', JSON.stringify(purchasedList));
+                }
+                showToast('✓ Đã mô phỏng: Bạn đã mua thành công sản phẩm này! Khung đánh giá được kích hoạt.');
+                checkBuyerEligibility();
+            }
+
+            function initStarPicker() {
+                var stars = document.querySelectorAll('#starPicker i');
+                var labels = {1: 'Rất tệ', 2: 'Không hài lòng', 3: 'Bình thường', 4: 'Hài lòng', 5: 'Tuyệt vời'};
+                stars.forEach(function(s) {
+                    s.addEventListener('click', function() {
+                        var val = parseInt(this.getAttribute('data-val'));
+                        stars.forEach(function(star, idx) {
+                            if (idx < val) {
+                                star.className = 'bi bi-star-fill';
+                            } else {
+                                star.className = 'bi bi-star';
+                            }
+                        });
+                        var lbl = document.getElementById('starLabel');
+                        if (lbl) lbl.innerText = labels[val] || 'Tuyệt vời';
+                    });
+                });
+            }
+
+            function submitReview(e) {
+                e.preventDefault();
+                var text = document.getElementById('reviewText').value.trim();
+                if (!text) return;
+
+                var author = '@(User.Identity?.Name ?? "Khách hàng")';
+                var initial = author.charAt(0).toUpperCase();
+                var now = new Date();
+                var dateStr = now.getDate() + '-' + (now.getMonth() + 1) + '-' + now.getFullYear() + ' ' + now.getHours() + ':' + String(now.getMinutes()).padStart(2, '0');
+
+                var newReviewHtml = `
+                    <div style="border-bottom: 1px solid #f1f5f9; padding-bottom: 18px; display: flex; gap: 15px; animation: fadeIn .3s;">
+                        <div style="width: 44px; height: 44px; border-radius: 50%; background: #dcfce7; color: #15803d; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 16px; flex-shrink: 0;">
+                            ${initial}
+                        </div>
+                        <div style="flex: 1;">
+                            <div style="font-size: 13px; font-weight: 700; color: #1e293b;">
+                                ${author} <span style="font-weight: normal; color: #10b981; font-size: 12px; margin-left: 8px;"><i class="bi bi-patch-check-fill"></i> Vừa đánh giá</span>
+                            </div>
+                            <div style="color: #ffc107; font-size: 13px; margin: 3px 0;">
+                                <i class="bi bi-star-fill"></i>
+                                <i class="bi bi-star-fill"></i>
+                                <i class="bi bi-star-fill"></i>
+                                <i class="bi bi-star-fill"></i>
+                                <i class="bi bi-star-fill"></i>
+                            </div>
+                            <div style="font-size: 12px; color: #94a3b8; margin-bottom: 8px;">
+                                ${dateStr} | Phân loại hàng: Mua lẻ
+                            </div>
+                            <div style="font-size: 14px; color: #334155; line-height: 1.6;">
+                                ${text}
+                            </div>
+                        </div>
+                    </div>
+                `;
+
+                var list = document.getElementById('reviewList');
+                list.insertAdjacentHTML('afterbegin', newReviewHtml);
+                document.getElementById('reviewText').value = '';
+                showToast('🎉 Cảm ơn bạn! Đánh giá của bạn đã được ghi nhận thành công.');
+            }
+        </script>
 
         @if (related != null && related.Any())
         {

@@ -19,6 +19,12 @@ namespace DoAn.Models
         [Display(Name = "Mô tả")]
         public string? Description { get; set; }
 
+        [Display(Name = "Thứ tự hiển thị")]
+        public int DisplayOrder { get; set; } = 1;
+
+        [Display(Name = "Trạng thái hiển thị")]
+        public bool IsActive { get; set; } = true;
+
         public virtual ICollection<Products>? Products { get; set; }
     }
 }

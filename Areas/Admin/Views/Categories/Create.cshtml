@@ -1,0 +1,74 @@
+@model DoAn.Models.Category
+
+@{
+    ViewData["Title"] = "Thêm danh mục mới";
+    Layout = "~/Areas/Admin/Views/Shared/_LayoutAdmin.cshtml";
+}
+
+<main id="main" class="main">
+    <div class="pagetitle">
+        <h1>Thêm danh mục mua sắm mới</h1>
+        <nav>
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="/Admin">Trang chủ</a></li>
+                <li class="breadcrumb-item"><a asp-action="Index">Danh mục</a></li>
+                <li class="breadcrumb-item active">Thêm mới</li>
+            </ol>
+        </nav>
+    </div>
+
+    <section class="section">
+        <div class="row justify-content-center">
+            <div class="col-lg-8">
+
+                <div class="card">
+                    <div class="card-body pt-3">
+                        <h5 class="card-title"><i class="bi bi-plus-circle me-1"></i> Thông tin danh mục mua sắm</h5>
+
+                        <form asp-action="Create" method="post" class="row g-3">
+                            @Html.AntiForgeryToken()
+                            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+                            <div class="col-12">
+                                <label asp-for="CategoryName" class="form-label fw-bold">Tên danh mục <span class="text-danger">*</span></label>
+                                <input asp-for="CategoryName" class="form-control" placeholder="Ví dụ: Nông sản tươi, Bánh kẹo, Gia vị..." required />
+                                <span asp-validation-for="CategoryName" class="text-danger small"></span>
+                            </div>
+
+                            <div class="col-12">
+                                <label asp-for="Description" class="form-label fw-bold">Mô tả ngắn</label>
+                                <textarea asp-for="Description" class="form-control" rows="3" placeholder="Mô tả các mặt hàng trong danh mục này..."></textarea>
+                                <span asp-validation-for="Description" class="text-danger small"></span>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label asp-for="DisplayOrder" class="form-label fw-bold">Thứ tự hiển thị</label>
+                                <input asp-for="DisplayOrder" type="number" class="form-control" min="1" max="99" />
+                                <span asp-validation-for="DisplayOrder" class="text-danger small"></span>
+                                <small class="text-muted">Số càng nhỏ sẽ hiển thị càng lên trước trên thanh danh mục.</small>
+                            </div>
+
+                            <div class="col-md-6 d-flex align-items-center">
+                                <div class="form-check form-switch mt-3">
+                                    <input class="form-check-input" type="checkbox" asp-for="IsActive" id="IsActiveSwitch" checked>
+                                    <label class="form-check-label fw-bold" for="IsActiveSwitch">Hiển thị trên website</label>
+                                </div>
+                            </div>
+
+                            <div class="col-12 d-flex gap-2 pt-3 border-top mt-4">
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="bi bi-save me-1"></i> Lưu danh mục
+                                </button>
+                                <a asp-action="Index" class="btn btn-secondary">
+                                    <i class="bi bi-arrow-left me-1"></i> Quay lại
+                                </a>
+                            </div>
+                        </form>
+
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </section>
+</main>

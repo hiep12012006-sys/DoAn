@@ -1,0 +1,288 @@
+@model IEnumerable<DoAn.Models.Voucher>
+@{
+    ViewData["Title"] = "Săn Voucher Giảm Giá & Freeship";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    var userVoucherCounts = ViewBag.UserVoucherCounts as Dictionary<int, int> ?? new Dictionary<int, int>();
+    bool isAuthenticated = ViewBag.IsAuthenticated ?? false;
+}
+
+<main style="background: #f8fafc; min-height: 80vh; padding-bottom: 50px;">
+    <!-- Banner Header -->
+    <div style="background: linear-gradient(135deg, #087e50 0%, #065f3d 100%); color: #fff; padding: 45px 0 35px;">
+        <div class="shell" style="max-width: 1100px; margin: 0 auto; text-align: center;">
+            <div style="display: inline-block; background: rgba(255,255,255,0.2); padding: 4px 14px; border-radius: 20px; font-size: 13px; font-weight: 600; margin-bottom: 12px;">
+                🎉 ƯU ĐÃI ĐỘC QUYỀN TẠP HÓA NHÀ MÌNH
+            </div>
+            <h1 style="font-size: 32px; font-weight: 800; margin: 0 0 10px; color: #fff;">
+                Săn Voucher Giảm Giá & Miễn Phí Vận Chuyển
+            </h1>
+            <p style="font-size: 15px; color: #e2e8f0; max-width: 650px; margin: 0 auto 20px;">
+                Thu thập voucher ngay hôm nay để áp dụng khi thanh toán. Mỗi tài khoản có thể lưu trữ số lượng mã theo quy định để mua sắm tiết kiệm nhất!
+            </p>
+
+            <!-- Ô nhập mã voucher nhanh -->
+            <div style="max-width: 520px; margin: 0 auto; background: #fff; border-radius: 30px; padding: 5px; display: flex; box-shadow: 0 4px 20px rgba(0,0,0,0.15);">
+                <input type="text" id="manualVoucherCode" placeholder="Bạn có mã voucher riêng? Nhập mã tại đây..." style="flex: 1; border: none; outline: none; padding: 10px 20px; font-size: 14px; font-weight: 600; text-transform: uppercase; border-radius: 30px;" />
+                <button type="button" onclick="claimManualVoucher()" style="background: #ee4d2d; color: #fff; border: none; border-radius: 25px; padding: 10px 24px; font-size: 14px; font-weight: 700; cursor: pointer;">
+                    Lưu Vào Ví
+                </button>
+            </div>
+
+            <div style="margin-top: 15px; font-size: 13px; color: #cbd5e1;">
+                @if (isAuthenticated)
+                {
+                    <span>Tài khoản của bạn đã sẵn sàng! <a href="/Account/Profile?tab=voucher" style="color: #facc15; font-weight: 700; text-decoration: underline;">Xem Kho Voucher Của Tôi →</a></span>
+                }
+                else
+                {
+                    <span>💡 <a href="/Account/Login?returnUrl=/Voucher" style="color: #facc15; font-weight: 700; text-decoration: underline;">Đăng nhập</a> để lưu voucher vào ví tài khoản của bạn.</span>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="shell" style="max-width: 1100px; margin: 30px auto; padding: 0 15px;">
+        <!-- Tabs Bộ Lọc -->
+        <div style="display: flex; gap: 10px; margin-bottom: 25px; border-bottom: 2px solid #e2e8f0; padding-bottom: 12px; flex-wrap: wrap;">
+            <button type="button" class="voucher-tab-btn active" onclick="filterVouchers('ALL', this)" style="border: none; background: #087e50; color: #fff; font-weight: 700; padding: 8px 18px; border-radius: 20px; font-size: 14px; cursor: pointer;">
+                Tất Cả Voucher (@Model.Count())
+            </button>
+            <button type="button" class="voucher-tab-btn" onclick="filterVouchers('PRODUCT', this)" style="border: none; background: #e2e8f0; color: #475569; font-weight: 700; padding: 8px 18px; border-radius: 20px; font-size: 14px; cursor: pointer;">
+                🛒 Giảm Giá Sản Phẩm (@Model.Count(v => v.VoucherType == "PRODUCT"))
+            </button>
+            <button type="button" class="voucher-tab-btn" onclick="filterVouchers('SHIPPING', this)" style="border: none; background: #e2e8f0; color: #475569; font-weight: 700; padding: 8px 18px; border-radius: 20px; font-size: 14px; cursor: pointer;">
+                🚚 Miễn Phí Vận Chuyển (@Model.Count(v => v.VoucherType == "SHIPPING"))
+            </button>
+        </div>
+
+        <!-- Grid Danh Sách Voucher -->
+        <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 20px;" id="vouchersGrid">
+            @foreach (var v in Model)
+            {
+                var isProduct = v.VoucherType == "PRODUCT";
+                var themeColor = isProduct ? "#ee4d2d" : "#0284c7";
+                var themeBg = isProduct ? "#fff5f2" : "#f0f9ff";
+                var icon = isProduct ? "bi-tag-fill" : "bi-truck";
+                var typeLabel = isProduct ? "GIẢM GIÁ SẢN PHẨM" : "FREESHIP VẬN CHUYỂN";
+                
+                int userQty = userVoucherCounts.ContainsKey(v.VoucherID) ? userVoucherCounts[v.VoucherID] : 0;
+                bool isMaxReached = userQty >= v.MaxPerUser;
+                bool isOutOfStock = v.RemainingQuantity <= 0;
+
+                <div class="voucher-card" data-type="@v.VoucherType" style="background: #fff; border-radius: 12px; border: 1px solid #e2e8f0; box-shadow: 0 2px 8px rgba(0,0,0,0.04); display: flex; overflow: hidden; position: relative;">
+                    
+                    <!-- Cuống vé bên trái -->
+                    <div style="width: 105px; background: @themeBg; border-right: 2px dashed #cbd5e1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 15px 10px; text-align: center; position: relative;">
+                        <!-- Vết khuyết vé trên & dưới -->
+                        <div style="position: absolute; right: -7px; top: -7px; width: 14px; height: 14px; border-radius: 50%; background: #f8fafc; border-bottom: 1px solid #e2e8f0;"></div>
+                        <div style="position: absolute; right: -7px; bottom: -7px; width: 14px; height: 14px; border-radius: 50%; background: #f8fafc; border-top: 1px solid #e2e8f0;"></div>
+
+                        <i class="bi @icon" style="font-size: 32px; color: @themeColor; margin-bottom: 6px;"></i>
+                        <span style="font-size: 11px; font-weight: 800; color: @themeColor; text-transform: uppercase; line-height: 1.2;">
+                            @(isProduct ? "Giảm Hàng" : "Free Ship")
+                        </span>
+                        <div style="margin-top: 8px; font-size: 13px; font-weight: 800; color: #1e293b;">
+                            @if (v.DiscountType == "PERCENT")
+                            {
+                                <span>@v.DiscountValue.ToString("G29")%</span>
+                            }
+                            else
+                            {
+                                <span>@(v.DiscountValue >= 1000 ? (v.DiscountValue / 1000).ToString("N0") + "k" : v.DiscountValue.ToString("N0") + "₫")</span>
+                            }
+                        </div>
+                    </div>
+
+                    <!-- Phần thân vé bên phải -->
+                    <div style="flex: 1; padding: 14px 16px; display: flex; flex-direction: column; justify-content: space-between;">
+                        <div>
+                            <!-- Header thẻ -->
+                            <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 6px;">
+                                <span style="font-size: 11px; font-weight: 700; color: @themeColor; background: @themeBg; padding: 2px 8px; border-radius: 4px;">
+                                    @typeLabel
+                                </span>
+                                <span style="font-size: 11px; color: #64748b; font-weight: 600;">
+                                    Tối đa: @v.MaxPerUser cái/người
+                                </span>
+                            </div>
+
+                            <!-- Mã và Tiêu đề -->
+                            <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 4px;">
+                                <strong style="font-size: 15px; color: #1e293b; font-family: monospace; letter-spacing: 0.5px;">@v.Code</strong>
+                                <button type="button" onclick="copyCode('@v.Code')" title="Sao chép mã" style="border: none; background: none; color: #64748b; cursor: pointer; padding: 0; font-size: 13px;">
+                                    <i class="bi bi-copy"></i>
+                                </button>
+                            </div>
+                            <h4 style="font-size: 13px; font-weight: 600; color: #334155; margin: 0 0 6px; line-height: 1.4;">
+                                @v.Title
+                            </h4>
+
+                            <!-- Điều kiện -->
+                            <div style="font-size: 12px; color: #64748b; margin-bottom: 8px; line-height: 1.3;">
+                                @if (v.MinOrderAmount > 0)
+                                {
+                                    <div>• Đơn tối thiểu: <strong>@v.MinOrderAmount.ToString("N0")₫</strong></div>
+                                }
+                                else
+                                {
+                                    <div>• Áp dụng cho mọi giá trị đơn hàng</div>
+                                }
+                                @if (v.MaxDiscount.HasValue && v.MaxDiscount.Value > 0)
+                                {
+                                    <div>• Giảm tối đa: <strong>@v.MaxDiscount.Value.ToString("N0")₫</strong></div>
+                                }
+                                <div>• Hạn dùng: @(v.EndDate.HasValue ? v.EndDate.Value.ToString("dd/MM/yyyy") : "Vô thời hạn")</div>
+                            </div>
+                        </div>
+
+                        <!-- Footer thẻ: Số lượng & Nút lưu mã -->
+                        <div style="border-top: 1px dashed #f1f5f9; padding-top: 10px; display: flex; justify-content: space-between; align-items: center;">
+                            <div>
+                                <div style="font-size: 11px; color: #64748b;">
+                                    Kho còn: <strong>@v.RemainingQuantity</strong> / @v.TotalQuantity
+                                </div>
+                                @if (userQty > 0)
+                                {
+                                    <div style="font-size: 11px; color: #087e50; font-weight: 700;">
+                                        ✓ Trong ví: <span id="qty-text-@v.VoucherID">@userQty</span>/@v.MaxPerUser
+                                    </div>
+                                }
+                                else
+                                {
+                                    <div style="font-size: 11px; color: #94a3b8;" id="qty-text-@v.VoucherID">
+                                        Chưa lưu
+                                    </div>
+                                }
+                            </div>
+
+                            <div style="display: flex; gap: 6px;">
+                                @if (userQty > 0)
+                                {
+                                    <a href="/giohang" class="btn small" style="background: #f1f5f9; color: #334155; font-size: 12px; padding: 6px 10px; text-decoration: none; border-radius: 6px; font-weight: 600;">
+                                        Dùng
+                                    </a>
+                                }
+
+                                <button type="button" 
+                                        id="btn-claim-@v.VoucherID"
+                                        class="btn small" 
+                                        style="background: @(isMaxReached || isOutOfStock ? "#cbd5e1" : themeColor); color: #fff; font-size: 12px; font-weight: 700; padding: 6px 12px; border-radius: 6px; border: none; cursor: @(isMaxReached || isOutOfStock ? "not-allowed" : "pointer");"
+                                        @(isMaxReached || isOutOfStock ? "disabled" : "")
+                                        onclick="claimVoucher(@v.VoucherID)">
+                                    @if (isOutOfStock)
+                                    {
+                                        <span>Đã hết</span>
+                                    }
+                                    else if (isMaxReached)
+                                    {
+                                        <span>Đã đạt tối đa</span>
+                                    }
+                                    else if (userQty > 0)
+                                    {
+                                        <span>Lưu thêm (+1)</span>
+                                    }
+                                    else
+                                    {
+                                        <span>Lưu Mã</span>
+                                    }
+                                </button>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+</main>
+
+<script>
+    function filterVouchers(type, btn) {
+        document.querySelectorAll('.voucher-tab-btn').forEach(function(b) {
+            b.style.background = '#e2e8f0';
+            b.style.color = '#475569';
+        });
+        btn.style.background = '#087e50';
+        btn.style.color = '#fff';
+
+        var cards = document.querySelectorAll('.voucher-card');
+        cards.forEach(function(card) {
+            if (type === 'ALL' || card.getAttribute('data-type') === type) {
+                card.style.display = 'flex';
+            } else {
+                card.style.display = 'none';
+            }
+        });
+    }
+
+    function copyCode(code) {
+        navigator.clipboard.writeText(code);
+    }
+
+    function claimVoucher(voucherId) {
+        var btn = document.getElementById('btn-claim-' + voucherId);
+        btn.innerText = 'Đang lưu...';
+        btn.disabled = true;
+
+        fetch('/Voucher/Claim', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: 'voucherId=' + voucherId
+        })
+        .then(function(res) { return res.json(); })
+        .then(function(data) {
+            if (data.requireLogin) {
+                window.location.href = '/Account/Login?returnUrl=' + encodeURIComponent(window.location.pathname);
+                return;
+            }
+
+            if (data.success) {
+                var qtyElem = document.getElementById('qty-text-' + voucherId);
+                if (qtyElem) {
+                    qtyElem.outerHTML = '<div style="font-size: 11px; color: #087e50; font-weight: 700;">✓ Trong ví: <span id="qty-text-' + voucherId + '">' + data.newQuantity + '</span>/' + data.maxPerUser + '</div>';
+                }
+
+                if (data.newQuantity >= data.maxPerUser) {
+                    btn.innerText = 'Đã đạt tối đa';
+                    btn.style.background = '#cbd5e1';
+                    btn.disabled = true;
+                } else {
+                    btn.innerText = 'Lưu thêm (+1)';
+                    btn.disabled = false;
+                }
+            } else {
+                btn.disabled = false;
+                btn.innerText = 'Lưu Mã';
+            }
+        })
+        .catch(function(err) {
+            btn.disabled = false;
+            btn.innerText = 'Lưu Mã';
+        });
+    }
+
+    function claimManualVoucher() {
+        var code = document.getElementById('manualVoucherCode').value.trim();
+        if (!code) {
+            return;
+        }
+
+        fetch('/Voucher/ClaimByCode', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: 'code=' + encodeURIComponent(code)
+        })
+        .then(function(res) { return res.json(); })
+        .then(function(data) {
+            if (data.requireLogin) {
+                window.location.href = '/Account/Login?returnUrl=' + encodeURIComponent(window.location.pathname);
+                return;
+            }
+
+            if (data.success) {
+                window.location.reload();
+            }
+        })
+        .catch(function() {});
+    }
+</script>

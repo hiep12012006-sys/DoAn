@@ -1,0 +1,46 @@
+@model DoAn.Models.Post
+
+@{
+    ViewData["Title"] = "Xóa Bài viết";
+    Layout = "~/Areas/Admin/Views/Shared/_LayoutAdmin.cshtml";
+}
+
+<main id="main" class="main">
+    <div class="pagetitle">
+        <h1>Xóa bài viết</h1>
+        <nav>
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="/Admin">Trang chủ</a></li>
+                <li class="breadcrumb-item"><a asp-action="Index">Bài viết</a></li>
+                <li class="breadcrumb-item active">Xóa</li>
+            </ol>
+        </nav>
+    </div>
+
+    <section class="section">
+        <div class="row justify-content-center">
+            <div class="col-lg-6">
+                <div class="card border-danger">
+                    <div class="card-body">
+                        <h5 class="card-title text-danger"><i class="bi bi-exclamation-triangle me-1"></i> Xác nhận xóa bài viết</h5>
+                        <p>Bạn có chắc chắn muốn xóa bài viết này?</p>
+
+                        <div class="alert alert-light border p-3">
+                            <p class="mb-1"><strong>Tiêu đề:</strong> @Model.Title</p>
+                            <p class="mb-1"><strong>Tác giả:</strong> @Model.Author</p>
+                            <p class="mb-0"><strong>Ngày đăng:</strong> @Model.CreatedAt.ToString("dd/MM/yyyy HH:mm")</p>
+                        </div>
+
+                        <form asp-action="Delete" method="post">
+                            <input type="hidden" asp-for="PostID" />
+                            <div class="d-flex gap-2">
+                                <button type="submit" class="btn btn-danger"><i class="bi bi-trash me-1"></i> Xóa vĩnh viễn</button>
+                                <a asp-action="Index" class="btn btn-secondary">Hủy bỏ</a>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+</main>

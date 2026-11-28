@@ -1,0 +1,199 @@
+@model DoAn.Models.Promotion
+
+@{
+    ViewData["Title"] = "Chỉnh sửa khuyến mãi";
+    Layout = "~/Areas/Admin/Views/Shared/_LayoutAdmin.cshtml";
+    var existingItems = (Model.PromotionProducts ?? new List<DoAn.Models.PromotionProduct>())
+        .Select(pp => new { ProductID = pp.ProductID, SalePrice = pp.SalePrice })
+        .ToList();
+}
+
+<main id="main" class="main">
+    <div class="pagetitle">
+        <h1>Chỉnh sửa chương trình khuyến mãi</h1>
+        <nav>
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="/Admin">Trang chủ</a></li>
+                <li class="breadcrumb-item"><a asp-action="Index">Khuyến mãi</a></li>
+                <li class="breadcrumb-item active">Chỉnh sửa</li>
+            </ol>
+        </nav>
+    </div>
+
+    <section class="section">
+        <div class="card">
+            <div class="card-body pt-3">
+                <h5 class="card-title"><i class="bi bi-pencil-square me-1"></i> Cập nhật: @Model.PromotionName</h5>
+
+                <input type="hidden" id="promoId" value="@Model.PromotionID" />
+                <div class="row g-3 mb-4 p-3 bg-light rounded border">
+                    <div class="col-md-6">
+                        <label class="form-label fw-bold">Tên chương trình <span class="text-danger">*</span></label>
+                        <input type="text" id="promoName" class="form-control" value="@Model.PromotionName" required />
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label fw-bold">Thời gian bắt đầu <span class="text-danger">*</span></label>
+                        <input type="datetime-local" id="startAt" class="form-control" value="@Model.StartAt.ToString("yyyy-MM-ddTHH:mm")" required />
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label fw-bold">Thời gian kết thúc <span class="text-danger">*</span></label>
+                        <input type="datetime-local" id="endAt" class="form-control" value="@Model.EndAt.ToString("yyyy-MM-ddTHH:mm")" required />
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label fw-bold">Mô tả chương trình</label>
+                        <textarea id="promoDesc" class="form-control" rows="2">@Model.Description</textarea>
+                    </div>
+                </div>
+
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <h6 class="fw-bold m-0"><i class="bi bi-tags me-1"></i> Sản phẩm áp dụng giá Sale</h6>
+                    <button type="button" class="btn btn-sm btn-success" onclick="addRow()">
+                        <i class="bi bi-plus-circle me-1"></i> Thêm sản phẩm Sale
+                    </button>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table table-bordered align-middle">
+                        <thead class="table-light">
+                            <tr>
+                                <th style="width: 45%;">Sản phẩm <span class="text-danger">*</span></th>
+                                <th style="width: 15%;" class="text-end">Giá gốc</th>
+                                <th style="width: 20%;" class="text-end">Giá khuyến mãi (₫) <span class="text-danger">*</span></th>
+                                <th style="width: 15%;" class="text-center">Mức giảm</th>
+                                <th style="width: 50px;" class="text-center">Xóa</th>
+                            </tr>
+                        </thead>
+                        <tbody id="promoItemsBody"></tbody>
+                    </table>
+                </div>
+
+                <div class="d-flex gap-2 pt-3 border-top mt-4">
+                    <button type="button" class="btn btn-primary px-4 py-2 fw-bold" onclick="savePromotion()">
+                        <i class="bi bi-save me-1"></i> Lưu thay đổi
+                    </button>
+                    <a asp-action="Index" class="btn btn-secondary px-3 py-2">
+                        <i class="bi bi-arrow-left me-1"></i> Hủy bỏ
+                    </a>
+                </div>
+            </div>
+        </div>
+    </section>
+</main>
+
+<script>
+    var productCatalog = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(ViewBag.Products));
+    var existingItems = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(existingItems));
+
+    document.addEventListener("DOMContentLoaded", function () {
+        if (existingItems.length > 0) {
+            existingItems.forEach(function (it) { addRow(it.ProductID, it.SalePrice); });
+        } else {
+            addRow();
+        }
+    });
+
+    function addRow(selectedId, salePrice) {
+        var tbody = document.getElementById("promoItemsBody");
+        var tr = document.createElement("tr");
+
+        var options = '<option value="">-- Chọn sản phẩm --</option>';
+        productCatalog.forEach(function (p) {
+            var sel = (selectedId && p.ProductID === selectedId) ? 'selected' : '';
+            options += `<option value="${p.ProductID}" data-price="${p.Price}" ${sel}>${p.ProductName}</option>`;
+        });
+
+        tr.innerHTML = `
+            <td><select class="form-select form-select-sm row-product" onchange="onProductSelect(this)">${options}</select></td>
+            <td class="text-end fw-bold text-muted row-orig-price">—</td>
+            <td><input type="number" class="form-control form-control-sm text-end text-danger fw-bold row-sale-price" min="500" step="500" value="${salePrice || 0}" oninput="calculateDiscount(this)" /></td>
+            <td class="text-center row-discount-badge"><span class="badge bg-secondary">—</span></td>
+            <td class="text-center"><button type="button" class="btn btn-sm btn-outline-danger p-1" onclick="removeRow(this)"><i class="bi bi-x-lg"></i></button></td>
+        `;
+        tbody.appendChild(tr);
+
+        // Hiển thị giá gốc + % giảm cho dòng có sẵn
+        var select = tr.querySelector(".row-product");
+        var opt = select.options[select.selectedIndex];
+        var orig = parseFloat(opt ? opt.getAttribute("data-price") : "0") || 0;
+        if (orig > 0) tr.querySelector(".row-orig-price").innerText = orig.toLocaleString("vi-VN") + "₫";
+        calculateDiscount(tr.querySelector(".row-sale-price"));
+    }
+
+    function removeRow(btn) {
+        var tbody = document.getElementById("promoItemsBody");
+        if (tbody.children.length > 1) btn.closest("tr").remove();
+        else alert("Chương trình khuyến mãi phải có ít nhất 1 sản phẩm!");
+    }
+
+    function onProductSelect(select) {
+        var tr = select.closest("tr");
+        var opt = select.options[select.selectedIndex];
+        var orig = parseFloat(opt.getAttribute("data-price") || "0");
+        var saleInput = tr.querySelector(".row-sale-price");
+        if (orig > 0) {
+            tr.querySelector(".row-orig-price").innerText = orig.toLocaleString("vi-VN") + "₫";
+            saleInput.value = Math.round(orig * 0.85 / 500) * 500;
+        } else {
+            tr.querySelector(".row-orig-price").innerText = "—";
+            saleInput.value = "0";
+        }
+        calculateDiscount(saleInput);
+    }
+
+    function calculateDiscount(input) {
+        var tr = input.closest("tr");
+        var select = tr.querySelector(".row-product");
+        var opt = select.options[select.selectedIndex];
+        var orig = parseFloat(opt ? opt.getAttribute("data-price") : "0") || 0;
+        var sale = parseFloat(input.value || "0");
+        var cell = tr.querySelector(".row-discount-badge");
+        if (orig > 0 && sale > 0 && sale < orig) {
+            cell.innerHTML = `<span class="badge bg-danger">-${Math.round((orig - sale) / orig * 100)}%</span>`;
+        } else if (orig > 0 && sale >= orig) {
+            cell.innerHTML = `<span class="badge bg-warning text-dark">Giá sale ≥ Giá gốc</span>`;
+        } else {
+            cell.innerHTML = `<span class="badge bg-secondary">—</span>`;
+        }
+    }
+
+    function savePromotion() {
+        var name = document.getElementById("promoName").value.trim();
+        var startAt = document.getElementById("startAt").value;
+        var endAt = document.getElementById("endAt").value;
+        if (!name) { alert("Vui lòng nhập tên chương trình!"); return; }
+        if (!startAt || !endAt || new Date(startAt) >= new Date(endAt)) {
+            alert("Thời gian kết thúc phải sau thời gian bắt đầu!"); return;
+        }
+
+        var products = [];
+        var valid = true;
+        document.querySelectorAll("#promoItemsBody tr").forEach(function (tr) {
+            var id = parseInt(tr.querySelector(".row-product").value || "0");
+            var price = parseFloat(tr.querySelector(".row-sale-price").value || "0");
+            if (id <= 0 || price <= 0) valid = false;
+            else products.push({ ProductId: id, SalePrice: price });
+        });
+        if (!valid || products.length === 0) {
+            alert("Vui lòng chọn sản phẩm và nhập giá khuyến mãi hợp lệ!"); return;
+        }
+
+        fetch("/Admin/Promotions/UpdatePromo", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                PromotionId: parseInt(document.getElementById("promoId").value),
+                PromotionName: name,
+                Description: document.getElementById("promoDesc").value.trim(),
+                StartAt: startAt,
+                EndAt: endAt,
+                Products: products
+            })
+        })
+        .then(function (r) { return r.json(); })
+        .then(function (data) {
+            if (data.success) window.location.href = data.redirectUrl || "/Admin/Promotions";
+            else alert("Lỗi: " + data.message);
+        })
+        .catch(function () { alert("Lỗi kết nối khi lưu khuyến mãi!"); });
+    }
+</script>

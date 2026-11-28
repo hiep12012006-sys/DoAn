@@ -1,0 +1,250 @@
+@model DoAn.Models.Order
+@{
+    ViewData["Title"] = "Chi tiết đơn hàng #" + Model.OrderCode;
+    Layout = "~/Areas/Admin/Views/Shared/_LayoutAdmin.cshtml";
+}
+
+<main id="main" class="main">
+    <div class="pagetitle d-flex justify-content-between align-items-center">
+        <div>
+            <h1>Chi tiết đơn hàng #@Model.OrderCode</h1>
+            <nav>
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="/Admin">Trang chủ</a></li>
+                    <li class="breadcrumb-item"><a href="/Admin/Orders">Quản lý đơn hàng</a></li>
+                    <li class="breadcrumb-item active">#@Model.OrderCode</li>
+                </ol>
+            </nav>
+        </div>
+        <div class="d-flex gap-2">
+            <a asp-action="Print" asp-route-id="@Model.OrderID" target="_blank" class="btn btn-outline-secondary">
+                <i class="bi bi-printer me-1"></i> In hóa đơn
+            </a>
+            <a asp-action="Index" class="btn btn-secondary">
+                <i class="bi bi-arrow-left me-1"></i> Quay lại danh sách
+            </a>
+        </div>
+    </div><!-- End Page Title -->
+
+    <section class="section">
+        @if (TempData["Success"] != null)
+        {
+            <div class="alert alert-success alert-dismissible fade show" role="alert">
+                <i class="bi bi-check-circle me-1"></i>
+                @TempData["Success"]
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        }
+
+        <div class="row">
+            <!-- Cột trái: Thông tin đơn hàng & Danh sách mặt hàng -->
+            <div class="col-lg-8">
+                
+                <!-- Card 1: Thông tin giao hàng -->
+                <div class="card">
+                    <div class="card-body pt-3">
+                        <div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-3">
+                            <h5 class="card-title p-0 m-0"><i class="bi bi-person-lines-fill me-1 text-primary"></i> Thông tin khách nhận hàng</h5>
+                            <span class="badge bg-light text-dark border">
+                                Ngày đặt: @Model.OrderDate.ToString("dd/MM/yyyy HH:mm")
+                            </span>
+                        </div>
+
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="text-muted small">Người nhận hàng:</label>
+                                <div class="fw-bold fs-6">@Model.ReceiverName</div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="text-muted small">Số điện thoại:</label>
+                                <div class="fw-bold fs-6 text-primary">
+                                    <i class="bi bi-telephone-fill me-1"></i>@Model.ReceiverPhone
+                                </div>
+                            </div>
+                            <div class="col-12">
+                                <label class="text-muted small">Địa chỉ nhận hàng:</label>
+                                <div class="fw-bold">@Model.AddressDetail</div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="text-muted small">Phương thức thanh toán:</label>
+                                <div class="fw-semibold text-success">@Model.PaymentMethod</div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="text-muted small">Tài khoản đặt hàng:</label>
+                                <div>@(Model.User?.FullName ?? "Khách vãng lai") (@(Model.User?.Username ?? "N/A"))</div>
+                            </div>
+                            @if (!string.IsNullOrEmpty(Model.Note))
+                            {
+                                <div class="col-12">
+                                    <label class="text-muted small">Ghi chú của khách:</label>
+                                    <div class="p-2 bg-light rounded text-muted fst-italic">
+                                        <i class="bi bi-chat-left-quote me-1"></i> @Model.Note
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Card 2: Danh sách sản phẩm trong đơn -->
+                <div class="card">
+                    <div class="card-body pt-3">
+                        <h5 class="card-title p-0 pb-2 mb-3 border-bottom">
+                            <i class="bi bi-box-seam me-1 text-primary"></i> Danh sách mặt hàng đặt mua (@Model.OrderItems.Count mặt hàng)
+                        </h5>
+
+                        <div class="table-responsive">
+                            <table class="table table-bordered align-middle">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th style="width: 50px;">#</th>
+                                        <th>Sản phẩm</th>
+                                        <th class="text-end" style="width: 120px;">Đơn giá</th>
+                                        <th class="text-center" style="width: 80px;">Số lượng</th>
+                                        <th class="text-end" style="width: 130px;">Thành tiền</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @{ int stt = 1; }
+                                    @foreach (var item in Model.OrderItems)
+                                    {
+                                        <tr>
+                                            <td class="text-center">@(stt++)</td>
+                                            <td>
+                                                <div class="fw-bold">@item.ProductName</div>
+                                                <small class="text-muted">Mã SP: #@item.ProductID · ĐVT: @(item.Product?.Unit ?? "Gói/Cái")</small>
+                                            </td>
+                                            <td class="text-end">@item.UnitPrice.ToString("N0")₫</td>
+                                            <td class="text-center fw-bold">@item.Quantity</td>
+                                            <td class="text-end fw-bold text-dark">@item.LineTotal.ToString("N0")₫</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                                <tfoot>
+                                    <tr>
+                                        <td colspan="4" class="text-end fw-semibold">Tạm tính:</td>
+                                        <td class="text-end fw-semibold">@Model.Subtotal.ToString("N0")₫</td>
+                                    </tr>
+                                    <tr>
+                                        <td colspan="4" class="text-end fw-semibold">Phí vận chuyển:</td>
+                                        <td class="text-end fw-semibold text-success">
+                                            @(Model.ShippingFee == 0 ? "Miễn phí" : Model.ShippingFee.ToString("N0") + "₫")
+                                        </td>
+                                    </tr>
+                                    <tr class="table-light">
+                                        <td colspan="4" class="text-end fs-5 fw-bold text-dark">Tổng thanh toán:</td>
+                                        <td class="text-end fs-5 fw-bold text-danger">@Model.TotalAmount.ToString("N0")₫</td>
+                                    </tr>
+                                </tfoot>
+                            </table>
+                        </div>
+
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Cột phải: Xử lý quy trình trạng thái đơn hàng -->
+            <div class="col-lg-4">
+                
+                <!-- Card Cập nhật trạng thái -->
+                <div class="card">
+                    <div class="card-body pt-3">
+                        <h5 class="card-title p-0 pb-2 mb-3 border-bottom">
+                            <i class="bi bi-sliders me-1 text-primary"></i> Trạng thái đơn hàng
+                        </h5>
+
+                        <div class="mb-3 text-center p-3 rounded @(Model.Status == "Hoàn thành" ? "bg-success-subtle" : Model.Status == "Đã hủy" ? "bg-danger-subtle" : Model.Status == "Đang giao hàng" ? "bg-primary-subtle" : "bg-warning-subtle")">
+                            <span class="text-muted small d-block mb-1">Trạng thái hiện tại:</span>
+                            <span class="fs-5 fw-bold @(Model.Status == "Hoàn thành" ? "text-success" : Model.Status == "Đã hủy" ? "text-danger" : Model.Status == "Đang giao hàng" ? "text-primary" : "text-dark")">
+                                @Model.Status.ToUpper()
+                            </span>
+                            <small class="d-block mt-1 text-muted">
+                                @if (Model.Status == "Đang xử lý")
+                                {
+                                    <span>(Cửa hàng đang soạn đồ)</span>
+                                }
+                                else if (Model.Status == "Đang giao hàng")
+                                {
+                                    <span>(Đã đưa shipper đi giao)</span>
+                                }
+                                else if (Model.Status == "Hoàn thành")
+                                {
+                                    <span>(Khách đã nhận và thanh toán)</span>
+                                }
+                                else if (Model.Status == "Đã hủy")
+                                {
+                                    <span>(Đơn hàng đã hủy)</span>
+                                }
+                            </small>
+                        </div>
+
+                        <!-- Các nút chuyển bước nhanh theo đúng quy trình nghiệp vụ -->
+                        <div class="d-flex flex-column gap-2 mb-3">
+                            @if (Model.Status == "Đang xử lý")
+                            {
+                                <form asp-action="UpdateStatus" method="post">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@Model.OrderID" />
+                                    <input type="hidden" name="status" value="Đang giao hàng" />
+                                    <button type="submit" class="btn btn-primary w-100 py-2">
+                                        <i class="bi bi-truck me-1"></i> 1. Soạn xong ➔ Chuyển sang Đang giao hàng
+                                    </button>
+                                </form>
+
+                                <form asp-action="UpdateStatus" method="post" onsubmit="return confirm('Xác nhận khách hủy hoặc shop hủy đơn hàng này? Tồn kho các sản phẩm sẽ được tự động hoàn lại.');">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@Model.OrderID" />
+                                    <input type="hidden" name="status" value="Đã hủy" />
+                                    <button type="submit" class="btn btn-outline-danger w-100">
+                                        <i class="bi bi-x-circle me-1"></i> Khách hủy đơn ➔ Chuyển sang Đã hủy
+                                    </button>
+                                </form>
+                            }
+                            @if (Model.Status == "Đang giao hàng")
+                            {
+                                <div class="alert alert-info py-2 small mb-2">
+                                    <i class="bi bi-truck me-1"></i> Đơn hàng đang được shipper vận chuyển. Đang chờ khách hàng nhận hàng và bấm xác nhận trên tài khoản của họ.
+                                </div>
+                            }
+                        </div>
+
+                        <hr />
+
+                        <!-- Form chọn thủ công trạng thái nếu muốn điều chỉnh -->
+                        <form asp-action="UpdateStatus" method="post">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@Model.OrderID" />
+                            <input type="hidden" name="returnUrl" value="@Context.Request.Path" />
+
+                            <label class="form-label fw-semibold small text-muted">Điều chỉnh trạng thái thủ công:</label>
+                            <select name="status" class="form-select mb-3">
+                                <option value="Đang xử lý" selected="@(Model.Status == "Đang xử lý")">📦 Đang xử lý (Soạn đồ)</option>
+                                <option value="Đang giao hàng" selected="@(Model.Status == "Đang giao hàng")">🚚 Đang giao hàng (Shipper)</option>
+                                <option value="Hoàn thành" selected="@(Model.Status == "Hoàn thành")">✅ Hoàn thành (Giao thành công)</option>
+                                <option value="Đã hủy" selected="@(Model.Status == "Đã hủy")">❌ Đã hủy đơn hàng</option>
+                            </select>
+
+                            <button type="submit" class="btn btn-outline-secondary w-100">
+                                <i class="bi bi-check2 me-1"></i> Cập nhật trạng thái
+                            </button>
+                        </form>
+
+                    </div>
+                </div>
+
+                <!-- Card trợ giúp & In -->
+                <div class="card">
+                    <div class="card-body pt-3">
+                        <h6 class="fw-bold mb-2"><i class="bi bi-printer me-1"></i> Xuất hóa đơn giao nhận</h6>
+                        <p class="small text-muted mb-3">In phiếu giao hàng có mã đơn và danh sách mặt hàng để dán lên kiện hàng.</p>
+                        <a asp-action="Print" asp-route-id="@Model.OrderID" target="_blank" class="btn btn-outline-dark w-100">
+                            <i class="bi bi-file-earmark-pdf me-1"></i> Mở bản in phiếu gửi hàng
+                        </a>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </section>
+</main>

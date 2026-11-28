@@ -1,0 +1,114 @@
+@model DoAn.Models.PurchaseReceipt
+
+@{
+    Layout = null;
+    var details = Model.PurchaseReceiptDetails?.ToList() ?? new List<DoAn.Models.PurchaseReceiptDetail>();
+}
+
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>In Phiếu Nhập Kho #PN@Model.PurchaseReceiptID.ToString("D5") - Tạp Hóa Nhà Mình</title>
+    <link href="~/admin/assets/vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body { font-family: 'Times New Roman', Times, serif; font-size: 14px; color: #000; padding: 25px; }
+        .invoice-box { max-width: 850px; margin: auto; }
+        .table-bordered th, .table-bordered td { border: 1px solid #000 !important; }
+        @@media print {
+            .no-print { display: none !important; }
+            body { padding: 0; }
+        }
+    </style>
+</head>
+<body>
+    <div class="invoice-box">
+        <div class="no-print mb-4 d-flex justify-content-between align-items-center bg-light p-3 rounded">
+            <div>
+                <strong>Xem trước bản in phiếu nhập kho #PN@Model.PurchaseReceiptID.ToString("D5")</strong>
+            </div>
+            <div>
+                <button onclick="window.print()" class="btn btn-primary btn-sm px-4 fw-bold">🖨️ In Phiếu Ngay</button>
+                <button onclick="window.close()" class="btn btn-secondary btn-sm px-3 ms-2">Đóng</button>
+            </div>
+        </div>
+
+        <div class="d-flex justify-content-between align-items-start border-bottom pb-3 mb-3">
+            <div>
+                <h4 class="fw-bold m-0">TẠP HÓA NHÀ MÌNH</h4>
+                <p class="m-0">Hệ thống bán lẻ thực phẩm & nhu yếu phẩm gia đình</p>
+                <p class="m-0">Địa chỉ: Số 15 ngõ 42 Triều Khúc, Thanh Xuân, Hà Nội</p>
+                <p class="m-0">Hotline: 0987.654.321</p>
+            </div>
+            <div class="text-end">
+                <h3 class="fw-bold mb-1">PHIẾU NHẬP KHO</h3>
+                <p class="m-0 fw-bold">Số phiếu: #PN@Model.PurchaseReceiptID.ToString("D5")</p>
+                <p class="m-0">Ngày lập: @Model.ReceiptDate.ToString("dd/MM/yyyy HH:mm")</p>
+            </div>
+        </div>
+
+        <div class="row mb-3">
+            <div class="col-6">
+                <p class="m-0"><strong>Nhà cung cấp:</strong> @(Model.Supplier?.SupplierName ?? "—")</p>
+                <p class="m-0"><strong>Điện thoại:</strong> @(Model.Supplier?.Phone ?? "—")</p>
+                <p class="m-0"><strong>Địa chỉ:</strong> @(Model.Supplier?.Address ?? "—")</p>
+            </div>
+            <div class="col-6 text-end">
+                <p class="m-0"><strong>Người lập phiếu:</strong> @(Model.User?.FullName ?? "Quản trị viên")</p>
+                <p class="m-0"><strong>Lý do nhập:</strong> Nhập hàng bổ sung tồn kho định kỳ</p>
+            </div>
+        </div>
+
+        <table class="table table-bordered mb-4">
+            <thead>
+                <tr class="text-center">
+                    <th style="width: 40px;">STT</th>
+                    <th>Tên hàng hóa, quy cách</th>
+                    <th style="width: 90px;">ĐVT</th>
+                    <th style="width: 90px;">Số lượng</th>
+                    <th style="width: 130px;">Đơn giá (₫)</th>
+                    <th style="width: 140px;">Thành tiền (₫)</th>
+                </tr>
+            </thead>
+            <tbody>
+                @for (int i = 0; i < details.Count; i++)
+                {
+                    var item = details[i];
+                    <tr>
+                        <td class="text-center">@(i + 1)</td>
+                        <td>@(item.Product?.ProductName ?? "Sản phẩm")</td>
+                        <td class="text-center">@(item.Product?.Unit ?? "Cái")</td>
+                        <td class="text-center fw-bold">@item.Quantity</td>
+                        <td class="text-end">@item.ImportPrice.ToString("N0")</td>
+                        <td class="text-end fw-bold">@item.LineTotal.ToString("N0")</td>
+                    </tr>
+                }
+            </tbody>
+            <tfoot>
+                <tr class="fw-bold">
+                    <td colspan="3" class="text-end">CỘNG TIỀN HÀNG:</td>
+                    <td class="text-center">@details.Sum(d => d.Quantity)</td>
+                    <td></td>
+                    <td class="text-end fs-6">@Model.TotalAmount.ToString("N0")₫</td>
+                </tr>
+            </tfoot>
+        </table>
+
+        <div class="row text-center mt-5">
+            <div class="col-4">
+                <p class="fw-bold m-0 mb-5">ĐẠI DIỆN GIAO HÀNG</p>
+                <p class="text-muted small">(Ký và ghi rõ họ tên)</p>
+            </div>
+            <div class="col-4">
+                <p class="fw-bold m-0 mb-5">NGƯỜI NHẬN HÀNG</p>
+                <p class="text-muted small">(Ký và ghi rõ họ tên)</p>
+            </div>
+            <div class="col-4">
+                <p class="fw-bold m-0 mb-5">KẾ TOÁN / THỦ KHO</p>
+                <p class="fw-bold m-0">@(Model.User?.FullName ?? "Quản trị viên")</p>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

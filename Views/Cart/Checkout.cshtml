@@ -1,0 +1,538 @@
+@model DoAn.Models.ViewModels.CheckoutViewModel
+@{
+    ViewData["Title"] = "Thanh toán đơn hàng";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<main>
+    <div class="shell" style="max-width: 1100px; margin: 30px auto;">
+        <div class="page-title">
+            <div class="breadcrumb">
+                <a href="/" style="text-decoration:none;color:inherit;">Trang chủ</a> / 
+                <a href="/giohang" style="text-decoration:none;color:inherit;">Giỏ hàng</a> / 
+                Thanh toán
+            </div>
+            <h1>📦 Thanh toán & Đặt hàng</h1>
+            <span class="muted">Vui lòng kiểm tra địa chỉ giao hàng và phương thức thanh toán</span>
+        </div>
+
+        <!-- Khung nếu giỏ hàng rỗng hoặc chưa chọn sản phẩm nào -->
+        <div id="checkoutEmptyCart" style="display: none; text-align: center; padding: 60px 20px; background: #fff; border-radius: 8px; border: 1px solid #e2e8f0; margin-top: 20px;">
+            <div style="font-size: 55px; color: #cbd5e1; margin-bottom: 12px;">🛒</div>
+            <h3 style="font-size: 18px; color: #334155;">Chưa có sản phẩm nào được chọn!</h3>
+            <p style="color: #64748b; font-size: 14px; margin-bottom: 20px;">Bạn cần tick chọn ít nhất một sản phẩm trong giỏ hàng để tiến hành thanh toán.</p>
+            <a href="/giohang" class="btn" style="background:#087e50; color:#fff;">Quay lại Giỏ hàng để chọn món</a>
+        </div>
+
+        <!-- Form thanh toán chính -->
+        <div id="checkoutMainWrapper" style="display: grid; grid-template-columns: 1.4fr 1fr; gap: 30px; margin-top: 20px;">
+            
+            <!-- Cột trái: Thông tin nhận hàng & Phương thức thanh toán -->
+            <div style="display: flex; flex-direction: column; gap: 20px;">
+                
+                <!-- Khối 1: Thông tin người nhận -->
+                <div style="background: #fff; border-radius: 10px; border: 1px solid #e2e8f0; padding: 25px;">
+                    <h3 style="font-size: 16px; font-weight: 700; color: #1e293b; margin: 0 0 18px; display: flex; align-items: center; gap: 8px; border-bottom: 1px solid #f1f5f9; padding-bottom: 12px;">
+                        <i class="bi bi-geo-alt-fill text-danger"></i> 1. Thông tin giao hàng
+                    </h3>
+
+                    @{
+                        var savedAddrs = ViewBag.SavedAddresses as List<DoAn.Models.UserAddress> ?? new List<DoAn.Models.UserAddress>();
+                    }
+                    @if (savedAddrs.Any())
+                    {
+                        <div style="background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 8px; padding: 12px 16px; margin-bottom: 16px;">
+                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                                <span style="font-size: 13px; font-weight: 600; color: #334155;">
+                                    <i class="bi bi-journal-bookmark me-1 text-primary"></i> Chọn nhanh từ sổ địa chỉ của bạn:
+                                </span>
+                                <a href="/Account/Profile?tab=address" target="_blank" style="font-size: 12px; color: #087e50; text-decoration: none; font-weight: 600;">+ Quản lý sổ địa chỉ ↗</a>
+                            </div>
+                            <div style="display: flex; flex-direction: column; gap: 8px;">
+                                @for (int i = 0; i < savedAddrs.Count; i++)
+                                {
+                                    var sa = savedAddrs[i];
+                                    <label style="display: flex; align-items: flex-start; gap: 10px; cursor: pointer; margin: 0; padding: 8px 12px; border-radius: 6px; background: #fff; border: 1px solid #e2e8f0;">
+                                        <input type="radio" name="savedAddressRadio" @(sa.IsDefault ? "checked" : "") 
+                                               onchange="selectSavedAddress('@Html.Raw(Html.Encode(sa.ReceiverName))', '@sa.ReceiverPhone', '@Html.Raw(Html.Encode(sa.AddressDetail))')" 
+                                               style="margin-top: 3px; cursor: pointer;" />
+                                        <div style="font-size: 13px; line-height: 1.4;">
+                                            <strong>@sa.ReceiverName</strong> - <span style="color: #64748b;">@sa.ReceiverPhone</span>
+                                            @if (sa.IsDefault)
+                                            {
+                                                <span style="border: 1px solid #ee4d2d; color: #ee4d2d; font-size: 10px; padding: 0 4px; border-radius: 2px; margin-left: 6px; font-weight: 500;">Mặc định</span>
+                                            }
+                                            <div style="color: #475569; margin-top: 3px; font-size: 12px;">@sa.AddressDetail</div>
+                                        </div>
+                                    </label>
+                                }
+                            </div>
+                        </div>
+                    }
+
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 15px;">
+                        <div>
+                            <label style="display: block; font-size: 13px; font-weight: 600; color: #475569; margin-bottom: 6px;">
+                                Họ và tên người nhận <span class="text-danger">*</span>
+                            </label>
+                            <input type="text" id="receiverName" class="field" value="@Model.ReceiverName" placeholder="Ví dụ: Nguyễn Văn A" style="width: 100%;" required />
+                        </div>
+                        <div>
+                            <label style="display: block; font-size: 13px; font-weight: 600; color: #475569; margin-bottom: 6px;">
+                                Số điện thoại <span class="text-danger">*</span>
+                            </label>
+                            <input type="tel" id="receiverPhone" class="field" value="@Model.ReceiverPhone" placeholder="Ví dụ: 0912345678" style="width: 100%;" required />
+                        </div>
+                    </div>
+
+                    <div style="margin-bottom: 15px;">
+                        <label style="display: block; font-size: 13px; font-weight: 600; color: #475569; margin-bottom: 6px;">
+                            Địa chỉ nhận hàng chi tiết <span class="text-danger">*</span>
+                        </label>
+                        <textarea id="addressDetail" class="field" rows="3" placeholder="Số nhà, tên ngõ, đường, thôn/xóm, phường/xã, quận/huyện, tỉnh/thành phố..." style="width: 100%;" required>@Model.AddressDetail</textarea>
+                    </div>
+
+                    <div>
+                        <label style="display: block; font-size: 13px; font-weight: 600; color: #475569; margin-bottom: 6px;">
+                            Ghi chú đơn hàng (Tùy chọn)
+                        </label>
+                        <input type="text" id="orderNote" class="field" placeholder="Ví dụ: Giao giờ hành chính, gọi trước khi giao 10 phút..." style="width: 100%;" />
+                    </div>
+                </div>
+
+                <!-- Khối 2: Phương thức thanh toán -->
+                <div style="background: #fff; border-radius: 10px; border: 1px solid #e2e8f0; padding: 25px;">
+                    <h3 style="font-size: 16px; font-weight: 700; color: #1e293b; margin: 0 0 18px; display: flex; align-items: center; gap: 8px; border-bottom: 1px solid #f1f5f9; padding-bottom: 12px;">
+                        <i class="bi bi-credit-card-2-front-fill text-success"></i> 2. Phương thức thanh toán
+                    </h3>
+
+                    <div style="display: flex; flex-direction: column; gap: 12px;">
+                        <!-- COD -->
+                        <label style="display: flex; align-items: flex-start; gap: 12px; padding: 14px; border: 1px solid #087e50; background: #f0fdf4; border-radius: 8px; cursor: pointer;">
+                            <input type="radio" name="paymentMethod" value="COD - Thanh toán khi nhận hàng" checked style="margin-top: 3px; accent-color: #087e50;" onchange="switchPaymentMethod(this)" />
+                            <div style="flex: 1;">
+                                <div style="font-weight: 700; font-size: 14px; color: #1e293b;">
+                                    💵 Thanh toán khi nhận hàng (COD)
+                                </div>
+                                <div style="font-size: 12px; color: #64748b; margin-top: 2px;">
+                                    Nhận hàng, kiểm tra sản phẩm đầy đủ rồi mới thanh toán tiền mặt cho shipper.
+                                </div>
+                            </div>
+                        </label>
+
+                        <!-- Chuyển khoản VietQR -->
+                        <label style="display: flex; align-items: flex-start; gap: 12px; padding: 14px; border: 1px solid #cbd5e1; border-radius: 8px; cursor: pointer;">
+                            <input type="radio" name="paymentMethod" value="Chuyển khoản Ngân hàng (VietQR)" style="margin-top: 3px; accent-color: #087e50;" onchange="switchPaymentMethod(this)" />
+                            <div style="flex: 1;">
+                                <div style="font-weight: 700; font-size: 14px; color: #1e293b;">
+                                    📲 Chuyển khoản nhanh qua VietQR (MB Bank)
+                                </div>
+                                <div style="font-size: 12px; color: #64748b; margin-top: 2px;">
+                                    Quét mã QR tự động điền số tiền và nội dung chuyển khoản qua mọi ứng dụng ngân hàng.
+                                </div>
+                            </div>
+                        </label>
+
+                        <!-- MoMo -->
+                        <label style="display: flex; align-items: flex-start; gap: 12px; padding: 14px; border: 1px solid #cbd5e1; border-radius: 8px; cursor: pointer;">
+                            <input type="radio" name="paymentMethod" value="Ví điện tử MoMo" style="margin-top: 3px; accent-color: #087e50;" onchange="switchPaymentMethod(this)" />
+                            <div style="flex: 1;">
+                                <div style="font-weight: 700; font-size: 14px; color: #1e293b;">
+                                    🟣 Ví điện tử MoMo
+                                </div>
+                                <div style="font-size: 12px; color: #64748b; margin-top: 2px;">
+                                    Thanh toán tiện lợi, bảo mật qua ví điện tử MoMo.
+                                </div>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Cột phải: Tóm tắt đơn hàng, 2 loại Voucher & Nút Xác nhận -->
+            <div style="display: flex; flex-direction: column; gap: 18px;">
+                
+                <!-- Khối áp Voucher trên trang Checkout -->
+                <div style="background: #fff; border-radius: 10px; border: 1px solid #e2e8f0; padding: 20px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                        <h4 style="font-size: 14px; font-weight: 700; color: #1e293b; margin: 0;">
+                            🎟️ Voucher Của Bạn
+                        </h4>
+                    </div>
+
+                    <!-- Slot 1: Voucher Sản Phẩm -->
+                    <div style="border: 1px solid #fed7aa; background: #fffaf5; border-radius: 8px; padding: 10px; margin-bottom: 10px;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 700; color: #c2410c; margin-bottom: 4px;">
+                            <span>🛒 Voucher Hàng</span>
+                            <span id="coProdStatus" style="font-size: 11px; color: #64748b;">Chưa áp dụng</span>
+                        </div>
+                        <div id="coProdBox" style="display: none; background: #fff; border: 1px dashed #ea580c; border-radius: 6px; padding: 6px 10px; align-items: center; justify-content: space-between; margin-bottom: 6px;">
+                            <div>
+                                <strong id="coProdCode" style="color: #c2410c; font-size: 12px;"></strong>
+                                <small id="coProdDesc" style="display: block; color: #64748b; font-size: 10px;"></small>
+                            </div>
+                            <button type="button" onclick="removeCheckoutProductVoucher()" style="border: none; background: none; color: #ef4444; font-size: 11px; font-weight: 700; cursor: pointer;">Gỡ</button>
+                        </div>
+                        <div style="display: flex; gap: 4px;">
+                            <input type="text" id="coManualProdInput" placeholder="Mã giảm hàng..." style="flex: 1; text-transform: uppercase; font-size: 11px; padding: 4px 8px; border: 1px solid #cbd5e1; border-radius: 4px;" />
+                            <button type="button" onclick="applyManualCheckoutCode('PRODUCT')" style="background: #ea580c; color: #fff; border: none; font-size: 11px; font-weight: 600; padding: 4px 10px; border-radius: 4px; cursor: pointer;">Áp dụng</button>
+                        </div>
+                    </div>
+
+                    <!-- Slot 2: Voucher Vận Chuyển -->
+                    <div style="border: 1px solid #bae6fd; background: #f0f9ff; border-radius: 8px; padding: 10px;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 700; color: #0369a1; margin-bottom: 4px;">
+                            <span>🚚 Voucher Vận Chuyển</span>
+                            <span id="coShipStatus" style="font-size: 11px; color: #64748b;">Chưa áp dụng</span>
+                        </div>
+                        <div id="coShipBox" style="display: none; background: #fff; border: 1px dashed #0284c7; border-radius: 6px; padding: 6px 10px; align-items: center; justify-content: space-between; margin-bottom: 6px;">
+                            <div>
+                                <strong id="coShipCode" style="color: #0369a1; font-size: 12px;"></strong>
+                                <small id="coShipDesc" style="display: block; color: #64748b; font-size: 10px;"></small>
+                            </div>
+                            <button type="button" onclick="removeCheckoutShippingVoucher()" style="border: none; background: none; color: #ef4444; font-size: 11px; font-weight: 700; cursor: pointer;">Gỡ</button>
+                        </div>
+                        <div style="display: flex; gap: 4px;">
+                            <input type="text" id="coManualShipInput" placeholder="Mã Freeship..." style="flex: 1; text-transform: uppercase; font-size: 11px; padding: 4px 8px; border: 1px solid #cbd5e1; border-radius: 4px;" />
+                            <button type="button" onclick="applyManualCheckoutCode('SHIPPING')" style="background: #0284c7; color: #fff; border: none; font-size: 11px; font-weight: 600; padding: 4px 10px; border-radius: 4px; cursor: pointer;">Áp dụng</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tóm tắt đơn hàng các món đã tick -->
+                <div style="background: #fff; border-radius: 10px; border: 1px solid #e2e8f0; padding: 22px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #f1f5f9; padding-bottom: 12px; margin-bottom: 15px;">
+                        <h3 style="font-size: 16px; font-weight: 700; color: #1e293b; margin: 0;">
+                            Các món thanh toán (<span id="checkoutSelectedCount">0</span>)
+                        </h3>
+                        <a href="/giohang" style="font-size: 12px; color: #087e50; text-decoration: none; font-weight: 600;">Thay đổi chọn món</a>
+                    </div>
+
+                    <!-- Danh sách món hàng tóm tắt -->
+                    <div id="checkoutItemsList" style="max-height: 250px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; margin-bottom: 18px; padding-right: 5px;">
+                        <!-- Đổ dữ liệu các món được tick -->
+                    </div>
+
+                    <!-- Chi tiết số tiền -->
+                    <div style="border-top: 1px dashed #e2e8f0; padding-top: 14px; display: flex; flex-direction: column; gap: 8px;">
+                        <div style="display: flex; justify-content: space-between; font-size: 14px; color: #64748b;">
+                            <span>Tạm tính:</span>
+                            <span id="checkoutSubtotal" style="font-weight: 600; color: #1e293b;">0₫</span>
+                        </div>
+                        
+                        <!-- Giảm giá hàng -->
+                        <div id="checkoutProdDiscountRow" style="display: none; justify-content: space-between; font-size: 14px; color: #ea580c;">
+                            <span>Giảm giá hàng (<span id="lblCoProdCode"></span>):</span>
+                            <span id="checkoutProdDiscountText" style="font-weight: 700;">-0₫</span>
+                        </div>
+
+                        <!-- Phí giao hàng -->
+                        <div style="display: flex; justify-content: space-between; font-size: 14px; color: #64748b;">
+                            <span>Phí giao hàng:</span>
+                            <span id="checkoutShipping" style="font-weight: 600; color: #334155;">15.000₫</span>
+                        </div>
+
+                        <!-- Giảm phí ship -->
+                        <div id="checkoutShipDiscountRow" style="display: none; justify-content: space-between; font-size: 14px; color: #0284c7;">
+                            <span>Giảm phí ship (<span id="lblCoShipCode"></span>):</span>
+                            <span id="checkoutShipDiscountText" style="font-weight: 700;">-0₫</span>
+                        </div>
+
+                        <div id="freeShipNotice" style="font-size: 11px; color: #087e50; background: #e8f5e9; padding: 4px 8px; border-radius: 4px; display: none;">
+                            🎉 Miễn phí giao hàng cho đơn từ 200.000₫!
+                        </div>
+
+                        <div style="border-top: 1px solid #f1f5f9; padding-top: 12px; margin-top: 6px; display: flex; justify-content: space-between; align-items: baseline;">
+                            <span style="font-size: 15px; font-weight: 700; color: #1e293b;">Tổng thanh toán:</span>
+                            <span id="checkoutTotal" style="font-size: 22px; font-weight: 800; color: #ee4d2d;">0₫</span>
+                        </div>
+                    </div>
+
+                    <!-- Nút xác nhận đặt hàng -->
+                    <div style="margin-top: 20px;">
+                        <button type="button" id="btnSubmitOrder" class="btn" style="width: 100%; padding: 14px; font-size: 15px; background: #ee4d2d; border-color: #ee4d2d; color: #fff; font-weight: 700; border-radius: 6px; display: flex; align-items: center; justify-content: center; gap: 8px;" onclick="submitOrder()">
+                            <i class="bi bi-shield-check"></i> XÁC NHẬN ĐẶT HÀNG
+                        </button>
+                    </div>
+
+                    <div style="margin-top: 15px; font-size: 12px; color: #94a3b8; text-align: center; line-height: 1.4;">
+                        ✓ Nhận hàng kiểm tra đầy đủ trước khi thanh toán<br />
+                        ✓ Các sản phẩm chưa chọn vẫn được lưu trong Giỏ hàng
+                    </div>
+                </div>
+
+            </div>
+
+        </div>
+    </div>
+</main>
+
+<script>
+    function selectSavedAddress(name, phone, address) {
+        var elName = document.getElementById('receiverName');
+        var elPhone = document.getElementById('receiverPhone');
+        var elAddr = document.getElementById('addressDetail');
+        if (elName) elName.value = name;
+        if (elPhone) elPhone.value = phone;
+        if (elAddr) elAddr.value = address;
+        if (typeof showToast === 'function') {
+            showToast('✓ Đã áp dụng địa chỉ: ' + name);
+        }
+    }
+
+    var currentSubtotal = 0;
+    var standardShipping = 15000;
+    var appliedProductVoucher = null;
+    var appliedShippingVoucher = null;
+    var checkoutSelectedItems = [];
+
+    document.addEventListener('DOMContentLoaded', function() {
+        try {
+            var savedP = localStorage.getItem('taphoa_applied_product_voucher');
+            if (savedP) appliedProductVoucher = JSON.parse(savedP);
+
+            var savedS = localStorage.getItem('taphoa_applied_shipping_voucher');
+            if (savedS) appliedShippingVoucher = JSON.parse(savedS);
+        } catch (e) {}
+
+        renderCheckoutPage();
+    });
+
+    function getCart() {
+        try {
+            return JSON.parse(localStorage.getItem('taphoa_cart')) || [];
+        } catch (e) {
+            return [];
+        }
+    }
+
+    function renderCheckoutPage() {
+        var fullCart = getCart();
+        var emptyWrap = document.getElementById('checkoutEmptyCart');
+        var mainWrap = document.getElementById('checkoutMainWrapper');
+
+        // Lọc các món được tick mua (selected !== false)
+        checkoutSelectedItems = fullCart.filter(item => item.selected !== false);
+
+        if (!checkoutSelectedItems || checkoutSelectedItems.length === 0) {
+            emptyWrap.style.display = 'block';
+            mainWrap.style.display = 'none';
+            return;
+        }
+
+        emptyWrap.style.display = 'none';
+        mainWrap.style.display = 'grid';
+
+        document.getElementById('checkoutSelectedCount').innerText = checkoutSelectedItems.length;
+
+        var listHtml = '';
+        currentSubtotal = 0;
+
+        checkoutSelectedItems.forEach(function(item) {
+            var qty = item.qty || 1;
+            var lineTotal = item.price * qty;
+            currentSubtotal += lineTotal;
+            var imgUrl = item.image || 'https://via.placeholder.com/100?text=SP';
+
+            listHtml += `
+                <div style="display: flex; gap: 10px; align-items: center; justify-content: space-between; font-size: 13px; border-bottom: 1px solid #f8fafc; padding-bottom: 8px;">
+                    <div style="display: flex; gap: 10px; align-items: center; flex: 1;">
+                        <img src="${imgUrl}" alt="${item.name}" style="width: 42px; height: 42px; object-fit: cover; border-radius: 4px; border: 1px solid #eee;" onerror="this.src='https://via.placeholder.com/100?text=SP'" />
+                        <div>
+                            <div style="font-weight: 600; color: #1e293b; line-height: 1.3;">${item.name}</div>
+                            <small style="color: #64748b;">${Number(item.price).toLocaleString('vi-VN')}₫ x ${qty} ${item.unit || 'Gói'}</small>
+                        </div>
+                    </div>
+                    <div style="font-weight: 700; color: #334155; white-space: nowrap;">
+                        ${lineTotal.toLocaleString('vi-VN')}₫
+                    </div>
+                </div>
+            `;
+        });
+
+        document.getElementById('checkoutItemsList').innerHTML = listHtml;
+        document.getElementById('checkoutSubtotal').innerText = currentSubtotal.toLocaleString('vi-VN') + '₫';
+
+        standardShipping = currentSubtotal >= 200000 ? 0 : 15000;
+        document.getElementById('checkoutShipping').innerText = standardShipping === 0 ? 'Miễn phí' : '15.000₫';
+        document.getElementById('freeShipNotice').style.display = (currentSubtotal >= 200000) ? 'block' : 'none';
+
+        // Voucher Sản Phẩm
+        var productDiscount = 0;
+        if (appliedProductVoucher && currentSubtotal >= (appliedProductVoucher.minOrderAmount || 0)) {
+            productDiscount = appliedProductVoucher.discount;
+            document.getElementById('coProdStatus').innerText = 'Đã áp dụng';
+            document.getElementById('coProdBox').style.display = 'flex';
+            document.getElementById('coProdCode').innerText = appliedProductVoucher.code;
+            document.getElementById('coProdDesc').innerText = 'Giảm ' + productDiscount.toLocaleString('vi-VN') + '₫';
+            document.getElementById('checkoutProdDiscountRow').style.display = 'flex';
+            document.getElementById('lblCoProdCode').innerText = appliedProductVoucher.code;
+            document.getElementById('checkoutProdDiscountText').innerText = '-' + productDiscount.toLocaleString('vi-VN') + '₫';
+        } else {
+            document.getElementById('coProdStatus').innerText = 'Chưa áp dụng';
+            document.getElementById('coProdBox').style.display = 'none';
+            document.getElementById('checkoutProdDiscountRow').style.display = 'none';
+        }
+
+        // Voucher Vận Chuyển
+        var shippingDiscount = 0;
+        if (appliedShippingVoucher && currentSubtotal >= (appliedShippingVoucher.minOrderAmount || 0)) {
+            shippingDiscount = Math.min(standardShipping, appliedShippingVoucher.discount || 15000);
+            document.getElementById('coShipStatus').innerText = 'Đã áp dụng';
+            document.getElementById('coShipBox').style.display = 'flex';
+            document.getElementById('coShipCode').innerText = appliedShippingVoucher.code;
+            document.getElementById('coShipDesc').innerText = 'Giảm phí ship: ' + shippingDiscount.toLocaleString('vi-VN') + '₫';
+            document.getElementById('checkoutShipDiscountRow').style.display = 'flex';
+            document.getElementById('lblCoShipCode').innerText = appliedShippingVoucher.code;
+            document.getElementById('checkoutShipDiscountText').innerText = '-' + shippingDiscount.toLocaleString('vi-VN') + '₫';
+        } else {
+            document.getElementById('coShipStatus').innerText = 'Chưa áp dụng';
+            document.getElementById('coShipBox').style.display = 'none';
+            document.getElementById('checkoutShipDiscountRow').style.display = 'none';
+        }
+
+        var finalShipping = Math.max(0, standardShipping - shippingDiscount);
+        var finalTotal = Math.max(0, currentSubtotal - productDiscount + finalShipping);
+        document.getElementById('checkoutTotal').innerText = finalTotal.toLocaleString('vi-VN') + '₫';
+    }
+
+    function applyManualCheckoutCode(type) {
+        var inputId = type === 'PRODUCT' ? 'coManualProdInput' : 'coManualShipInput';
+        var code = document.getElementById(inputId).value.trim();
+        if (!code) {
+            return;
+        }
+
+        fetch('/Voucher/Validate?code=' + encodeURIComponent(code) + '&subtotal=' + currentSubtotal)
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    var obj = {
+                        code: data.code,
+                        title: data.title,
+                        discount: data.discount,
+                        minOrderAmount: data.minOrderAmount,
+                        voucherType: data.voucherType
+                    };
+
+                    if (data.voucherType === 'PRODUCT') {
+                        appliedProductVoucher = obj;
+                        localStorage.setItem('taphoa_applied_product_voucher', JSON.stringify(obj));
+                        document.getElementById('coManualProdInput').value = '';
+                    } else if (data.voucherType === 'SHIPPING') {
+                        appliedShippingVoucher = obj;
+                        localStorage.setItem('taphoa_applied_shipping_voucher', JSON.stringify(obj));
+                        document.getElementById('coManualShipInput').value = '';
+                    }
+
+                    renderCheckoutPage();
+                }
+            })
+            .catch(() => {});
+    }
+
+    function removeCheckoutProductVoucher() {
+        appliedProductVoucher = null;
+        localStorage.removeItem('taphoa_applied_product_voucher');
+        renderCheckoutPage();
+    }
+
+    function removeCheckoutShippingVoucher() {
+        appliedShippingVoucher = null;
+        localStorage.removeItem('taphoa_applied_shipping_voucher');
+        renderCheckoutPage();
+    }
+
+    function switchPaymentMethod(radio) {
+        document.querySelectorAll('input[name="paymentMethod"]').forEach(function(r) {
+            var parent = r.closest('label');
+            if (r.checked) {
+                parent.style.borderColor = '#087e50';
+                parent.style.background = '#f0fdf4';
+            } else {
+                parent.style.borderColor = '#cbd5e1';
+                parent.style.background = '#fff';
+            }
+        });
+    }
+
+    function submitOrder() {
+        var name = document.getElementById('receiverName').value.trim();
+        var phone = document.getElementById('receiverPhone').value.trim();
+        var address = document.getElementById('addressDetail').value.trim();
+        var note = document.getElementById('orderNote').value.trim();
+
+        if (!name) { showToast('Vui lòng nhập họ và tên người nhận!'); document.getElementById('receiverName').focus(); return; }
+        if (!phone) { showToast('Vui lòng nhập số điện thoại người nhận!'); document.getElementById('receiverPhone').focus(); return; }
+        if (!address) { showToast('Vui lòng nhập địa chỉ giao hàng chi tiết!'); document.getElementById('addressDetail').focus(); return; }
+
+        var paymentMethodElem = document.querySelector('input[name="paymentMethod"]:checked');
+        var paymentMethod = paymentMethodElem ? paymentMethodElem.value : "COD - Thanh toán khi nhận hàng";
+
+        var btn = document.getElementById('btnSubmitOrder');
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm" role="status"></span> Đang xử lý đặt hàng...';
+
+        var orderItemsPayload = checkoutSelectedItems.map(function(item) {
+            return {
+                ProductId: item.id,
+                ProductName: item.name,
+                Price: item.price,
+                Quantity: item.qty || 1,
+                Image: item.image,
+                Unit: item.unit
+            };
+        });
+
+        var productDiscount = appliedProductVoucher ? appliedProductVoucher.discount : 0;
+        var shippingDiscount = appliedShippingVoucher ? appliedShippingVoucher.discount : 0;
+
+        var payload = {
+            ReceiverName: name,
+            ReceiverPhone: phone,
+            AddressDetail: address,
+            PaymentMethod: paymentMethod,
+            Note: note,
+            ProductVoucherCode: appliedProductVoucher ? appliedProductVoucher.code : null,
+            ProductDiscount: productDiscount,
+            ShippingVoucherCode: appliedShippingVoucher ? appliedShippingVoucher.code : null,
+            ShippingDiscount: shippingDiscount,
+            DiscountAmount: productDiscount + shippingDiscount,
+            Items: orderItemsPayload
+        };
+
+        fetch('/Cart/ProcessCheckout', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        })
+        .then(function(res) { return res.json(); })
+        .then(function(data) {
+            if (data.success) {
+                // CHỈ XÓA CÁC MÓN ĐÃ MUA KHỎI GIỎ HÀNG
+                var fullCart = getCart();
+                var purchasedIds = checkoutSelectedItems.map(x => x.id);
+                var remainingCart = fullCart.filter(item => !purchasedIds.includes(item.id));
+                localStorage.setItem('taphoa_cart', JSON.stringify(remainingCart));
+
+                // Xóa voucher đã áp dụng
+                localStorage.removeItem('taphoa_applied_product_voucher');
+                localStorage.removeItem('taphoa_applied_shipping_voucher');
+                localStorage.removeItem('taphoa_applied_voucher');
+                localStorage.removeItem('taphoa_checkout_selected_ids');
+
+                window.location.href = data.redirectUrl;
+            } else {
+                showToast('⚠️ Đặt hàng không thành công: ' + (data.message || 'Lỗi không xác định'));
+                btn.disabled = false;
+                btn.innerHTML = '<i class="bi bi-shield-check"></i> XÁC NHẬN ĐẶT HÀNG';
+            }
+        })
+        .catch(function(err) {
+            showToast('Đã xảy ra lỗi kết nối khi đặt hàng. Vui lòng thử lại!');
+            btn.disabled = false;
+            btn.innerHTML = '<i class="bi bi-shield-check"></i> XÁC NHẬN ĐẶT HÀNG';
+        });
+    }
+</script>
