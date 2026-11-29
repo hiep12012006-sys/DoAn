@@ -1,0 +1,248 @@
+@model DoAn.Areas.Admin.Models.MonthDetailViewModel
+@using DoAn.Models
+
+@{
+    // Helper: format tiền
+    string Fmt(decimal v) => v.ToString("N0") + "₫";
+}
+
+<div class="modal-header border-0 pb-0" style="background: linear-gradient(135deg,#087e50 0%,#0a9e64 100%); color:#fff; border-radius: 12px 12px 0 0;">
+    <div>
+        <h5 class="modal-title fw-bold mb-0">
+            <i class="bi bi-calendar2-week me-2"></i>Chi tiết @Model.Label
+        </h5>
+        <div class="small opacity-75 mt-1">
+            Nhập kho: <strong>@Fmt(Model.TotalImport)</strong> &nbsp;|&nbsp;
+            Doanh thu: <strong>@Fmt(Model.TotalRevenue)</strong> &nbsp;|&nbsp;
+            Số đơn: <strong>@Model.TotalOrderQty</strong>
+        </div>
+    </div>
+    <button type="button" class="btn-close btn-close-white ms-auto" data-bs-dismiss="modal"></button>
+</div>
+
+<div class="modal-body p-0">
+    <ul class="nav nav-tabs nav-fill fw-semibold border-bottom-0 px-3 pt-2" id="monthDetailTabs" role="tablist" style="font-size:13px;">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link active" id="tab-import" data-bs-toggle="tab" data-bs-target="#panel-import" type="button" role="tab">
+                <i class="bi bi-box-arrow-in-down text-primary me-1"></i>Nhập kho
+                <span class="badge bg-primary ms-1">@Model.Receipts.Count phiếu</span>
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="tab-sales" data-bs-toggle="tab" data-bs-target="#panel-sales" type="button" role="tab">
+                <i class="bi bi-cart3 text-success me-1"></i>Bán hàng
+                <span class="badge bg-success ms-1">@Model.TotalOrderQty đơn</span>
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="tab-stock" data-bs-toggle="tab" data-bs-target="#panel-stock" type="button" role="tab">
+                <i class="bi bi-boxes text-warning me-1"></i>Tồn kho
+                <span class="badge bg-warning text-dark ms-1">@Model.StockRows.Count SP</span>
+            </button>
+        </li>
+    </ul>
+
+    <div class="tab-content px-3 pb-3 pt-2" id="monthDetailTabContent" style="max-height:60vh; overflow-y:auto;">
+
+        <div class="tab-pane fade show active" id="panel-import" role="tabpanel">
+            @if (!Model.Receipts.Any())
+            {
+                <div class="text-center text-muted py-4">
+                    <i class="bi bi-inbox fs-2 d-block mb-2"></i>
+                    Không có phiếu nhập kho nào trong @Model.Label
+                </div>
+            }
+            else
+            {
+                <div class="mb-2 d-flex justify-content-between align-items-center">
+                    <span class="fw-bold text-primary small">Tổng chi nhập kho: @Fmt(Model.TotalImport)</span>
+                </div>
+                @foreach (var r in Model.Receipts)
+                {
+                    <div class="card border mb-3 shadow-sm" style="font-size:13px;">
+                        <div class="card-header py-2 d-flex justify-content-between align-items-center"
+                             style="background:#eff6ff;">
+                            <div>
+                                <i class="bi bi-receipt text-primary me-1"></i>
+                                <strong>Phiếu #@r.PurchaseReceiptID</strong>
+                                &nbsp;—&nbsp;
+                                <span class="text-muted">NCC: @(r.Supplier?.SupplierName ?? "—")</span>
+                            </div>
+                            <div class="text-end">
+                                <span class="text-muted small">@r.ReceiptDate.ToString("dd/MM/yyyy HH:mm")</span>
+                                <span class="badge bg-primary ms-2">@Fmt(r.TotalAmount)</span>
+                            </div>
+                        </div>
+                        @if (r.PurchaseReceiptDetails != null && r.PurchaseReceiptDetails.Any())
+                        {
+                            <div class="card-body p-0">
+                                <table class="table table-sm table-bordered mb-0" style="font-size:12px;">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th>Sản phẩm</th>
+                                            <th class="text-center">SL nhập</th>
+                                            <th class="text-end">Giá nhập</th>
+                                            <th class="text-end">Thành tiền</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach (var d in r.PurchaseReceiptDetails)
+                                        {
+                                            <tr>
+                                                <td>@(d.Product?.ProductName ?? $"SP #{d.ProductID}")</td>
+                                                <td class="text-center">@d.Quantity @(d.Product?.Unit ?? "")</td>
+                                                <td class="text-end text-muted">@Fmt(d.ImportPrice)</td>
+                                                <td class="text-end fw-semibold text-primary">@Fmt(d.Quantity * d.ImportPrice)</td>
+                                            </tr>
+                                        }
+                                    </tbody>
+                                </table>
+                            </div>
+                        }
+                    </div>
+                }
+            }
+        </div>
+
+        <div class="tab-pane fade" id="panel-sales" role="tabpanel">
+            @if (!Model.Orders.Any())
+            {
+                <div class="text-center text-muted py-4">
+                    <i class="bi bi-cart-x fs-2 d-block mb-2"></i>
+                    Không có đơn hàng nào trong @Model.Label
+                </div>
+            }
+            else
+            {
+                <div class="mb-2 d-flex justify-content-between align-items-center">
+                    <span class="fw-bold text-success small">Tổng doanh thu: @Fmt(Model.TotalRevenue)</span>
+                </div>
+                @foreach (var o in Model.Orders)
+                {
+                    var statusColor = o.Status == "Hoàn thành" ? "success" :
+                                      o.Status == "Đã hủy"    ? "danger"  :
+                                      o.Status == "Đang giao hàng" ? "primary" : "warning";
+                    <div class="card border mb-3 shadow-sm" style="font-size:13px;">
+                        <div class="card-header py-2 d-flex justify-content-between align-items-center"
+                             style="background:#f0fdf4;">
+                            <div>
+                                <i class="bi bi-bag-check text-success me-1"></i>
+                                <strong>#@o.OrderCode</strong>
+                                &nbsp;—&nbsp;
+                                <span class="text-muted">@o.ReceiverName</span>
+                            </div>
+                            <div class="text-end">
+                                <span class="text-muted small">@o.OrderDate.ToString("dd/MM/yyyy HH:mm")</span>
+                                <span class="badge bg-@statusColor ms-1">@o.Status</span>
+                                <span class="badge bg-success ms-1">@Fmt(o.TotalAmount)</span>
+                            </div>
+                        </div>
+                        @if (o.OrderItems != null && o.OrderItems.Any())
+                        {
+                            <div class="card-body p-0">
+                                <table class="table table-sm table-bordered mb-0" style="font-size:12px;">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th>Sản phẩm</th>
+                                            <th class="text-center">SL</th>
+                                            <th class="text-end">Giá bán</th>
+                                            <th class="text-end">Giá vốn</th>
+                                            <th class="text-end">Thành tiền</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach (var oi in o.OrderItems)
+                                        {
+                                            var importP = oi.Product?.ImportPrice ?? 0m;
+                                            <tr>
+                                                <td>@(oi.Product?.ProductName ?? oi.ProductName)</td>
+                                                <td class="text-center">@oi.Quantity @(oi.Product?.Unit ?? "")</td>
+                                                <td class="text-end text-muted">@Fmt(oi.UnitPrice)</td>
+                                                <td class="text-end text-muted">@(importP > 0 ? Fmt(importP) : "—")</td>
+                                                <td class="text-end fw-semibold text-success">@Fmt(oi.LineTotal)</td>
+                                            </tr>
+                                        }
+                                    </tbody>
+                                </table>
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="card-body py-2 text-muted small">
+                                <i class="bi bi-info-circle me-1"></i>Đơn này không có dòng chi tiết sản phẩm (dữ liệu cũ).
+                            </div>
+                        }
+                    </div>
+                }
+            }
+        </div>
+
+        <div class="tab-pane fade" id="panel-stock" role="tabpanel">
+            @if (!Model.StockRows.Any())
+            {
+                <div class="text-center text-muted py-4">
+                    <i class="bi bi-boxes fs-2 d-block mb-2"></i>
+                    Không có biến động tồn kho nào trong @Model.Label
+                </div>
+            }
+            else
+            {
+                <div class="alert alert-light border small mb-2 py-2 px-3">
+                    <i class="bi bi-info-circle text-primary me-1"></i>
+                    Tồn kho được <strong>ước tính ngược</strong> từ số liệu hiện tại — độ chính xác cao nhất khi không có giao dịch bên ngoài hệ thống.
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-sm table-bordered table-hover align-middle" style="font-size:13px;">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Sản phẩm</th>
+                                <th class="text-center">Tồn đầu tháng</th>
+                                <th class="text-center text-primary">Nhập vào</th>
+                                <th class="text-center text-danger">Bán ra</th>
+                                <th class="text-center">Tồn cuối tháng</th>
+                                <th class="text-end">Giá trị tồn cuối</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var s in Model.StockRows)
+                            {
+                                <tr>
+                                    <td><strong>@s.ProductName</strong></td>
+                                    <td class="text-center">@s.StockBegin <span class="text-muted small">@s.Unit</span></td>
+                                    <td class="text-center @(s.ImportedInMonth > 0 ? "text-primary fw-semibold" : "text-muted")">
+                                        @(s.ImportedInMonth > 0 ? $"+{s.ImportedInMonth}" : "0")
+                                    </td>
+                                    <td class="text-center @(s.SoldInMonth > 0 ? "text-danger fw-semibold" : "text-muted")">
+                                        @(s.SoldInMonth > 0 ? $"-{s.SoldInMonth}" : "0")
+                                    </td>
+                                    <td class="text-center fw-bold">@s.StockEnd <span class="text-muted small">@s.Unit</span></td>
+                                    <td class="text-end text-muted">@Fmt(s.StockEnd * s.ImportPrice)</td>
+                                </tr>
+                            }
+                        </tbody>
+                        <tfoot class="table-light fw-bold">
+                            <tr>
+                                <td>Tổng</td>
+                                <td class="text-center">—</td>
+                                <td class="text-center text-primary">+@Model.StockRows.Sum(s => s.ImportedInMonth)</td>
+                                <td class="text-center text-danger">-@Model.StockRows.Sum(s => s.SoldInMonth)</td>
+                                <td class="text-center">—</td>
+                                <td class="text-end text-primary">@Fmt(Model.StockRows.Sum(s => s.StockEnd * s.ImportPrice))</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            }
+        </div>
+
+    </div><!-- /tab-content -->
+</div><!-- /modal-body -->
+
+<div class="modal-footer border-0 py-2" style="background:#f8fafc;">
+    <small class="text-muted me-auto">
+        <i class="bi bi-clock me-1"></i>Dữ liệu tại thời điểm xem
+    </small>
+    <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">
+        <i class="bi bi-x-lg me-1"></i>Đóng
+    </button>
+</div>

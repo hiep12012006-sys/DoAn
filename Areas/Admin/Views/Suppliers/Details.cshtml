@@ -1,0 +1,308 @@
+@model DoAn.Areas.Admin.Models.SupplierDetailsViewModel
+@{
+    ViewData["Title"] = $"Chi tiết nhà cung cấp - {Model.Supplier.SupplierName}";
+    Layout = "~/Areas/Admin/Views/Shared/_LayoutAdmin.cshtml";
+
+    bool isFiltered = Model.SelectedYear.HasValue || Model.SelectedMonth.HasValue;
+    string filterLabel = (Model.SelectedMonth.HasValue, Model.SelectedYear.HasValue) switch
+    {
+        (true, true) => $"Tháng {Model.SelectedMonth}/{Model.SelectedYear}",
+        (false, true) => $"Năm {Model.SelectedYear}",
+        (true, false) => $"Tháng {Model.SelectedMonth} (mọi năm)",
+        _ => "Từ trước tới nay"
+    };
+}
+
+<main id="main" class="main">
+    <div class="pagetitle d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+        <div>
+            <h1 style="color:#087e50; font-weight:700;">
+                <i class="bi bi-truck-front me-2"></i>@Model.Supplier.SupplierName
+            </h1>
+            <nav>
+                <ol class="breadcrumb mb-0">
+                    <li class="breadcrumb-item"><a href="/Admin">Trang chủ</a></li>
+                    <li class="breadcrumb-item"><a asp-action="Index">Nhà cung cấp</a></li>
+                    <li class="breadcrumb-item active">Chi tiết nhập hàng</li>
+                </ol>
+            </nav>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="/Admin/PurchaseReceipts/Create" class="btn btn-sm btn-success fw-bold" style="background:#087e50; border-color:#087e50;">
+                <i class="bi bi-plus-circle me-1"></i> Nhập kho mới
+            </a>
+            <a asp-action="Edit" asp-route-id="@Model.Supplier.SupplierID" class="btn btn-sm btn-warning fw-bold">
+                <i class="bi bi-pencil-square me-1"></i> Sửa NCC
+            </a>
+            <a asp-action="Index" class="btn btn-sm btn-secondary">
+                <i class="bi bi-arrow-left me-1"></i> Quay lại
+            </a>
+        </div>
+    </div>
+
+    <section class="section">
+        <!-- Thông tin liên hệ NCC -->
+        <div class="card shadow-sm border-0 mb-3" style="border-radius:12px;">
+            <div class="card-body py-3">
+                <div class="row g-3 align-items-center" style="font-size:14px;">
+                    <div class="col-md-3">
+                        <span class="text-muted small d-block">Số điện thoại</span>
+                        <strong><i class="bi bi-telephone text-primary me-1"></i>@(string.IsNullOrWhiteSpace(Model.Supplier.Phone) ? "Chưa cập nhật" : Model.Supplier.Phone)</strong>
+                    </div>
+                    <div class="col-md-4">
+                        <span class="text-muted small d-block">Email</span>
+                        <strong><i class="bi bi-envelope text-success me-1"></i>@(string.IsNullOrWhiteSpace(Model.Supplier.Email) ? "Chưa cập nhật" : Model.Supplier.Email)</strong>
+                    </div>
+                    <div class="col-md-5">
+                        <span class="text-muted small d-block">Địa chỉ</span>
+                        <strong><i class="bi bi-geo-alt text-danger me-1"></i>@(string.IsNullOrWhiteSpace(Model.Supplier.Address) ? "Chưa cập nhật" : Model.Supplier.Address)</strong>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Bộ lọc thời gian tháng / năm -->
+        <div class="card shadow-sm border-0 mb-3" style="border-radius:12px; background:#f8fafc;">
+            <div class="card-body py-3">
+                <form method="get" asp-action="Details" asp-route-id="@Model.Supplier.SupplierID" class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                    <div class="d-flex align-items-center flex-wrap gap-2">
+                        <span class="fw-bold text-dark small"><i class="bi bi-funnel-fill text-success me-1"></i>Lọc lịch sử nhập hàng:</span>
+
+                        <div class="d-flex align-items-center gap-1">
+                            <span class="text-muted small">Tháng:</span>
+                            <select name="month" class="form-select form-select-sm" style="width:120px;">
+                                <option value="">Tất cả</option>
+                                @for (int m = 1; m <= 12; m++)
+                                {
+                                    <option value="@m" selected="@(Model.SelectedMonth == m ? "selected" : null)">Tháng @m</option>
+                                }
+                            </select>
+                        </div>
+
+                        <div class="d-flex align-items-center gap-1">
+                            <span class="text-muted small">Năm:</span>
+                            <select name="year" class="form-select form-select-sm" style="width:110px;">
+                                <option value="">Tất cả</option>
+                                @foreach (var y in Model.AvailableYears)
+                                {
+                                    <option value="@y" selected="@(Model.SelectedYear == y ? "selected" : null)">Năm @y</option>
+                                }
+                            </select>
+                        </div>
+
+                        <button type="submit" class="btn btn-sm btn-success fw-bold px-3" style="background:#087e50; border-color:#087e50;">
+                            <i class="bi bi-search me-1"></i> Xem
+                        </button>
+
+                        @if (isFiltered)
+                        {
+                            <a asp-action="Details" asp-route-id="@Model.Supplier.SupplierID" class="btn btn-sm btn-outline-secondary">
+                                <i class="bi bi-arrow-counterclockwise me-1"></i> Từ trước tới nay
+                            </a>
+                        }
+                    </div>
+
+                    <span class="badge bg-success-subtle text-success border border-success px-3 py-2" style="font-size:12px;">
+                        <i class="bi bi-calendar-range me-1"></i>Đang xem: <strong>@filterLabel</strong>
+                    </span>
+                </form>
+            </div>
+        </div>
+
+        <!-- 4 thẻ KPI tổng quan -->
+        <div class="row g-3 mb-4">
+            <div class="col-md-3 col-sm-6">
+                <div class="card shadow-sm border-0 h-100" style="border-left:4px solid #2563eb !important; border-radius:10px;">
+                    <div class="card-body py-3">
+                        <div class="text-muted small">Số phiếu nhập (@filterLabel)</div>
+                        <h4 class="fw-bold text-primary mb-1">@Model.FilteredReceiptCount phiếu</h4>
+                        @if (isFiltered)
+                        {
+                            <small class="text-muted">Từ trước tới nay: @Model.AllTimeReceiptCount phiếu</small>
+                        }
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-3 col-sm-6">
+                <div class="card shadow-sm border-0 h-100" style="border-left:4px solid #087e50 !important; border-radius:10px;">
+                    <div class="card-body py-3">
+                        <div class="text-muted small">Tổng tiền nhập hàng</div>
+                        <h4 class="fw-bold mb-1" style="color:#087e50;">@Model.FilteredTotalAmount.ToString("N0")₫</h4>
+                        @if (isFiltered)
+                        {
+                            <small class="text-muted">Tổng lịch sử: @Model.AllTimeTotalAmount.ToString("N0")₫</small>
+                        }
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-3 col-sm-6">
+                <div class="card shadow-sm border-0 h-100" style="border-left:4px solid #f59e0b !important; border-radius:10px;">
+                    <div class="card-body py-3">
+                        <div class="text-muted small">Tổng số lượng hàng nhập</div>
+                        <h4 class="fw-bold mb-1" style="color:#d97706;">@Model.FilteredTotalQuantity.ToString("N0") SP</h4>
+                        <small class="text-muted">@Model.ProductSummaries.Count mặt hàng khác nhau</small>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-3 col-sm-6">
+                <div class="card shadow-sm border-0 h-100" style="border-left:4px solid #0891b2 !important; border-radius:10px;">
+                    <div class="card-body py-3">
+                        <div class="text-muted small">Lần nhập gần nhất</div>
+                        @if (Model.LastReceiptDate.HasValue)
+                        {
+                            <h5 class="fw-bold mb-1" style="color:#0891b2;">@Model.LastReceiptDate.Value.ToString("dd/MM/yyyy")</h5>
+                            <small class="text-muted">@Model.LastReceiptDate.Value.ToString("HH:mm")</small>
+                        }
+                        else
+                        {
+                            <h5 class="fw-bold text-muted mb-1">—</h5>
+                            <small class="text-muted">Chưa có giao dịch</small>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tabs: Chi tiết từng phiếu nhập & Tổng hợp mặt hàng -->
+        <div class="card shadow-sm border-0" style="border-radius:12px;">
+            <div class="card-body pt-3">
+                <ul class="nav nav-tabs mb-3" role="tablist" style="font-size:14px;">
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link active fw-bold" data-bs-toggle="tab" data-bs-target="#tab-receipts" type="button" role="tab">
+                            <i class="bi bi-receipt me-1 text-primary"></i>Chi tiết các phiếu nhập
+                            <span class="badge bg-primary ms-1">@Model.FilteredReceiptCount</span>
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link fw-bold" data-bs-toggle="tab" data-bs-target="#tab-products" type="button" role="tab">
+                            <i class="bi bi-box-seam me-1 text-success"></i>Tổng hợp mặt hàng đã nhập
+                            <span class="badge bg-success ms-1">@Model.ProductSummaries.Count</span>
+                        </button>
+                    </li>
+                </ul>
+
+                <div class="tab-content">
+                    <!-- Tab 1: Danh sách từng phiếu nhập + chi tiết hàng -->
+                    <div class="tab-pane fade show active" id="tab-receipts" role="tabpanel">
+                        @if (!Model.Receipts.Any())
+                        {
+                            <div class="text-center text-muted py-5">
+                                <i class="bi bi-inbox fs-1 d-block mb-2"></i>
+                                Không có phiếu nhập hàng nào trong khoảng thời gian <strong>@filterLabel</strong>.
+                            </div>
+                        }
+                        else
+                        {
+                            foreach (var r in Model.Receipts)
+                            {
+                                <div class="card border mb-3 shadow-sm">
+                                    <div class="card-header py-2 d-flex justify-content-between align-items-center flex-wrap gap-2" style="background:#eff6ff;">
+                                        <div>
+                                            <i class="bi bi-file-earmark-text text-primary me-1"></i>
+                                            <strong class="text-primary">Phiếu #@r.PurchaseReceiptID</strong>
+                                            <span class="text-muted ms-2 small">
+                                                <i class="bi bi-calendar3 me-1"></i>@r.ReceiptDate.ToString("dd/MM/yyyy HH:mm")
+                                            </span>
+                                            <span class="text-muted ms-2 small">
+                                                <i class="bi bi-person me-1"></i>Người lập: @(r.User?.FullName ?? r.User?.Username ?? $"NV #{r.UserID}")
+                                            </span>
+                                        </div>
+                                        <div class="d-flex align-items-center gap-2">
+                                            <span class="badge bg-primary" style="font-size:13px;">Tổng: @r.TotalAmount.ToString("N0")₫</span>
+                                            <a href="/Admin/PurchaseReceipts/Details/@r.PurchaseReceiptID" class="btn btn-sm btn-outline-primary py-0 px-2" title="Xem / In phiếu">
+                                                <i class="bi bi-eye me-1"></i>Xem phiếu
+                                            </a>
+                                        </div>
+                                    </div>
+                                    <div class="card-body p-0">
+                                        <div class="table-responsive">
+                                            <table class="table table-sm table-bordered mb-0 align-middle" style="font-size:13px;">
+                                                <thead class="table-light">
+                                                    <tr>
+                                                        <th style="width:45px;" class="text-center">STT</th>
+                                                        <th>Sản phẩm</th>
+                                                        <th class="text-center" style="width:120px;">Số lượng nhập</th>
+                                                        <th class="text-end" style="width:140px;">Giá nhập</th>
+                                                        <th class="text-end" style="width:150px;">Thành tiền</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    @{ int idx = 1; }
+                                                    @foreach (var d in r.PurchaseReceiptDetails)
+                                                    {
+                                                        <tr>
+                                                            <td class="text-center text-muted">@(idx++)</td>
+                                                            <td><strong>@(d.Product?.ProductName ?? $"SP #{d.ProductID}")</strong></td>
+                                                            <td class="text-center fw-semibold">@d.Quantity <span class="text-muted small">@(d.Product?.Unit ?? "")</span></td>
+                                                            <td class="text-end text-muted">@d.ImportPrice.ToString("N0")₫</td>
+                                                            <td class="text-end fw-bold text-primary">@d.LineTotal.ToString("N0")₫</td>
+                                                        </tr>
+                                                    }
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </div>
+                                </div>
+                            }
+                        }
+                    </div>
+
+                    <!-- Tab 2: Tổng hợp theo từng mặt hàng -->
+                    <div class="tab-pane fade" id="tab-products" role="tabpanel">
+                        @if (!Model.ProductSummaries.Any())
+                        {
+                            <div class="text-center text-muted py-5">
+                                <i class="bi bi-box fs-1 d-block mb-2"></i>
+                                Chưa có dữ liệu mặt hàng nhập trong khoảng thời gian <strong>@filterLabel</strong>.
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="table-responsive">
+                                <table class="table table-sm table-hover table-bordered align-middle" style="font-size:13px;">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th style="width:50px;" class="text-center">STT</th>
+                                            <th>Sản phẩm</th>
+                                            <th class="text-center">Số lần nhập</th>
+                                            <th class="text-center">Tổng SL nhập</th>
+                                            <th class="text-end">Giá nhập gần nhất</th>
+                                            <th class="text-center">Ngày nhập gần nhất</th>
+                                            <th class="text-end">Tổng tiền đã nhập</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @{ int pIdx = 1; }
+                                        @foreach (var p in Model.ProductSummaries)
+                                        {
+                                            <tr>
+                                                <td class="text-center text-muted">@(pIdx++)</td>
+                                                <td><strong>@p.ProductName</strong></td>
+                                                <td class="text-center">@p.ReceiptCount phiếu</td>
+                                                <td class="text-center fw-bold text-primary">@p.TotalQuantity.ToString("N0") @p.Unit</td>
+                                                <td class="text-end text-muted">@p.LastImportPrice.ToString("N0")₫</td>
+                                                <td class="text-center text-muted">@p.LastImportDate.ToString("dd/MM/yyyy")</td>
+                                                <td class="text-end fw-bold text-success">@p.TotalAmount.ToString("N0")₫</td>
+                                            </tr>
+                                        }
+                                    </tbody>
+                                    <tfoot class="table-light fw-bold">
+                                        <tr>
+                                            <td colspan="3" class="text-end">TỔNG CỘNG</td>
+                                            <td class="text-center text-primary">@Model.FilteredTotalQuantity.ToString("N0") SP</td>
+                                            <td colspan="2"></td>
+                                            <td class="text-end text-success">@Model.FilteredTotalAmount.ToString("N0")₫</td>
+                                        </tr>
+                                    </tfoot>
+                                </table>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+</main>

@@ -31,15 +31,19 @@ namespace DoAn.Areas.Admin.Controllers
             var now = DateTime.Now;
             if (status == "active")
             {
-                query = query.Where(p => p.StartAt <= now && p.EndAt >= now);
+                query = query.Where(p => p.IsActive && p.StartAt <= now && p.EndAt >= now);
             }
             else if (status == "upcoming")
             {
-                query = query.Where(p => p.StartAt > now);
+                query = query.Where(p => p.IsActive && p.StartAt > now);
             }
             else if (status == "expired")
             {
                 query = query.Where(p => p.EndAt < now);
+            }
+            else if (status == "off")
+            {
+                query = query.Where(p => !p.IsActive);
             }
 
             ViewBag.CurrentStatus = status;
@@ -62,17 +66,44 @@ namespace DoAn.Areas.Admin.Controllers
             return View(promo);
         }
 
-        // GET: Admin/Promotions/Create
-        public async Task<IActionResult> Create()
+        private async Task LoadCatalogAsync()
         {
             ViewBag.Products = await _context.Products
                 .OrderBy(p => p.ProductName)
-                .Select(p => new {
+                .Select(p => new
+                {
                     p.ProductID,
                     p.ProductName,
-                    p.Price
+                    p.Price,
+                    p.CategoryID
                 })
                 .ToListAsync();
+
+            ViewBag.Categories = await _context.Categories
+                .Where(c => c.IsActive)
+                .OrderBy(c => c.DisplayOrder)
+                .ThenBy(c => c.CategoryID)
+                .Select(c => new
+                {
+                    c.CategoryID,
+                    c.CategoryName
+                })
+                .ToListAsync();
+        }
+
+        private static IEnumerable<PromoProductDto> DistinctValidProducts(IEnumerable<PromoProductDto>? items)
+        {
+            if (items == null) return Enumerable.Empty<PromoProductDto>();
+            return items
+                .Where(i => i.ProductId > 0 && i.SalePrice > 0)
+                .GroupBy(i => i.ProductId)
+                .Select(g => g.Last());
+        }
+
+        // GET: Admin/Promotions/Create
+        public async Task<IActionResult> Create()
+        {
+            await LoadCatalogAsync();
 
             return View(new Promotion
             {
@@ -100,22 +131,17 @@ namespace DoAn.Areas.Admin.Controllers
                 PromotionName = request.PromotionName.Trim(),
                 Description = request.Description?.Trim(),
                 StartAt = request.StartAt,
-                EndAt = request.EndAt
+                EndAt = request.EndAt,
+                IsActive = request.IsActive
             };
 
-            if (request.Products != null && request.Products.Any())
+            foreach (var item in DistinctValidProducts(request.Products))
             {
-                foreach (var item in request.Products)
+                promo.PromotionProducts.Add(new PromotionProduct
                 {
-                    if (item.ProductId > 0 && item.SalePrice > 0)
-                    {
-                        promo.PromotionProducts.Add(new PromotionProduct
-                        {
-                            ProductID = item.ProductId,
-                            SalePrice = item.SalePrice
-                        });
-                    }
-                }
+                    ProductID = item.ProductId,
+                    SalePrice = item.SalePrice
+                });
             }
 
             _context.Promotions.Add(promo);
@@ -137,14 +163,7 @@ namespace DoAn.Areas.Admin.Controllers
 
             if (promo == null) return NotFound();
 
-            ViewBag.Products = await _context.Products
-                .OrderBy(p => p.ProductName)
-                .Select(p => new {
-                    p.ProductID,
-                    p.ProductName,
-                    p.Price
-                })
-                .ToListAsync();
+            await LoadCatalogAsync();
 
             return View(promo);
         }
@@ -176,24 +195,19 @@ namespace DoAn.Areas.Admin.Controllers
             promo.Description = request.Description?.Trim();
             promo.StartAt = request.StartAt;
             promo.EndAt = request.EndAt;
+            promo.IsActive = request.IsActive;
 
             // Xóa các sản phẩm cũ và thêm lại danh sách mới
             _context.PromotionProducts.RemoveRange(promo.PromotionProducts);
 
-            if (request.Products != null && request.Products.Any())
+            foreach (var item in DistinctValidProducts(request.Products))
             {
-                foreach (var item in request.Products)
+                promo.PromotionProducts.Add(new PromotionProduct
                 {
-                    if (item.ProductId > 0 && item.SalePrice > 0)
-                    {
-                        promo.PromotionProducts.Add(new PromotionProduct
-                        {
-                            PromotionID = promo.PromotionID,
-                            ProductID = item.ProductId,
-                            SalePrice = item.SalePrice
-                        });
-                    }
-                }
+                    PromotionID = promo.PromotionID,
+                    ProductID = item.ProductId,
+                    SalePrice = item.SalePrice
+                });
             }
 
             await _context.SaveChangesAsync();
@@ -224,6 +238,21 @@ namespace DoAn.Areas.Admin.Controllers
 
             return RedirectToAction(nameof(Index));
         }
+
+        // POST: Admin/Promotions/ToggleStatus/5
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> ToggleStatus(int id)
+        {
+            var promo = await _context.Promotions.FindAsync(id);
+            if (promo != null)
+            {
+                promo.IsActive = !promo.IsActive;
+                await _context.SaveChangesAsync();
+                TempData["Success"] = $"Đã {(promo.IsActive ? "BẬT" : "TẮT")} chương trình khuyến mãi [{promo.PromotionName}]!";
+            }
+            return RedirectToAction(nameof(Index));
+        }
     }
 
     public class SavePromoRequest
@@ -233,6 +262,7 @@ namespace DoAn.Areas.Admin.Controllers
         public string? Description { get; set; }
         public DateTime StartAt { get; set; }
         public DateTime EndAt { get; set; }
+        public bool IsActive { get; set; } = true;
         public List<PromoProductDto> Products { get; set; } = new List<PromoProductDto>();
     }
 

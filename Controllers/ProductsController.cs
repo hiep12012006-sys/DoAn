@@ -5,16 +5,19 @@ using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using DoAn.Models;
+using DoAn.Services;
 
 namespace DoAn.Controllers
 {
     public class ProductsController : Controller
     {
         private readonly DataContext _context;
+        private readonly PromotionService _promo;
 
-        public ProductsController(DataContext context)
+        public ProductsController(DataContext context, PromotionService promo)
         {
             _context = context;
+            _promo = promo;
         }
 
         // GET: /sanpham
@@ -80,6 +83,31 @@ namespace DoAn.Controllers
             ViewBag.CurrentMaxPrice = maxPrice;
 
             var products = await query.ToListAsync();
+            var sales = await _promo.GetActiveSalesAsync();
+
+            decimal EffectivePrice(Products p) => sales.TryGetValue(p.ProductID, out var s) ? s.SalePrice : p.Price;
+
+            if (maxPrice.HasValue && maxPrice.Value > 0)
+            {
+                // Lọc lại theo giá thực tế (bao gồm sản phẩm đang Sale lọt vào khoảng giá)
+                var allMatched = await _context.Products.Include(p => p.Category)
+                    .Where(p => (!catId.HasValue || catId.Value <= 0 || p.CategoryID == catId.Value)
+                             && (string.IsNullOrWhiteSpace(cat) || (p.Category != null && p.Category.CategoryName == cat.Trim())))
+                    .ToListAsync();
+                if (!string.IsNullOrWhiteSpace(search))
+                {
+                    var term = search.Trim().ToLower();
+                    allMatched = allMatched.Where(p => p.ProductName.ToLower().Contains(term) ||
+                                                       (p.Description != null && p.Description.ToLower().Contains(term))).ToList();
+                }
+                products = allMatched.Where(p => EffectivePrice(p) <= maxPrice.Value).ToList();
+            }
+
+            if (sort == "asc")
+                products = products.OrderBy(EffectivePrice).ToList();
+            else if (sort == "desc")
+                products = products.OrderByDescending(EffectivePrice).ToList();
+
             return View(products);
         }
 

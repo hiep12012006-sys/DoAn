@@ -245,7 +245,10 @@
     
     <!-- Hệ thống Giỏ hàng và Thông báo tương tác thực tế -->
     <script>
-        // --- LOGIC GIỎ HÀNG THỰC TẾ (LƯU TRÊN LOCALSTORAGE) ---
+        var CURRENT_CART_OWNER = '@(currentUserId > 0 ? currentUserId.ToString() : "guest")';
+        var IS_AUTHENTICATED = @(currentUserId > 0 ? "true" : "false");
+
+        // --- LOGIC GIỎ HÀNG THỰC TẾ (LƯU LOCALSTORAGE + ĐỒNG BỘ SQL SERVER) ---
         function getCart() {
             try {
                 return JSON.parse(localStorage.getItem('taphoa_cart')) || [];
@@ -256,7 +259,59 @@
 
         function saveCart(cart) {
             localStorage.setItem('taphoa_cart', JSON.stringify(cart));
+            localStorage.setItem('taphoa_cart_owner', CURRENT_CART_OWNER);
             updateCartBadge();
+
+            if (IS_AUTHENTICATED) {
+                var payload = cart.map(function(x) { return { Id: parseInt(x.id) || 0, Qty: parseInt(x.qty) || 1 }; });
+                fetch('/api/cart/save', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                }).catch(function() {});
+            }
+        }
+
+        function syncCartWithServer() {
+            var prevOwner = localStorage.getItem('taphoa_cart_owner') || 'guest';
+            if (!IS_AUTHENTICATED) {
+                if (prevOwner !== 'guest') {
+                    // Đã đăng xuất: xóa giỏ local của tài khoản trước đó
+                    localStorage.removeItem('taphoa_cart');
+                }
+                localStorage.setItem('taphoa_cart_owner', 'guest');
+                updateCartBadge();
+                return;
+            }
+
+            var localCart = getCart();
+            var shouldMerge = (prevOwner === 'guest' && localCart.length > 0);
+            var req = shouldMerge
+                ? fetch('/api/cart/merge', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(localCart.map(function(x) { return { Id: parseInt(x.id) || 0, Qty: parseInt(x.qty) || 1 }; }))
+                })
+                : fetch('/api/cart');
+
+            req.then(function(res) { return res.json(); })
+                .then(function(data) {
+                    if (!data || !data.success || !Array.isArray(data.items)) return;
+                    // Giữ lại trạng thái tick chọn (selected) đang có trên trình duyệt nếu cùng tài khoản
+                    var selectedMap = {};
+                    if (prevOwner === CURRENT_CART_OWNER || prevOwner === 'guest') {
+                        localCart.forEach(function(it) { selectedMap[it.id] = it.selected; });
+                    }
+                    var synced = data.items.map(function(it) {
+                        if (selectedMap.hasOwnProperty(it.id)) it.selected = selectedMap[it.id];
+                        return it;
+                    });
+                    localStorage.setItem('taphoa_cart', JSON.stringify(synced));
+                    localStorage.setItem('taphoa_cart_owner', CURRENT_CART_OWNER);
+                    updateCartBadge();
+                    window.dispatchEvent(new CustomEvent('cartSynced'));
+                })
+                .catch(function() {});
         }
 
         function updateCartBadge() {
@@ -275,6 +330,7 @@
             var existing = cart.find(function(x) { return x.id == productId; });
             if (existing) {
                 existing.qty = (existing.qty || 1) + qty;
+                existing.price = parseFloat(price) || existing.price;
             } else {
                 cart.push({
                     id: productId,
@@ -361,11 +417,13 @@
             }
         });
 
-        // Khởi động trang: cập nhật giỏ hàng
+        // Khởi động trang: cập nhật giỏ hàng và đồng bộ CSDL
         document.addEventListener('DOMContentLoaded', function() {
             updateCartBadge();
+            syncCartWithServer();
         });
     </script>
+    @await Html.PartialAsync("_ChatbotWidget")
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

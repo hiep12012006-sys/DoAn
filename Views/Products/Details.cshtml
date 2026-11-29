@@ -1,9 +1,12 @@
 @model DoAn.Models.Products
+@inject DoAn.Services.PromotionService PromoService
 
 @{
     ViewData["Title"] = Model.ProductName;
     Layout = "~/Views/Shared/_Layout.cshtml";
     var related = ViewBag.RelatedProducts as List<DoAn.Models.Products> ?? new List<DoAn.Models.Products>();
+    var sale = await PromoService.GetSaleAsync(Model.ProductID);
+    var effectivePrice = sale?.SalePrice ?? Model.Price;
 }
 
 <!--Begin Main-->
@@ -32,12 +35,18 @@
                     Đơn vị tính: <b>@Model.Unit</b> · 
                     Tồn kho: <b>@Model.StockQuantity</b> @Model.Unit
                 </div>
-                <div class="price">@Model.Price.ToString("N0")đ</div>
+                @if (sale != null)
+                {
+                    <div style="background:#fff1f2; border:1px solid #fecdd3; color:#be123c; padding:8px 12px; border-radius:6px; font-size:12px; font-weight:600; margin:12px 0 4px;">
+                        <i class="bi bi-lightning-fill"></i> Đang áp dụng <b>@sale.PromotionName</b> (đến @sale.EndAt.ToString("dd/MM/yyyy HH:mm"))
+                    </div>
+                }
+                <partial name="_ProductPrice" model="Model" view-data='new ViewDataDictionary(ViewData) { { "Big", true } }' />
                 <p>@(string.IsNullOrEmpty(Model.Description) ? "Sản phẩm chất lượng cao, thiết yếu hằng ngày cho gia đình bạn." : Model.Description)</p>
                 
                 <div class="filterline">
                     <input class="field" type="number" id="qty" min="1" max="@Model.StockQuantity" value="1" style="width:90px">
-                    <button class="btn" type="button" onclick="addToCart(@Model.ProductID, '@Html.Raw(Model.ProductName.Replace("'", "\\'"))', @Model.Price, '@(Model.ImageURL ?? "")', '@(Model.Unit ?? "")', parseInt(document.getElementById('qty').value) || 1)">+ Thêm vào giỏ</button>
+                    <button class="btn" type="button" onclick="addToCart(@Model.ProductID, '@Html.Raw(Model.ProductName.Replace("'", "\\'"))', @effectivePrice.ToString(System.Globalization.CultureInfo.InvariantCulture), '@(Model.ImageURL ?? "")', '@(Model.Unit ?? "")', parseInt(document.getElementById('qty').value) || 1)">+ Thêm vào giỏ</button>
                     <a class="btn secondary" href="/sanpham">← Quay lại danh sách</a>
                 </div>
 
@@ -47,7 +56,7 @@
                         Danh mục: <b>@(Model.Category?.CategoryName ?? "Tạp hóa")</b>. 
                         Đơn vị tính: <b>@Model.Unit</b>. 
                         Mã sản phẩm: <b>#@Model.ProductID</b>. 
-                        Giá bán lẻ: <b>@Model.Price.ToString("N0") VNĐ</b>.
+                        Giá bán lẻ: <b>@effectivePrice.ToString("N0") VNĐ</b>@(sale != null ? $" (Giá gốc {Model.Price:N0} VNĐ)" : "").
                     </p>
                 </div>
             </div>
@@ -133,7 +142,7 @@
                     <a href="/Account/Profile" class="btn small secondary" style="font-weight: 600; text-decoration: none;">
                         <i class="bi bi-receipt me-1"></i> Xem lịch sử Đơn Mua
                     </a>
-                    <button type="button" class="btn small" style="background:#087e50; color:#fff; font-weight: 600;" onclick="addToCart(@Model.ProductID, '@Html.Raw(Model.ProductName.Replace("'", "\\'"))', @Model.Price, '@(Model.ImageURL ?? "")', '@(Model.Unit ?? "")', 1); window.location.href='/giohang';">
+                    <button type="button" class="btn small" style="background:#087e50; color:#fff; font-weight: 600;" onclick="addToCart(@Model.ProductID, '@Html.Raw(Model.ProductName.Replace("'", "\\'"))', @effectivePrice.ToString(System.Globalization.CultureInfo.InvariantCulture), '@(Model.ImageURL ?? "")', '@(Model.Unit ?? "")', 1); window.location.href='/giohang';">
                         <i class="bi bi-cart-plus me-1"></i> Đặt mua ngay sản phẩm này
                     </button>
                 </div>
@@ -333,17 +342,23 @@
             <div class="products">
                 @foreach (var item in related)
                 {
+                    var relSale = await PromoService.GetSaleAsync(item.ProductID);
+                    var relPct = relSale != null ? (int)Math.Round((item.Price - relSale.SalePrice) / item.Price * 100) : 0;
                     <article class="product">
                         <a class="pic" href="/sanpham/chitiet/@item.ProductID">
                             <img src="@(string.IsNullOrEmpty(item.ImageURL) ? "https://via.placeholder.com/300?text=No+Image" : item.ImageURL)" 
                                  alt="@item.ProductName" 
                                  onerror="this.src='https://via.placeholder.com/300?text=No+Image'" />
                             <span class="tag">@(item.Category?.CategoryName ?? "Tạp hóa")</span>
+                            @if (relSale != null)
+                            {
+                                <span style="position:absolute; top:10px; right:10px; background:#ee4d2d; color:#fff; border-radius:5px; padding:4px 8px; font-size:10px; font-weight:800;">SALE -@relPct%</span>
+                            }
                         </a>
                         <div class="info">
                             <div class="muted">@item.Unit</div>
                             <a href="/sanpham/chitiet/@item.ProductID"><h3>@item.ProductName</h3></a>
-                            <div class="price">@item.Price.ToString("N0")đ</div>
+                            <partial name="_ProductPrice" model="item" />
                             <a class="btn small" href="/sanpham/chitiet/@item.ProductID">+ Xem chi tiết</a>
                         </div>
                     </article>

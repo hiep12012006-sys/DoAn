@@ -28,9 +28,12 @@ namespace DoAn.Models
         [Display(Name = "Thời gian kết thúc")]
         public DateTime EndAt { get; set; } = DateTime.Now.AddDays(7);
 
+        [Display(Name = "Kích hoạt (Bật/Tắt)")]
+        public bool IsActive { get; set; } = true;
+
         public virtual ICollection<PromotionProduct> PromotionProducts { get; set; } = new List<PromotionProduct>();
 
         [NotMapped]
-        public bool IsActiveNow => DateTime.Now >= StartAt && DateTime.Now <= EndAt;
+        public bool IsActiveNow => IsActive && DateTime.Now >= StartAt && DateTime.Now <= EndAt;
     }
 }

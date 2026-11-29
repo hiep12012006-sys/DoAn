@@ -1,0 +1,486 @@
+@model DoAn.Models.Promotion
+@{
+    bool isEdit = Model.PromotionID > 0;
+    string endpoint = isEdit ? "/Admin/Promotions/UpdatePromo" : "/Admin/Promotions/CreatePromo";
+    var existingItems = (Model.PromotionProducts ?? new List<DoAn.Models.PromotionProduct>())
+        .Select(pp => new { ProductID = pp.ProductID, SalePrice = pp.SalePrice })
+        .ToList();
+}
+
+<style>
+    .scope-list-box {
+        max-height: 195px;
+        overflow-y: auto;
+        background: #fff;
+        border: 1px solid #cbd5e1;
+        border-radius: 6px;
+    }
+    .scope-list-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 7px 12px;
+        border-bottom: 1px solid #f1f5f9;
+        cursor: pointer;
+        user-select: none;
+        font-size: 13px;
+        margin: 0;
+        transition: background-color .12s;
+    }
+    .scope-list-item:last-child { border-bottom: 0; }
+    .scope-list-item:hover { background: #f8fafc; }
+    .scope-list-item.active { background: #ecfdf5; color: #065f46; font-weight: 600; }
+</style>
+
+<input type="hidden" id="promoId" value="@Model.PromotionID" />
+
+<div class="row g-3 mb-4 p-3 bg-light rounded border">
+    <div class="col-md-5">
+        <label class="form-label fw-bold">Tên chương trình khuyến mãi <span class="text-danger">*</span></label>
+        <input type="text" id="promoName" class="form-control" value="@Model.PromotionName" placeholder="Ví dụ: Chuẩn bị đón Tết, Flash Sale cuối tuần..." required />
+    </div>
+    <div class="col-md-3">
+        <label class="form-label fw-bold">Thời gian bắt đầu <span class="text-danger">*</span></label>
+        <input type="datetime-local" id="startAt" class="form-control" value="@Model.StartAt.ToString("yyyy-MM-ddTHH:mm")" required />
+    </div>
+    <div class="col-md-3">
+        <label class="form-label fw-bold">Thời gian kết thúc <span class="text-danger">*</span></label>
+        <input type="datetime-local" id="endAt" class="form-control" value="@Model.EndAt.ToString("yyyy-MM-ddTHH:mm")" required />
+    </div>
+    <div class="col-md-1 d-flex flex-column justify-content-center align-items-center">
+        <label class="form-label fw-bold mb-1">Bật / Tắt</label>
+        <div class="form-check form-switch m-0">
+            <input class="form-check-input" type="checkbox" role="switch" id="promoIsActive"
+                   style="width: 2.5em; height: 1.3em; cursor: pointer;"
+                   checked="@(Model.IsActive ? "checked" : null)" />
+        </div>
+    </div>
+    <div class="col-12">
+        <label class="form-label fw-bold">Mô tả chương trình</label>
+        <textarea id="promoDesc" class="form-control" rows="2" placeholder="Nội dung khuyến mãi, thông điệp gửi tới khách hàng...">@Model.Description</textarea>
+    </div>
+</div>
+
+<!-- Chọn nhiều danh mục dạng List + Mức giảm chung (%) -->
+<div class="p-3 mb-3 rounded border" style="background: #f0fdf4; border-color: #bbf7d0 !important;">
+    <div class="row g-3 align-items-start">
+        <div class="col-md-8">
+            <label class="form-label small fw-bold text-success mb-2 d-block">
+                <i class="bi bi-list-check me-1"></i> Danh mục áp dụng (Tick chọn để tự động thêm toàn bộ sản phẩm thuộc danh mục):
+            </label>
+            <div class="scope-list-box" id="scopeContainer">
+                <label class="scope-list-item" id="row-scope-ALL">
+                    <span class="d-flex align-items-center gap-2">
+                        <input type="checkbox" class="form-check-input m-0" value="ALL" onchange="onScopeToggle(this)" />
+                        <i class="bi bi-stars text-warning"></i>
+                        <strong>Toàn bộ sản phẩm cửa hàng</strong>
+                    </span>
+                    <span class="badge bg-light text-dark border" id="count-scope-ALL"></span>
+                </label>
+                @if (ViewBag.Categories != null)
+                {
+                    foreach (dynamic c in ViewBag.Categories)
+                    {
+                        <label class="scope-list-item" id="row-scope-@c.CategoryID">
+                            <span class="d-flex align-items-center gap-2">
+                                <input type="checkbox" class="form-check-input m-0 cat-scope-cb" value="@c.CategoryID" onchange="onScopeToggle(this)" />
+                                <span>@c.CategoryName</span>
+                            </span>
+                            <span class="badge bg-light text-secondary border cat-count-badge" data-cat-id="@c.CategoryID"></span>
+                        </label>
+                    }
+                }
+            </div>
+        </div>
+        <div class="col-md-4">
+            <label class="form-label small fw-bold text-success mb-2 d-block">
+                <i class="bi bi-percent me-1"></i> Mức giảm chung (%):
+            </label>
+            <div class="input-group">
+                <input type="number" id="bulkPercent" class="form-control text-center fw-bold text-danger fs-5" min="1" max="99" value="15" oninput="onBulkPercentChange()" />
+                <span class="input-group-text fw-bold">%</span>
+            </div>
+            <small class="text-muted d-block mt-1" style="font-size: 12px;">
+                Khi đổi số này, toàn bộ bảng sẽ tự động cập nhật giá giảm tương ứng.
+            </small>
+        </div>
+    </div>
+</div>
+
+<!-- Bảng sản phẩm áp dụng (tự động thêm dòng trống khi nhập xong 1 hàng) -->
+<div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
+    <div>
+        <h6 class="fw-bold m-0 text-dark">
+            <i class="bi bi-tags me-1"></i> Danh sách sản phẩm áp dụng (<span id="rowCountBadge">0</span> món)
+        </h6>
+        <small class="text-muted">Chọn xong sản phẩm ở hàng cuối cùng sẽ tự động hiện thêm 1 hàng trống mới bên dưới để nhập tiếp.</small>
+    </div>
+    <button type="button" class="btn btn-sm btn-outline-danger" onclick="clearAllRows()">
+        <i class="bi bi-trash me-1"></i> Xóa hết dòng
+    </button>
+</div>
+
+<div class="table-responsive">
+    <table class="table table-bordered align-middle mb-2" id="promoItemsTable">
+        <thead class="table-light">
+            <tr>
+                <th style="width: 40%;">Sản phẩm áp dụng <span class="text-danger">*</span></th>
+                <th style="width: 15%;" class="text-end">Giá gốc hiện tại</th>
+                <th style="width: 18%;" class="text-center">Mức giảm (%)</th>
+                <th style="width: 22%;" class="text-end">Giá khuyến mãi (₫) <span class="text-danger">*</span></th>
+                <th style="width: 50px;" class="text-center">Xóa</th>
+            </tr>
+        </thead>
+        <tbody id="promoItemsBody"></tbody>
+    </table>
+</div>
+
+<div class="d-flex gap-2 pt-3 border-top mt-4">
+    <button type="button" class="btn btn-primary px-4 py-2 fw-bold" onclick="savePromotion()">
+        <i class="bi bi-save me-1"></i> @(isEdit ? "Lưu thay đổi" : "Lưu chương trình khuyến mãi")
+    </button>
+    <a asp-action="Index" class="btn btn-secondary px-3 py-2">
+        <i class="bi bi-arrow-left me-1"></i> Hủy bỏ
+    </a>
+</div>
+
+<script>
+    var productCatalog = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(ViewBag.Products));
+    var existingItems = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(existingItems));
+    var saveEndpoint = '@endpoint';
+
+    document.addEventListener("DOMContentLoaded", function () {
+        renderCategoryCounts();
+        if (existingItems.length > 0) {
+            existingItems.forEach(function (it) { addRow(it.ProductID, it.SalePrice); });
+            syncScopeListFromTable();
+        }
+        ensureTrailingEmptyRow();
+        updateRowCount();
+    });
+
+    function renderCategoryCounts() {
+        var allBadge = document.getElementById("count-scope-ALL");
+        if (allBadge) allBadge.innerText = productCatalog.length + " món";
+
+        document.querySelectorAll(".cat-count-badge").forEach(function (badge) {
+            var cid = parseInt(badge.getAttribute("data-cat-id"));
+            var cnt = productCatalog.filter(function (p) { return p.CategoryID === cid; }).length;
+            badge.innerText = cnt + " món";
+        });
+    }
+
+    function buildProductOptions(selectedId) {
+        var html = '<option value="">-- Chọn sản phẩm để thêm vào hàng này --</option>';
+        productCatalog.forEach(function (p) {
+            var sel = (selectedId && p.ProductID === selectedId) ? 'selected' : '';
+            html += `<option value="${p.ProductID}" data-price="${p.Price}" data-cat="${p.CategoryID}" ${sel}>${p.ProductName}</option>`;
+        });
+        return html;
+    }
+
+    function addRow(selectedId, salePrice, percentVal) {
+        var tbody = document.getElementById("promoItemsBody");
+        var tr = document.createElement("tr");
+
+        tr.innerHTML = `
+            <td>
+                <select class="form-select form-select-sm row-product" onchange="onProductSelect(this)">
+                    ${buildProductOptions(selectedId)}
+                </select>
+            </td>
+            <td class="text-end fw-bold text-muted row-orig-price">—</td>
+            <td>
+                <div class="input-group input-group-sm">
+                    <input type="number" class="form-control text-center fw-bold text-danger row-percent" min="0" max="99" step="1" placeholder="0" oninput="onPercentInput(this)" />
+                    <span class="input-group-text">%</span>
+                </div>
+            </td>
+            <td>
+                <input type="number" class="form-control form-control-sm text-end text-danger fw-bold row-sale-price" min="0" step="500" value="${salePrice || 0}" oninput="onSalePriceInput(this)" />
+            </td>
+            <td class="text-center">
+                <button type="button" class="btn btn-sm btn-outline-danger p-1" onclick="removeRow(this)">
+                    <i class="bi bi-x-lg"></i>
+                </button>
+            </td>
+        `;
+        tbody.appendChild(tr);
+
+        var select = tr.querySelector(".row-product");
+        var orig = getOrigPrice(select);
+        var saleInput = tr.querySelector(".row-sale-price");
+        var pctInput = tr.querySelector(".row-percent");
+
+        if (orig > 0) {
+            tr.querySelector(".row-orig-price").innerText = orig.toLocaleString("vi-VN") + "₫";
+            if (typeof percentVal === "number" && percentVal > 0 && !salePrice) {
+                pctInput.value = percentVal;
+                saleInput.value = calcSaleFromPercent(orig, percentVal);
+            } else {
+                syncPercentFromSale(tr);
+            }
+        }
+        return tr;
+    }
+
+    // Luôn giữ 1 hàng trống ở cuối bảng để người dùng nhập xong 1 hàng là có sẵn hàng tiếp theo
+    function ensureTrailingEmptyRow() {
+        var tbody = document.getElementById("promoItemsBody");
+        var rows = tbody.querySelectorAll("tr");
+        if (rows.length === 0 || rows[rows.length - 1].querySelector(".row-product").value !== "") {
+            addRow();
+        }
+    }
+
+    function getOrigPrice(select) {
+        var opt = select.options[select.selectedIndex];
+        return parseFloat(opt ? opt.getAttribute("data-price") : "0") || 0;
+    }
+
+    function calcSaleFromPercent(orig, pct) {
+        if (orig <= 0) return 0;
+        var clamped = Math.max(0, Math.min(99, pct));
+        return Math.max(0, Math.round(orig * (100 - clamped) / 100));
+    }
+
+    function getBulkPercent() {
+        var pct = parseFloat(document.getElementById("bulkPercent").value || "15");
+        return (!isNaN(pct) && pct > 0 && pct < 100) ? pct : 15;
+    }
+
+    function syncPercentFromSale(tr) {
+        var orig = getOrigPrice(tr.querySelector(".row-product"));
+        var sale = parseFloat(tr.querySelector(".row-sale-price").value || "0");
+        var pctInput = tr.querySelector(".row-percent");
+        if (orig > 0 && sale > 0 && sale < orig) {
+            pctInput.value = Math.round((orig - sale) / orig * 100);
+        } else if (orig > 0 && sale === orig) {
+            pctInput.value = 0;
+        } else {
+            pctInput.value = "";
+        }
+    }
+
+    function onProductSelect(select) {
+        var tr = select.closest("tr");
+        var orig = getOrigPrice(select);
+        var saleInput = tr.querySelector(".row-sale-price");
+        var pctInput = tr.querySelector(".row-percent");
+
+        if (orig > 0) {
+            tr.querySelector(".row-orig-price").innerText = orig.toLocaleString("vi-VN") + "₫";
+            var currentPct = parseFloat(pctInput.value);
+            var pctToUse = (!isNaN(currentPct) && currentPct > 0 && currentPct < 100) ? currentPct : getBulkPercent();
+            pctInput.value = pctToUse;
+            saleInput.value = calcSaleFromPercent(orig, pctToUse);
+        } else {
+            tr.querySelector(".row-orig-price").innerText = "—";
+            pctInput.value = "";
+            saleInput.value = "0";
+        }
+        ensureTrailingEmptyRow();
+        syncScopeListFromTable();
+        updateRowCount();
+    }
+
+    function onPercentInput(input) {
+        var tr = input.closest("tr");
+        var orig = getOrigPrice(tr.querySelector(".row-product"));
+        var pct = parseFloat(input.value || "0");
+        if (orig > 0 && !isNaN(pct)) {
+            tr.querySelector(".row-sale-price").value = calcSaleFromPercent(orig, pct);
+        }
+    }
+
+    function onSalePriceInput(input) {
+        syncPercentFromSale(input.closest("tr"));
+    }
+
+    function onScopeToggle(cb) {
+        var row = cb.closest(".scope-list-item");
+        if (row) row.classList.toggle("active", cb.checked);
+
+        var pct = getBulkPercent();
+
+        if (cb.value === "ALL") {
+            document.querySelectorAll(".cat-scope-cb").forEach(function (catCb) {
+                catCb.checked = cb.checked;
+                var cRow = catCb.closest(".scope-list-item");
+                if (cRow) cRow.classList.toggle("active", cb.checked);
+            });
+
+            if (cb.checked) {
+                addProductsToTable(productCatalog, pct);
+            } else {
+                document.getElementById("promoItemsBody").innerHTML = "";
+            }
+            ensureTrailingEmptyRow();
+            updateRowCount();
+            return;
+        }
+
+        var catId = parseInt(cb.value);
+        var catProducts = productCatalog.filter(function (p) { return p.CategoryID === catId; });
+
+        if (cb.checked) {
+            addProductsToTable(catProducts, pct);
+        } else {
+            var removeIds = {};
+            catProducts.forEach(function (p) { removeIds[p.ProductID] = true; });
+            document.querySelectorAll("#promoItemsBody tr").forEach(function (tr) {
+                var pid = parseInt(tr.querySelector(".row-product").value || "0");
+                if (removeIds[pid]) tr.remove();
+            });
+        }
+
+        ensureTrailingEmptyRow();
+        syncAllRowState();
+        updateRowCount();
+    }
+
+    function addProductsToTable(products, pct) {
+        // Xóa tất cả dòng trống trước khi đổ hàng loạt từ danh mục
+        document.querySelectorAll("#promoItemsBody tr").forEach(function (tr) {
+            if (!tr.querySelector(".row-product").value) tr.remove();
+        });
+
+        var existingRowMap = {};
+        document.querySelectorAll("#promoItemsBody tr").forEach(function (tr) {
+            var pid = parseInt(tr.querySelector(".row-product").value || "0");
+            if (pid > 0) existingRowMap[pid] = tr;
+        });
+
+        products.forEach(function (p) {
+            if (!existingRowMap[p.ProductID]) {
+                addRow(p.ProductID, calcSaleFromPercent(p.Price, pct), pct);
+            }
+        });
+    }
+
+    function onBulkPercentChange() {
+        var pct = parseFloat(document.getElementById("bulkPercent").value || "0");
+        if (isNaN(pct) || pct <= 0 || pct >= 100) return;
+
+        document.querySelectorAll("#promoItemsBody tr").forEach(function (tr) {
+            var orig = getOrigPrice(tr.querySelector(".row-product"));
+            if (orig > 0) {
+                tr.querySelector(".row-percent").value = pct;
+                tr.querySelector(".row-sale-price").value = calcSaleFromPercent(orig, pct);
+            }
+        });
+    }
+
+    function syncAllRowState() {
+        var catCbs = Array.from(document.querySelectorAll(".cat-scope-cb"));
+        var allChecked = catCbs.length > 0 && catCbs.every(function (c) { return c.checked; });
+        var allCb = document.querySelector("#row-scope-ALL input");
+        if (allCb) {
+            allCb.checked = allChecked;
+            document.getElementById("row-scope-ALL").classList.toggle("active", allChecked);
+        }
+    }
+
+    function syncScopeListFromTable() {
+        var selectedIds = {};
+        document.querySelectorAll("#promoItemsBody tr").forEach(function (tr) {
+            var pid = parseInt(tr.querySelector(".row-product").value || "0");
+            if (pid > 0) selectedIds[pid] = true;
+        });
+
+        document.querySelectorAll(".cat-scope-cb").forEach(function (catCb) {
+            var cid = parseInt(catCb.value);
+            var catProds = productCatalog.filter(function (p) { return p.CategoryID === cid; });
+            var fullCatSelected = catProds.length > 0 && catProds.every(function (p) { return selectedIds[p.ProductID]; });
+            catCb.checked = fullCatSelected;
+            catCb.closest(".scope-list-item").classList.toggle("active", fullCatSelected);
+        });
+        syncAllRowState();
+    }
+
+    function removeRow(btn) {
+        var tr = btn.closest("tr");
+        var tbody = document.getElementById("promoItemsBody");
+        if (tbody.children.length > 1) {
+            tr.remove();
+        } else {
+            tr.querySelector(".row-product").value = "";
+            tr.querySelector(".row-orig-price").innerText = "—";
+            tr.querySelector(".row-percent").value = "";
+            tr.querySelector(".row-sale-price").value = "0";
+        }
+        ensureTrailingEmptyRow();
+        syncScopeListFromTable();
+        updateRowCount();
+    }
+
+    function clearAllRows() {
+        document.getElementById("promoItemsBody").innerHTML = "";
+        document.querySelectorAll("#scopeContainer input[type='checkbox']").forEach(function (cb) {
+            cb.checked = false;
+            cb.closest(".scope-list-item").classList.remove("active");
+        });
+        ensureTrailingEmptyRow();
+        updateRowCount();
+    }
+
+    function updateRowCount() {
+        var count = 0;
+        document.querySelectorAll("#promoItemsBody tr").forEach(function (tr) {
+            if (tr.querySelector(".row-product").value) count++;
+        });
+        var badge = document.getElementById("rowCountBadge");
+        if (badge) badge.innerText = count;
+    }
+
+    function savePromotion() {
+        var name = document.getElementById("promoName").value.trim();
+        var startAt = document.getElementById("startAt").value;
+        var endAt = document.getElementById("endAt").value;
+        var isActive = document.getElementById("promoIsActive").checked;
+
+        if (!name) { alert("Vui lòng nhập tên chương trình khuyến mãi!"); document.getElementById("promoName").focus(); return; }
+        if (!startAt || !endAt || new Date(startAt) >= new Date(endAt)) {
+            alert("Thời gian kết thúc phải sau thời gian bắt đầu!"); return;
+        }
+
+        var products = [];
+        var hasInvalidPrice = false;
+        document.querySelectorAll("#promoItemsBody tr").forEach(function (tr) {
+            var prodId = parseInt(tr.querySelector(".row-product").value || "0");
+            if (prodId <= 0) return; // Bỏ qua dòng trống chờ nhập ở cuối bảng
+            var salePrice = parseFloat(tr.querySelector(".row-sale-price").value || "0");
+            if (salePrice <= 0) hasInvalidPrice = true;
+            else products.push({ ProductId: prodId, SalePrice: salePrice });
+        });
+
+        if (hasInvalidPrice) {
+            alert("Vui lòng nhập giá khuyến mãi hợp lệ (> 0) cho tất cả sản phẩm đã chọn!");
+            return;
+        }
+        if (products.length === 0) {
+            alert("Vui lòng chọn ít nhất 1 sản phẩm để áp dụng khuyến mãi!");
+            return;
+        }
+
+        fetch(saveEndpoint, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                PromotionId: parseInt(document.getElementById("promoId").value || "0"),
+                PromotionName: name,
+                Description: document.getElementById("promoDesc").value.trim(),
+                StartAt: startAt,
+                EndAt: endAt,
+                IsActive: isActive,
+                Products: products
+            })
+        })
+        .then(function (r) { return r.json(); })
+        .then(function (data) {
+            if (data.success) window.location.href = data.redirectUrl || "/Admin/Promotions";
+            else alert("Lỗi: " + data.message);
+        })
+        .catch(function () { alert("Lỗi kết nối khi lưu chương trình khuyến mãi!"); });
+    }
+</script>

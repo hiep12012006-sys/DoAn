@@ -297,6 +297,7 @@
         } catch (e) {}
 
         renderCheckoutPage();
+        window.addEventListener('cartSynced', renderCheckoutPage);
     });
 
     function getCart() {
@@ -514,7 +515,11 @@
                 var fullCart = getCart();
                 var purchasedIds = checkoutSelectedItems.map(x => x.id);
                 var remainingCart = fullCart.filter(item => !purchasedIds.includes(item.id));
-                localStorage.setItem('taphoa_cart', JSON.stringify(remainingCart));
+                if (typeof saveCart === 'function') {
+                    saveCart(remainingCart);
+                } else {
+                    localStorage.setItem('taphoa_cart', JSON.stringify(remainingCart));
+                }
 
                 // Xóa voucher đã áp dụng
                 localStorage.removeItem('taphoa_applied_product_voucher');

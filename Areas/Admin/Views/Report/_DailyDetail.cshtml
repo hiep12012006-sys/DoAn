@@ -1,0 +1,61 @@
+@model List<DoAn.Models.Order>
+@{
+    string Fmt(decimal v) => v.ToString("N0") + "₫";
+    var date = Model?.FirstOrDefault()?.OrderDate.ToString("dd/MM/yyyy") ?? "Ngày đã chọn";
+}
+
+<div class="modal-header border-0 pb-0" style="background:linear-gradient(135deg,#087e50,#0a9e64); color:#fff; border-radius:12px 12px 0 0;">
+    <h5 class="modal-title fw-bold mb-0">
+        <i class="bi bi-calendar-day me-2"></i>Chi tiết ngày @date
+    </h5>
+    <button type="button" class="btn-close btn-close-white ms-auto" data-bs-dismiss="modal"></button>
+</div>
+<div class="modal-body" style="max-height:60vh; overflow-y:auto;">
+    @if (Model == null || !Model.Any())
+    {
+        <div class="text-center text-muted py-4">
+            <i class="bi bi-cart-x fs-2 d-block mb-2"></i>Không có đơn hàng nào ngày này
+        </div>
+    }
+    else
+    {
+        <div class="mb-2 d-flex justify-content-between">
+            <strong class="text-success small">@Model.Count đơn — Tổng: @Fmt(Model.Sum(o => o.TotalAmount))</strong>
+        </div>
+        @foreach (var o in Model)
+        {
+            <div class="card border mb-2 shadow-sm" style="font-size:13px;">
+                <div class="card-header py-2 d-flex justify-content-between" style="background:#f0fdf4;">
+                    <span><strong>#@o.OrderCode</strong> — @o.ReceiverName</span>
+                    <span class="badge bg-success">@Fmt(o.TotalAmount)</span>
+                </div>
+                @if (o.OrderItems != null && o.OrderItems.Any())
+                {
+                    <div class="card-body p-0">
+                        <table class="table table-sm mb-0" style="font-size:12px;">
+                            <thead class="table-light">
+                                <tr><th>Sản phẩm</th><th class="text-center">SL</th><th class="text-end">Giá</th><th class="text-end">Thành tiền</th></tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var oi in o.OrderItems)
+                                {
+                                    <tr>
+                                        <td>@(oi.Product?.ProductName ?? oi.ProductName)</td>
+                                        <td class="text-center">@oi.Quantity</td>
+                                        <td class="text-end text-muted">@Fmt(oi.UnitPrice)</td>
+                                        <td class="text-end fw-semibold text-success">@Fmt(oi.LineTotal)</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>
+        }
+    }
+</div>
+<div class="modal-footer border-0 py-2" style="background:#f8fafc;">
+    <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">
+        <i class="bi bi-x-lg me-1"></i>Đóng
+    </button>
+</div>

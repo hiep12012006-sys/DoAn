@@ -41,7 +41,7 @@ namespace DoAn.Services
             var rows = await _context.PromotionProducts
                 .Include(pp => pp.Promotion)
                 .Include(pp => pp.Product)
-                .Where(pp => pp.Promotion != null && pp.Promotion.StartAt <= now && pp.Promotion.EndAt >= now)
+                .Where(pp => pp.Promotion != null && pp.Promotion.IsActive && pp.Promotion.StartAt <= now && pp.Promotion.EndAt >= now)
                 .ToListAsync();
 
             _cache = rows

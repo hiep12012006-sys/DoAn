@@ -1,0 +1,706 @@
+﻿@model DoAn.Areas.Admin.Models.ReportViewModel
+@using DoAn.Areas.Admin.Models
+@{
+    ViewData["Title"] = "Báo Cáo Kinh Doanh";
+    Layout = "~/Areas/Admin/Views/Shared/_LayoutAdmin.cshtml";
+    string Fmt(decimal v) => v.ToString("N0") + "₫";
+    string FmtPct(decimal v) => v.ToString("F1") + "%";
+    var now = DateTime.Now;
+}
+
+<style>
+    .report-section { border-radius: 12px; overflow: hidden; margin-bottom: 1.5rem; }
+    .section-header { padding: 14px 20px; font-weight: 700; font-size: 15px; display: flex; align-items: center; gap: 8px; }
+    .kpi-card { border-radius: 10px; padding: 16px 20px; height: 100%; }
+    .trend-up   { color: #16a34a; }
+    .trend-down { color: #dc2626; }
+    .badge-cat  { font-size: 11px; font-weight: 600; }
+    .tbl-report { font-size: 13px; }
+    .tbl-report thead th { background: #f8fafc; font-weight: 700; }
+    .suggestion-item { padding: 8px 14px; border-radius: 8px; background: #fffbeb; border-left: 3px solid #f59e0b; margin-bottom: 6px; font-size: 13px; }
+    .nav-tabs .nav-link.active { font-weight: 700; border-bottom: 3px solid #087e50; color: #087e50; }
+    .progress-bar-green { background: #087e50; }
+    .expiry-danger  { background: #fef2f2; }
+    .expiry-warning { background: #fffbeb; }
+    @@media print {
+        #header, #sidebar, .no-print, .back-to-top { display: none !important; }
+        #main { margin: 0 !important; }
+    }
+</style>
+
+<main id="main" class="main">
+
+    <div class="pagetitle d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+        <div>
+            <h1 style="color:#087e50; font-weight:700;">
+                <i class="bi bi-clipboard2-data me-2"></i>Báo Cáo Kinh Doanh
+            </h1>
+            <nav><ol class="breadcrumb mb-0">
+                <li class="breadcrumb-item"><a href="/Admin">Trang chủ</a></li>
+                <li class="breadcrumb-item active">Báo cáo @Model.MonthLabel</li>
+            </ol></nav>
+        </div>
+        <div class="d-flex gap-2 align-items-center no-print flex-wrap">
+            <form method="get" action="/Admin/Report" class="d-flex gap-2 align-items-center">
+                <select name="year" class="form-select form-select-sm" style="width:88px; font-weight:600;">
+                    @foreach (var y in Model.AvailableYears)
+                    {
+                        <option value="@y" selected="@(y == Model.SelectedYear ? "selected" : null)">@y</option>
+                    }
+                </select>
+                <select name="month" class="form-select form-select-sm" style="width:110px;">
+                    @for (int m = 1; m <= 12; m++)
+                    {
+                        <option value="@m" selected="@(m == Model.SelectedMonth ? "selected" : null)">Tháng @m</option>
+                    }
+                </select>
+                <button type="submit" class="btn btn-sm btn-success fw-bold" style="background:#087e50; border-color:#087e50;">
+                    <i class="bi bi-funnel-fill me-1"></i>Xem
+                </button>
+            </form>
+            <button onclick="window.print()" class="btn btn-sm btn-outline-dark fw-bold no-print">
+                <i class="bi bi-printer me-1"></i>In
+            </button>
+        </div>
+    </div>
+
+    @if (Model.Suggestions.Any())
+    {
+        <div class="card shadow-sm border-0 report-section mb-3">
+            <div class="section-header" style="background:#fffbeb; color:#92400e;">
+                <i class="bi bi-lightbulb-fill text-warning"></i>Gợi ý & Cảnh báo tự động
+            </div>
+            <div class="card-body py-2">
+                @foreach (var s in Model.Suggestions)
+                {
+                    <div class="suggestion-item">@s</div>
+                }
+            </div>
+        </div>
+    }
+
+    <div class="card shadow-sm border-0 report-section">
+        <div class="section-header" style="background:#ecfdf5; color:#065f46;">
+            <i class="bi bi-graph-up-arrow text-success"></i>1. Doanh Thu & Đơn Hàng
+            <span class="ms-auto badge bg-success">@Model.MonthLabel</span>
+        </div>
+        <div class="card-body">
+            <div class="row g-3 mb-4">
+                <div class="col-sm-6 col-lg-3">
+                    <div class="kpi-card bg-success bg-opacity-10 border border-success border-opacity-25">
+                        <div class="text-muted small">Tổng doanh thu</div>
+                        <div class="fw-bold fs-5 text-success">@Fmt(Model.Revenue)</div>
+                        @if (Model.PrevRevenue > 0)
+                        {
+                            <div class="small @(Model.RevenueChange >= 0 ? "trend-up" : "trend-down")">
+                                @(Model.RevenueChange >= 0 ? "▲" : "▼") @FmtPct(Math.Abs(Model.RevenueChangePct)) so với @Model.PrevMonthLabel
+                            </div>
+                        }
+                    </div>
+                </div>
+                <div class="col-sm-6 col-lg-3">
+                    <div class="kpi-card bg-primary bg-opacity-10 border border-primary border-opacity-25">
+                        <div class="text-muted small">Số đơn hàng</div>
+                        <div class="fw-bold fs-5 text-primary">@Model.OrderCount đơn</div>
+                        <div class="small text-muted">Tháng trước: @Model.PrevOrderCount đơn</div>
+                    </div>
+                </div>
+                <div class="col-sm-6 col-lg-3">
+                    <div class="kpi-card bg-warning bg-opacity-10 border border-warning border-opacity-25">
+                        <div class="text-muted small">Giá trị TB / đơn</div>
+                        <div class="fw-bold fs-5" style="color:#d97706;">@Fmt(Model.AvgOrderValue)</div>
+                    </div>
+                </div>
+                <div class="col-sm-6 col-lg-3">
+                    <div class="kpi-card bg-danger bg-opacity-10 border border-danger border-opacity-25">
+                        <div class="text-muted small">Ngày bán chạy nhất</div>
+                        @if (Model.BestDay != null)
+                        {
+                            <div class="fw-bold text-danger">@Model.BestDay.Date.ToString("dd/MM") — @Fmt(Model.BestDay.Revenue)</div>
+                            <div class="small text-muted">@Model.BestDay.OrderCount đơn</div>
+                        }
+                        else
+                        {
+                            <div class="text-muted">—</div>
+                        }
+                    </div>
+                </div>
+            </div>
+
+            <div class="mb-4">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <strong style="font-size:13px;">Doanh thu từng ngày <span class="text-muted fw-normal">(click vào cột để xem chi tiết ngày đó)</span></strong>
+                </div>
+                <div id="dailyChart" style="min-height:220px;"></div>
+            </div>
+
+            @if (Model.CategoryRevenues.Any())
+            {
+                <div class="row g-3">
+                    <div class="col-lg-5">
+                        <div id="catPieChart" style="min-height:220px;"></div>
+                    </div>
+                    <div class="col-lg-7">
+                        <strong class="d-block mb-2" style="font-size:13px;">Doanh thu theo danh mục</strong>
+                        @foreach (var c in Model.CategoryRevenues)
+                        {
+                            <div class="d-flex align-items-center gap-2 mb-2">
+                                <div style="width:120px; font-size:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" title="@c.CategoryName">@c.CategoryName</div>
+                                <div class="flex-grow-1">
+                                    <div class="progress" style="height:14px; border-radius:6px;">
+                                        <div class="progress-bar progress-bar-green" style="width:@c.Pct%;"></div>
+                                    </div>
+                                </div>
+                                <div style="width:80px; text-align:right; font-size:12px; font-weight:600;">@Fmt(c.Revenue)</div>
+                                <div style="width:36px; font-size:11px; color:#6b7280;">@c.Pct%</div>
+                            </div>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="card shadow-sm border-0 report-section">
+        <div class="section-header" style="background:#eff6ff; color:#1e40af;">
+            <i class="bi bi-calculator text-primary"></i>2. Chi Phí & Lợi Nhuận
+        </div>
+        <div class="card-body">
+            <div class="row g-3 mb-4">
+                <div class="col-sm-6 col-lg-3">
+                    <div class="kpi-card bg-light border">
+                        <div class="text-muted small">Doanh thu</div>
+                        <div class="fw-bold fs-6 text-success">@Fmt(Model.Revenue)</div>
+                    </div>
+                </div>
+                <div class="col-sm-6 col-lg-3">
+                    <div class="kpi-card bg-light border">
+                        <div class="text-muted small">Giá vốn hàng bán</div>
+                        <div class="fw-bold fs-6 text-danger">@Fmt(Model.CostOfGoods)</div>
+                    </div>
+                </div>
+                <div class="col-sm-6 col-lg-3">
+                    <div class="kpi-card bg-warning bg-opacity-10 border border-warning border-opacity-25">
+                        <div class="text-muted small">Lợi nhuận gộp</div>
+                        <div class="fw-bold fs-6" style="color:#d97706;">@Fmt(Model.GrossProfit) <span class="badge bg-warning text-dark ms-1">@FmtPct(Model.GrossMarginPct)</span></div>
+                    </div>
+                </div>
+                <div class="col-sm-6 col-lg-3">
+                    <div class="kpi-card @(Model.NetProfit >= 0 ? "bg-success bg-opacity-10 border-success" : "bg-danger bg-opacity-10 border-danger") border border-opacity-25">
+                        <div class="text-muted small">Lợi nhuận ròng</div>
+                        <div class="fw-bold fs-6 @(Model.NetProfit >= 0 ? "text-success" : "text-danger")">
+                            @(Model.NetProfit >= 0 ? "+" : "")@Fmt(Model.NetProfit)
+                        </div>
+                        @if (!Model.AllExpenses.Any())
+                        {
+                            <div class="text-muted small">(Chưa nhập chi phí cố định)</div>
+                        }
+                    </div>
+                </div>
+            </div>
+
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <strong style="font-size:13px;">Chi phí cố định / phát sinh tháng này</strong>
+                <button class="btn btn-sm btn-outline-primary no-print" data-bs-toggle="collapse" data-bs-target="#addExpenseForm">
+                    <i class="bi bi-plus-lg me-1"></i>Thêm khoản chi
+                </button>
+            </div>
+
+            <div class="collapse mb-3 no-print" id="addExpenseForm">
+                <form id="expenseForm" class="card card-body border bg-light p-3">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="Year" value="@Model.SelectedYear"/>
+                    <input type="hidden" name="Month" value="@Model.SelectedMonth"/>
+                    <div class="row g-2 align-items-end">
+                        <div class="col-md-3">
+                            <label class="form-label small fw-bold mb-1">Loại chi phí</label>
+                            <select name="Category" class="form-select form-select-sm">
+                                <option value="Rent">Thuê mặt bằng</option>
+                                <option value="Utilities">Điện / Nước / Internet</option>
+                                <option value="Salary">Lương nhân viên</option>
+                                <option value="Shipping">Chi phí vận chuyển</option>
+                                <option value="Damage">Hao hụt / Hư hỏng</option>
+                                <option value="Other">Chi phí khác</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label small fw-bold mb-1">Tên khoản chi</label>
+                            <input name="ExpenseName" class="form-control form-control-sm" placeholder="Vd: Tiền điện tháng 11" required maxlength="100"/>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label small fw-bold mb-1">Số tiền (₫)</label>
+                            <input name="Amount" type="number" min="0" class="form-control form-control-sm" placeholder="0" required/>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label small fw-bold mb-1">Ghi chú</label>
+                            <input name="Note" class="form-control form-control-sm" placeholder="Tùy chọn" maxlength="500"/>
+                        </div>
+                        <div class="col-md-1">
+                            <button type="submit" class="btn btn-sm btn-success w-100 fw-bold">Lưu</button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+
+            @if (Model.ExpenseSummaries.Any())
+            {
+                <div class="table-responsive">
+                    <table class="table table-sm tbl-report table-bordered align-middle">
+                        <thead><tr>
+                            <th>Loại chi phí</th>
+                            <th>Tên khoản chi</th>
+                            <th class="text-end">Số tiền</th>
+                            <th class="text-muted no-print" style="width:50px;"></th>
+                        </tr></thead>
+                        <tbody>
+                            @foreach (var grp in Model.ExpenseSummaries)
+                            {
+                                <tr class="table-light">
+                                    <td colspan="2" class="fw-bold" style="color:#1e40af;">@grp.CategoryLabel</td>
+                                    <td class="text-end fw-bold text-danger">@Fmt(grp.Amount)</td>
+                                    <td class="no-print"></td>
+                                </tr>
+                                @foreach (var item in grp.Items)
+                                {
+                                    <tr>
+                                        <td class="text-muted" style="padding-left:24px;">└</td>
+                                        <td>@item.ExpenseName @(!string.IsNullOrEmpty(item.Note) ? $"— {item.Note}" : "")</td>
+                                        <td class="text-end">@Fmt(item.Amount)</td>
+                                        <td class="text-center no-print">
+                                            <button class="btn btn-sm btn-link text-danger p-0"
+                                                    onclick="deleteExpense(@item.ExpenseID)"
+                                                    title="Xóa">
+                                                <i class="bi bi-trash3"></i>
+                                            </button>
+                                        </td>
+                                    </tr>
+                                }
+                            }
+                        </tbody>
+                        <tfoot class="table-light fw-bold">
+                            <tr>
+                                <td colspan="2">Tổng chi phí cố định</td>
+                                <td class="text-end text-danger">@Fmt(Model.TotalFixedExpenses)</td>
+                                <td class="no-print"></td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            }
+            else
+            {
+                <div class="text-center text-muted py-3 small">
+                    <i class="bi bi-inbox me-1"></i>Chưa có khoản chi phí nào — Nhấn "Thêm khoản chi" để nhập
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="card shadow-sm border-0 report-section">
+        <div class="section-header" style="background:#fdf4ff; color:#6b21a8;">
+            <i class="bi bi-boxes" style="color:#7c3aed;"></i>3. Tồn Kho Hàng Hóa
+        </div>
+        <div class="card-body">
+            <div class="row g-3 mb-4">
+                <div class="col-sm-6 col-lg-3">
+                    <div class="kpi-card bg-light border">
+                        <div class="text-muted small">Tổng giá trị tồn kho</div>
+                        <div class="fw-bold fs-6" style="color:#7c3aed;">@Fmt(Model.TotalInventoryValue)</div>
+                        <div class="small text-muted">@Model.TotalProducts sản phẩm</div>
+                    </div>
+                </div>
+                <div class="col-sm-6 col-lg-3">
+                    <div class="kpi-card bg-danger bg-opacity-10 border border-danger border-opacity-25">
+                        <div class="text-muted small">Sắp hết kho (≤20)</div>
+                        <div class="fw-bold fs-6 text-danger">@Model.LowStockProducts.Count SP</div>
+                    </div>
+                </div>
+                <div class="col-sm-6 col-lg-3">
+                    <div class="kpi-card bg-warning bg-opacity-10 border border-warning border-opacity-25">
+                        <div class="text-muted small">Sắp hết hạn (≤30 ngày)</div>
+                        <div class="fw-bold fs-6" style="color:#d97706;">@Model.ExpiryWarningProducts.Count SP</div>
+                    </div>
+                </div>
+                <div class="col-sm-6 col-lg-3">
+                    <div class="kpi-card bg-secondary bg-opacity-10 border">
+                        <div class="text-muted small">Tồn nhiều, không bán</div>
+                        <div class="fw-bold fs-6 text-secondary">@Model.SlowMovingProducts.Count SP</div>
+                    </div>
+                </div>
+            </div>
+
+            <ul class="nav nav-tabs mb-3 no-print" id="stockTabs" role="tablist" style="font-size:13px;">
+                <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#stockAll">Tất cả (@Model.AllStockStatus.Count)</button></li>
+                <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#stockLow">Sắp hết <span class="badge bg-danger ms-1">@Model.LowStockProducts.Count</span></button></li>
+                @if (Model.ExpiryWarningProducts.Any() || Model.ExpiredProducts.Any())
+                {
+                    <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#stockExpiry">Hạn dùng <span class="badge bg-warning text-dark ms-1">@(Model.ExpiryWarningProducts.Count + Model.ExpiredProducts.Count)</span></button></li>
+                }
+                <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#stockSlow">Hàng chậm <span class="badge bg-secondary ms-1">@Model.SlowMovingProducts.Count</span></button></li>
+            </ul>
+
+            <div class="tab-content">
+                <div class="tab-pane fade show active" id="stockAll">
+                    <div class="table-responsive">
+                        <table class="table table-sm tbl-report table-hover table-bordered">
+                            <thead><tr>
+                                <th>Sản phẩm</th><th>Danh mục</th>
+                                <th class="text-center">Tồn kho</th>
+                                <th class="text-end">Giá nhập</th><th class="text-end">Giá bán</th>
+                                <th class="text-center">Biên lãi</th>
+                                <th class="text-end">GT tồn kho</th>
+                                <th class="text-center">Hạn dùng</th>
+                                <th class="text-center">Bán tháng này</th>
+                            </tr></thead>
+                            <tbody>
+                                @foreach (var s in Model.AllStockStatus)
+                                {
+                                    var rowClass = s.IsExpired ? "expiry-danger" : (s.IsExpiryWarning ? "expiry-warning" : "");
+                                    <tr class="@rowClass">
+                                        <td><strong>@s.ProductName</strong>
+                                            @if (s.IsLowStock) { <span class="badge bg-danger ms-1" style="font-size:10px;">Sắp hết</span> }
+                                        </td>
+                                        <td class="text-muted">@s.CategoryName</td>
+                                        <td class="text-center fw-bold @(s.IsLowStock ? "text-danger" : "")">@s.Stock @s.Unit</td>
+                                        <td class="text-end text-muted">@Fmt(s.ImportPrice)</td>
+                                        <td class="text-end">@Fmt(s.Price)</td>
+                                        <td class="text-center"><span class="badge @(s.Margin > 20 ? "bg-success" : s.Margin < 10 ? "bg-danger" : "bg-warning text-dark")">@FmtPct(s.Margin)</span></td>
+                                        <td class="text-end">@Fmt(s.InventoryValue)</td>
+                                        <td class="text-center @(s.IsExpired ? "text-danger fw-bold" : s.IsExpiryWarning ? "text-warning fw-bold" : "text-muted")">
+                                            @(s.ExpiryDate.HasValue ? s.ExpiryDate.Value.ToString("dd/MM/yyyy") : "—")
+                                            @if (s.IsExpired) { <span class="d-block" style="font-size:10px;">Hết hạn</span> }
+                                            else if (s.IsExpiryWarning) { <span class="d-block" style="font-size:10px;">Còn @s.DaysUntilExpiry ngày</span> }
+                                        </td>
+                                        <td class="text-center @(s.SoldThisMonth > 0 ? "text-success fw-bold" : "text-muted")">@s.SoldThisMonth</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="tab-pane fade" id="stockLow">
+                    <div class="table-responsive">
+                        <table class="table table-sm tbl-report table-bordered">
+                            <thead><tr><th>Sản phẩm</th><th class="text-center">Tồn còn lại</th><th class="text-center">Bán tháng này</th><th class="text-end">Giá nhập</th></tr></thead>
+                            <tbody>
+                                @if (Model.LowStockProducts.Any())
+                                {
+                                    @foreach (var s in Model.LowStockProducts)
+                                    {
+                                        <tr>
+                                            <td><strong>@s.ProductName</strong> <span class="text-muted small">(@s.CategoryName)</span></td>
+                                            <td class="text-center fw-bold text-danger">@s.Stock @s.Unit</td>
+                                            <td class="text-center">@s.SoldThisMonth</td>
+                                            <td class="text-end text-muted">@Fmt(s.ImportPrice)</td>
+                                        </tr>
+                                    }
+                                }
+                                else { <tr><td colspan="4" class="text-center text-muted py-3">Không có mặt hàng nào sắp hết kho</td></tr> }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                @if (Model.ExpiryWarningProducts.Any() || Model.ExpiredProducts.Any())
+                {
+                    <div class="tab-pane fade" id="stockExpiry">
+                        <div class="table-responsive">
+                            <table class="table table-sm tbl-report table-bordered">
+                                <thead><tr><th>Sản phẩm</th><th class="text-center">Tồn kho</th><th class="text-center">Hạn dùng</th><th class="text-center">Trạng thái</th></tr></thead>
+                                <tbody>
+                                    @foreach (var s in Model.ExpiredProducts)
+                                    {
+                                        <tr class="expiry-danger">
+                                            <td><strong>@s.ProductName</strong></td>
+                                            <td class="text-center">@s.Stock @s.Unit</td>
+                                            <td class="text-center text-danger fw-bold">@s.ExpiryDate!.Value.ToString("dd/MM/yyyy")</td>
+                                            <td class="text-center"><span class="badge bg-danger">Đã hết hạn</span></td>
+                                        </tr>
+                                    }
+                                    @foreach (var s in Model.ExpiryWarningProducts)
+                                    {
+                                        <tr class="expiry-warning">
+                                            <td><strong>@s.ProductName</strong></td>
+                                            <td class="text-center">@s.Stock @s.Unit</td>
+                                            <td class="text-center text-warning fw-bold">@s.ExpiryDate!.Value.ToString("dd/MM/yyyy")</td>
+                                            <td class="text-center"><span class="badge bg-warning text-dark">Còn @s.DaysUntilExpiry ngày</span></td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                }
+                <div class="tab-pane fade" id="stockSlow">
+                    <div class="table-responsive">
+                        <table class="table table-sm tbl-report table-bordered">
+                            <thead><tr><th>Sản phẩm</th><th class="text-center">Tồn kho</th><th class="text-end">GT tồn</th><th>Gợi ý</th></tr></thead>
+                            <tbody>
+                                @if (Model.SlowMovingProducts.Any())
+                                {
+                                    @foreach (var s in Model.SlowMovingProducts)
+                                    {
+                                        <tr>
+                                            <td><strong>@s.ProductName</strong> <span class="text-muted small">(@s.CategoryName)</span></td>
+                                            <td class="text-center fw-bold">@s.Stock @s.Unit</td>
+                                            <td class="text-end">@Fmt(s.InventoryValue)</td>
+                                            <td class="text-muted small">Cân nhắc giảm giá hoặc khuyến mãi</td>
+                                        </tr>
+                                    }
+                                }
+                                else { <tr><td colspan="4" class="text-center text-muted py-3">Không có mặt hàng nào tồn nhiều mà không bán</td></tr> }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card shadow-sm border-0 report-section">
+        <div class="section-header" style="background:#fff7ed; color:#9a3412;">
+            <i class="bi bi-bar-chart-steps" style="color:#ea580c;"></i>4. Hiệu Quả Từng Mặt Hàng
+        </div>
+        <div class="card-body">
+            <ul class="nav nav-tabs mb-3 no-print" id="perfTabs" role="tablist" style="font-size:13px;">
+                <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#perfTop">Bán chạy <span class="badge bg-success ms-1">@Model.TopSellingProducts.Count</span></button></li>
+                <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#perfSlow">Bán chậm <span class="badge bg-secondary ms-1">@Model.SlowProducts.Count</span></button></li>
+                <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#perfHigh">Lãi cao <span class="badge bg-warning text-dark ms-1">@Model.HighMarginProducts.Count</span></button></li>
+                <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#perfLow">Lãi thấp <span class="badge bg-danger ms-1">@Model.LowMarginProducts.Count</span></button></li>
+                <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#perfAll">Tất cả</button></li>
+            </ul>
+            <div class="tab-content">
+                <div class="tab-pane fade show active" id="perfTop">
+                    @await Html.PartialAsync("_ProductPerfTable", Model.TopSellingProducts)
+                </div>
+                <div class="tab-pane fade" id="perfSlow">
+                    @if (Model.SlowProducts.Any())
+                    {
+                        <div class="table-responsive">
+                            <table class="table table-sm tbl-report table-bordered table-hover">
+                                <thead><tr><th>Sản phẩm</th><th>Danh mục</th><th class="text-center">Tồn kho</th><th class="text-end">GT tồn</th><th>Gợi ý</th></tr></thead>
+                                <tbody>
+                                    @foreach (var p in Model.SlowProducts)
+                                    {
+                                        <tr>
+                                            <td><strong>@p.ProductName</strong></td>
+                                            <td class="text-muted">@p.CategoryName</td>
+                                            <td class="text-center">@p.Stock @p.Unit</td>
+                                            <td class="text-end">@Fmt(p.Stock * p.ImportPrice)</td>
+                                            <td class="text-muted small">Không bán được tháng này — cân nhắc giảm giá</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                    else { <div class="text-center text-muted py-3">Tất cả sản phẩm đều có phát sinh bán trong tháng</div> }
+                </div>
+                <div class="tab-pane fade" id="perfHigh">
+                    @await Html.PartialAsync("_ProductPerfTable", Model.HighMarginProducts)
+                </div>
+                <div class="tab-pane fade" id="perfLow">
+                    @await Html.PartialAsync("_ProductPerfTable", Model.LowMarginProducts)
+                </div>
+                <div class="tab-pane fade" id="perfAll">
+                    @await Html.PartialAsync("_ProductPerfTable", Model.AllProductPerformance)
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card shadow-sm border-0 report-section">
+        <div class="section-header" style="background:#ecfeff; color:#164e63;">
+            <i class="bi bi-truck" style="color:#0891b2;"></i>5. Nhà Cung Cấp & Nhập Hàng
+        </div>
+        <div class="card-body">
+            <div class="row g-3 mb-4">
+                <div class="col-sm-6 col-lg-4">
+                    <div class="kpi-card bg-light border">
+                        <div class="text-muted small">Tổng tiền nhập hàng tháng này</div>
+                        <div class="fw-bold fs-6" style="color:#0891b2;">@Fmt(Model.TotalImportCost)</div>
+                        <div class="small text-muted">@Model.TotalImportReceipts phiếu nhập</div>
+                    </div>
+                </div>
+            </div>
+            @if (Model.SupplierReports.Any())
+            {
+                <div class="table-responsive">
+                    <table class="table table-sm tbl-report table-bordered table-hover">
+                        <thead><tr>
+                            <th>Nhà cung cấp</th><th>SĐT</th>
+                            <th class="text-center">Số phiếu</th>
+                            <th class="text-end">Tổng tiền</th>
+                            <th class="text-center no-print">Chi tiết</th>
+                        </tr></thead>
+                        <tbody>
+                            @foreach (var sup in Model.SupplierReports)
+                            {
+                                <tr>
+                                    <td><strong>@sup.SupplierName</strong></td>
+                                    <td class="text-muted">@(sup.Phone ?? "—")</td>
+                                    <td class="text-center">@sup.ReceiptCount</td>
+                                    <td class="text-end fw-bold" style="color:#0891b2;">@Fmt(sup.TotalAmount)</td>
+                                    <td class="text-center no-print">
+                                        <button class="btn btn-sm btn-outline-secondary" type="button"
+                                                data-bs-toggle="collapse"
+                                                data-bs-target="#sup-@sup.SupplierID">
+                                            <i class="bi bi-chevron-down"></i>
+                                        </button>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td colspan="5" class="p-0">
+                                        <div class="collapse" id="sup-@sup.SupplierID">
+                                            <table class="table table-sm mb-0 border-0" style="font-size:12px; background:#f8fafc;">
+                                                <thead class="table-light"><tr><th>Phiếu #</th><th>Ngày</th><th>Mặt hàng</th><th class="text-end">Tiền</th></tr></thead>
+                                                <tbody>
+                                                    @foreach (var r in sup.Receipts)
+                                                    {
+                                                        <tr>
+                                                            <td class="text-primary fw-semibold">@r.PurchaseReceiptID</td>
+                                                            <td>@r.ReceiptDate.ToString("dd/MM/yyyy")</td>
+                                                            <td class="text-muted">@r.PurchaseReceiptDetails.Count dòng</td>
+                                                            <td class="text-end">@Fmt(r.TotalAmount)</td>
+                                                        </tr>
+                                                    }
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                        <tfoot class="table-light fw-bold">
+                            <tr>
+                                <td colspan="3">Tổng</td>
+                                <td class="text-end" style="color:#0891b2;">@Fmt(Model.TotalImportCost)</td>
+                                <td class="no-print"></td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            }
+            else
+            {
+                <div class="text-center text-muted py-4">
+                    <i class="bi bi-inbox fs-2 d-block mb-2"></i>Không có phiếu nhập hàng nào trong @Model.MonthLabel
+                </div>
+            }
+        </div>
+    </div>
+
+</main>
+
+<div class="modal fade" id="dayModal" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content border-0 shadow-lg" style="border-radius:12px; overflow:hidden;">
+            <div id="dayModalContent">
+                <div class="modal-body text-center py-4"><div class="spinner-border text-success"></div></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    // ── Dữ liệu từng ngày ──────────────────────────────────────────────────
+    var days     = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.DailyRevenues.Select(d => d.Day)));
+    var revenues = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.DailyRevenues.Select(d => d.Revenue)));
+    var orders   = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.DailyRevenues.Select(d => d.OrderCount)));
+    var selYear  = @Model.SelectedYear;
+    var selMonth = @Model.SelectedMonth;
+
+    // Biểu đồ doanh thu từng ngày
+    var dailyOpts = {
+        series: [{ name: 'Doanh thu', data: revenues }],
+        chart: {
+            type: 'bar', height: 220,
+            toolbar: { show: false },
+            events: {
+                dataPointSelection: function(e, chart, opts) {
+                    var day = days[opts.dataPointIndex];
+                    showDayDetail(selYear, selMonth, day);
+                }
+            }
+        },
+        plotOptions: { bar: { borderRadius: 4, columnWidth: '60%' } },
+        colors: ['#087e50'],
+        dataLabels: { enabled: false },
+        xaxis: {
+            categories: days.map(d => 'Ng.' + d),
+            labels: { style: { fontSize: '10px' } }
+        },
+        yaxis: { labels: { formatter: v => (v/1000).toFixed(0) + 'k' } },
+        tooltip: {
+            custom: function({ series, seriesIndex, dataPointIndex }) {
+                var rev = series[seriesIndex][dataPointIndex];
+                var ord = orders[dataPointIndex];
+                return '<div style="padding:8px 12px;font-size:12px;">' +
+                    '<b>Ngày ' + days[dataPointIndex] + '</b><br/>' +
+                    'Doanh thu: <b>' + rev.toLocaleString('vi-VN') + '₫</b><br/>' +
+                    'Đơn hàng: <b>' + ord + '</b><br/>' +
+                    '<span style="color:#087e50;font-size:11px;">Click để xem chi tiết</span>' +
+                    '</div>';
+            }
+        }
+    };
+    new ApexCharts(document.querySelector("#dailyChart"), dailyOpts).render();
+
+    // Biểu đồ danh mục (donut)
+    @if (Model.CategoryRevenues.Any())
+    {
+        <text>
+        var catNames = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.CategoryRevenues.Select(c => c.CategoryName)));
+        var catRevs  = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.CategoryRevenues.Select(c => c.Revenue)));
+        var catOpts = {
+            series: catRevs,
+            labels: catNames,
+            chart: { type: 'donut', height: 220 },
+            colors: ['#087e50','#2563eb','#f59e0b','#dc2626','#8b5cf6','#0891b2','#ea580c'],
+            legend: { position: 'bottom', fontSize: '11px' },
+            dataLabels: { formatter: (val) => val.toFixed(1) + '%' },
+            plotOptions: { pie: { donut: { size: '60%' } } }
+        };
+        new ApexCharts(document.querySelector("#catPieChart"), catOpts).render();
+        </text>
+    }
+
+    // Form thêm chi phí AJAX
+    document.getElementById('expenseForm')?.addEventListener('submit', function(e) {
+        e.preventDefault();
+        var fd = new FormData(this);
+        fetch('/Admin/Report/AddExpense', { method: 'POST', body: fd })
+            .then(r => r.json())
+            .then(data => {
+                if (data.ok) location.reload();
+                else alert('Lỗi khi lưu chi phí');
+            });
+    });
+});
+
+function showDayDetail(year, month, day) {
+    var modal = new bootstrap.Modal(document.getElementById('dayModal'));
+    document.getElementById('dayModalContent').innerHTML =
+        '<div class="modal-body text-center py-4"><div class="spinner-border text-success"></div>' +
+        '<div class="text-muted mt-2">Đang tải ngày ' + day + '/' + month + '/' + year + '...</div></div>';
+    modal.show();
+    fetch('/Admin/Report/DailyDetail?year=' + year + '&month=' + month + '&day=' + day)
+        .then(r => r.text())
+        .then(html => { document.getElementById('dayModalContent').innerHTML = html; })
+        .catch(err => {
+            document.getElementById('dayModalContent').innerHTML =
+                '<div class="modal-body text-center py-4 text-danger">Lỗi: ' + err.message + '</div>' +
+                '<div class="modal-footer"><button class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Đóng</button></div>';
+        });
+}
+
+function deleteExpense(id) {
+    if (!confirm('Xóa khoản chi phí này?')) return;
+    var token = document.querySelector('input[name="__RequestVerificationToken"]')?.value ?? '';
+    fetch('/Admin/Report/DeleteExpense', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: 'id=' + id + '&__RequestVerificationToken=' + encodeURIComponent(token)
+    }).then(r => r.json()).then(d => { if (d.ok) location.reload(); });
+}
+</script>

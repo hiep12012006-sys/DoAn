@@ -7,16 +7,19 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using DoAn.Models;
 using DoAn.Models.ViewModels;
+using DoAn.Services;
 
 namespace DoAn.Controllers
 {
     public class CartController : Controller
     {
         private readonly DataContext _context;
+        private readonly PromotionService _promo;
 
-        public CartController(DataContext context)
+        public CartController(DataContext context, PromotionService promo)
         {
             _context = context;
+            _promo = promo;
         }
 
         // GET: /giohang
@@ -120,7 +123,7 @@ namespace DoAn.Controllers
             foreach (var item in model.Items)
             {
                 var product = await _context.Products.FindAsync(item.ProductId);
-                decimal unitPrice = product != null ? product.Price : item.Price;
+                decimal unitPrice = product != null ? await _promo.GetEffectivePriceAsync(product) : item.Price;
                 string pName = product != null ? product.ProductName : item.ProductName;
                 int qty = item.Quantity > 0 ? item.Quantity : 1;
                 decimal lineTotal = unitPrice * qty;
@@ -220,6 +223,24 @@ namespace DoAn.Controllers
             };
 
             _context.Orders.Add(order);
+            // Xóa các món đã mua khỏi giỏ hàng lưu trong CSDL (nếu đã đăng nhập)
+            if (User.Identity?.IsAuthenticated == true && orderUserId > 0)
+            {
+                var dbCart = await _context.Carts
+                    .Include(c => c.CartItems)
+                    .FirstOrDefaultAsync(c => c.UserID == orderUserId);
+                if (dbCart != null)
+                {
+                    var purchasedIds = orderItems.Select(oi => oi.ProductID).ToHashSet();
+                    var toRemove = dbCart.CartItems.Where(ci => purchasedIds.Contains(ci.ProductID)).ToList();
+                    if (toRemove.Any())
+                    {
+                        _context.CartItems.RemoveRange(toRemove);
+                        dbCart.UpdatedAt = DateTime.Now;
+                    }
+                }
+            }
+
             await _context.SaveChangesAsync();
 
             // 1. Gửi thông báo cho Admin (Đơn mới)

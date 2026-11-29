@@ -227,6 +227,7 @@
             .catch(() => {});
 
         renderCartPage();
+        window.addEventListener('cartSynced', renderCartPage);
     });
 
     function renderCartPage() {
@@ -446,8 +447,7 @@
 
     function clearEntireCart() {
         if (confirm('Bạn có chắc chắn muốn xóa tất cả sản phẩm khỏi giỏ hàng?')) {
-            localStorage.removeItem('taphoa_cart');
-            updateCartBadge();
+            saveCart([]);
             renderCartPage();
         }
     }

@@ -8,7 +8,7 @@
 
 <main id="main" class="main">
     <div class="pagetitle">
-        <h1>Quản lý Khuyến mãi & Flash Sale</h1>
+        <h1>Quản lý Khuyến mãi &amp; Flash Sale</h1>
         <nav>
             <ol class="breadcrumb">
                 <li class="breadcrumb-item"><a href="/Admin">Trang chủ</a></li>
@@ -48,6 +48,7 @@
                             <a href="/Admin/Promotions?status=active" class="btn @(ViewBag.CurrentStatus == "active" ? "btn-success" : "btn-outline-success")">Đang diễn ra</a>
                             <a href="/Admin/Promotions?status=upcoming" class="btn @(ViewBag.CurrentStatus == "upcoming" ? "btn-warning" : "btn-outline-warning")">Sắp diễn ra</a>
                             <a href="/Admin/Promotions?status=expired" class="btn @(ViewBag.CurrentStatus == "expired" ? "btn-secondary" : "btn-outline-secondary")">Đã kết thúc</a>
+                            <a href="/Admin/Promotions?status=off" class="btn @(ViewBag.CurrentStatus == "off" ? "btn-dark" : "btn-outline-dark")">Đang tắt</a>
                         </div>
 
                         <div class="table-responsive">
@@ -60,8 +61,9 @@
                                         <th style="width: 50px;">STT</th>
                                         <th>Tên chương trình</th>
                                         <th>Thời gian áp dụng</th>
-                                        <th class="text-center" style="width: 140px;">Số sản phẩm Sale</th>
-                                        <th class="text-center" style="width: 140px;">Trạng thái</th>
+                                        <th class="text-center" style="width: 130px;">Số sản phẩm Sale</th>
+                                        <th class="text-center" style="width: 120px;">Bật / Tắt</th>
+                                        <th class="text-center" style="width: 130px;">Trạng thái</th>
                                         <th class="text-center" style="width: 130px;">Thao tác</th>
                                     </tr>
                                 </thead>
@@ -72,11 +74,10 @@
                                         {
                                             var item = promoList[i];
                                             int prodCount = item.PromotionProducts?.Count ?? 0;
-                                            bool isActive = (item.StartAt <= now && item.EndAt >= now);
-                                            bool isUpcoming = (item.StartAt > now);
-                                            bool isExpired = (item.EndAt < now);
+                                            bool isRunning = item.IsActive && item.StartAt <= now && item.EndAt >= now;
+                                            bool isUpcoming = item.IsActive && item.StartAt > now;
 
-                                            <tr>
+                                            <tr class="@(item.IsActive ? "" : "table-light opacity-75")">
                                                 <td class="fw-bold text-muted text-center">@(i + 1)</td>
                                                 <td>
                                                     <a asp-action="Details" asp-route-id="@item.PromotionID" class="fw-bold text-primary fs-6 text-decoration-none">
@@ -98,7 +99,25 @@
                                                     </span>
                                                 </td>
                                                 <td class="text-center">
-                                                    @if (isActive)
+                                                    <form asp-action="ToggleStatus" asp-route-id="@item.PromotionID" method="post" class="d-inline-flex align-items-center justify-content-center gap-2 m-0">
+                                                        @Html.AntiForgeryToken()
+                                                        <div class="form-check form-switch m-0" style="padding-left: 2.5em;">
+                                                            <input class="form-check-input" type="checkbox" role="switch"
+                                                                   style="width: 2.4em; height: 1.25em; cursor: pointer;"
+                                                                   checked="@(item.IsActive ? "checked" : null)"
+                                                                   onchange="this.form.submit()"
+                                                                   title="Bấm để @(item.IsActive ? "tắt" : "bật") chương trình này" />
+                                                        </div>
+                                                    </form>
+                                                </td>
+                                                <td class="text-center">
+                                                    @if (!item.IsActive)
+                                                    {
+                                                        <span class="badge bg-dark" style="font-size: 12px; padding: 5px 10px;">
+                                                            <i class="bi bi-pause-circle me-1"></i>Đang tắt
+                                                        </span>
+                                                    }
+                                                    else if (isRunning)
                                                     {
                                                         <span class="badge bg-success" style="font-size: 12px; padding: 5px 10px;">
                                                             <i class="bi bi-lightning-fill me-1"></i>Đang diễn ra
@@ -137,7 +156,7 @@
                                     else
                                     {
                                         <tr>
-                                            <td colspan="6" class="text-center py-4 text-muted">
+                                            <td colspan="7" class="text-center py-4 text-muted">
                                                 <i class="bi bi-percent fs-3 d-block mb-1"></i>
                                                 Chưa có chương trình khuyến mãi nào.
                                             </td>

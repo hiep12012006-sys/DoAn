@@ -1,4 +1,5 @@
 @model IEnumerable<DoAn.Models.Products>
+@inject DoAn.Services.PromotionService PromoService
 
 @{
     ViewData["Title"] = "Trang chủ";
@@ -252,21 +253,28 @@
                     {
                         foreach (var item in bestSellers)
                         {
+                            var sale = await PromoService.GetSaleAsync(item.ProductID);
+                            var effectivePrice = sale?.SalePrice ?? item.Price;
+                            var discountPct = sale != null ? (int)Math.Round((item.Price - sale.SalePrice) / item.Price * 100) : 0;
                             <article class="product">
                                 <a class="pic" href="/sanpham/chitiet/@item.ProductID">
                                     <img src="@(string.IsNullOrEmpty(item.ImageURL) ? "https://via.placeholder.com/300x300?text=San+Pham" : item.ImageURL)" 
                                          alt="@item.ProductName" 
                                          onerror="this.src='https://via.placeholder.com/300x300?text=No+Img'" />
                                     <span class="tag">@(item.Category?.CategoryName ?? "Bán chạy")</span>
+                                    @if (sale != null)
+                                    {
+                                        <span style="position:absolute; top:10px; right:10px; background:#ee4d2d; color:#fff; border-radius:5px; padding:4px 8px; font-size:10px; font-weight:800;">SALE -@discountPct%</span>
+                                    }
                                 </a>
                                 <div class="info">
                                     <div class="muted">@(item.Category?.CategoryName ?? "Hàng tiêu dùng") · Bán lẻ</div>
                                     <a href="/sanpham/chitiet/@item.ProductID">
                                         <h3>@item.ProductName</h3>
                                     </a>
-                                    <div class="price">@item.Price.ToString("N0")đ</div>
+                                    <partial name="_ProductPrice" model="item" />
                                     <div class="muted">Có sẵn · Còn <b>@item.StockQuantity</b> @item.Unit</div>
-                                    <button type="button" class="btn small" onclick="addToCart(@item.ProductID, '@Html.Raw(item.ProductName.Replace("'", "\\'"))', @item.Price, '@(item.ImageURL ?? "")', '@(item.Unit ?? "")', 1)">+ Thêm vào giỏ</button>
+                                    <button type="button" class="btn small" onclick="addToCart(@item.ProductID, '@Html.Raw(item.ProductName.Replace("'", "\\'"))', @effectivePrice.ToString(System.Globalization.CultureInfo.InvariantCulture), '@(item.ImageURL ?? "")', '@(item.Unit ?? "")', 1)">+ Thêm vào giỏ</button>
                                 </div>
                             </article>
                         }
@@ -283,19 +291,25 @@
                     {
                         foreach (var item in Model)
                         {
+                            var sale = await PromoService.GetSaleAsync(item.ProductID);
+                            var discountPct = sale != null ? (int)Math.Round((item.Price - sale.SalePrice) / item.Price * 100) : 0;
                             <article class="product">
                                 <a class="pic" href="/sanpham/chitiet/@item.ProductID">
                                     <img src="@(string.IsNullOrEmpty(item.ImageURL) ? "https://via.placeholder.com/300x300?text=San+Pham" : item.ImageURL)" 
                                          alt="@item.ProductName" 
                                          onerror="this.src='https://via.placeholder.com/300x300?text=No+Img'" />
                                     <span class="tag" style="background:#e8f5e9; color:#2e7d32;">Mới nhất</span>
+                                    @if (sale != null)
+                                    {
+                                        <span style="position:absolute; top:10px; right:10px; background:#ee4d2d; color:#fff; border-radius:5px; padding:4px 8px; font-size:10px; font-weight:800;">SALE -@discountPct%</span>
+                                    }
                                 </a>
                                 <div class="info">
                                     <div class="muted">@(item.Category?.CategoryName ?? "Hàng thiết yếu") · Bán lẻ theo @item.Unit</div>
                                     <a href="/sanpham/chitiet/@item.ProductID">
                                         <h3>@item.ProductName</h3>
                                     </a>
-                                    <div class="price">@item.Price.ToString("N0")đ</div>
+                                    <partial name="_ProductPrice" model="item" />
                                     <div class="muted">Có sẵn · Còn <b>@item.StockQuantity</b> @item.Unit</div>
                                     <a class="btn small" href="/sanpham/chitiet/@item.ProductID">+ Xem chi tiết</a>
                                 </div>

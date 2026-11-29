@@ -48,6 +48,14 @@ namespace DoAn.Models
         [Display(Name = "Mô tả")]
         public string? Description { get; set; }
 
+        [Display(Name = "Hạn sử dụng")]
+        [DataType(DataType.Date)]
+        public DateTime? ExpiryDate { get; set; }
+
+        [StringLength(50)]
+        [Display(Name = "Mã vạch / SKU")]
+        public string? SKU { get; set; }
+
         // Navigation property
         [ForeignKey("CategoryID")]
         public virtual Category? Category { get; set; }
