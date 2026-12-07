@@ -1,0 +1,70 @@
+@model DoAn.Models.Slide
+
+<div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+<div class="row g-4">
+    <div class="col-md-7">
+        <div class="mb-3">
+            <label asp-for="Title" class="form-label fw-bold">Tiêu đề Slide <span class="text-danger">*</span></label>
+            <input asp-for="Title" class="form-control" placeholder="Vd: Thực phẩm tươi sạch mỗi ngày!" required />
+            <span asp-validation-for="Title" class="text-danger small"></span>
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="SubTitle" class="form-label fw-bold">Mô tả phụ</label>
+            <textarea asp-for="SubTitle" class="form-control" rows="2" placeholder="Vd: Giảm giá đến 30% cho các mặt hàng thiết yếu..."></textarea>
+            <span asp-validation-for="SubTitle" class="text-danger small"></span>
+        </div>
+
+        <div class="row g-3 mb-3">
+            <div class="col-md-8">
+                <label asp-for="Link" class="form-label fw-bold">Liên kết khi click</label>
+                <input asp-for="Link" class="form-control" placeholder="/sanpham" />
+            </div>
+            <div class="col-md-4">
+                <label asp-for="DisplayOrder" class="form-label fw-bold">Thứ tự hiển thị</label>
+                <input asp-for="DisplayOrder" type="number" min="1" class="form-control" />
+            </div>
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="Image" class="form-label fw-bold">Hoặc dán link ảnh (URL)</label>
+            <input asp-for="Image" id="slideImageUrl" class="form-control" placeholder="https://..." oninput="previewSlideUrl(this.value)" />
+            <small class="text-muted">Nếu chọn tải file ảnh ở bên phải, file tải lên sẽ được ưu tiên.</small>
+        </div>
+
+        <div class="form-check form-switch mt-3">
+            <input asp-for="IsActive" class="form-check-input" />
+            <label asp-for="IsActive" class="form-check-label fw-bold">Hiển thị ngoài trang chủ</label>
+        </div>
+    </div>
+
+    <div class="col-md-5">
+        <label class="form-label fw-bold">Xem trước / Tải ảnh từ máy</label>
+        <div class="border rounded p-3 text-center bg-light mb-3" style="min-height: 220px; display:flex; align-items:center; justify-content:center;">
+            <img id="slidePreview"
+                 src="@(string.IsNullOrWhiteSpace(Model.Image) ? "https://via.placeholder.com/400x200?text=Preview+Slide" : Model.Image)"
+                 alt="Preview"
+                 class="img-fluid rounded border shadow-sm"
+                 style="max-height: 200px; object-fit: cover;" />
+        </div>
+        <input type="file" name="ImageFile" accept="image/*" class="form-control form-control-sm" onchange="previewSlideFile(this)" />
+    </div>
+</div>
+
+<script>
+    function previewSlideUrl(url) {
+        if (url && url.trim()) {
+            document.getElementById('slidePreview').src = url.trim();
+        }
+    }
+    function previewSlideFile(input) {
+        if (input.files && input.files[0]) {
+            var reader = new FileReader();
+            reader.onload = function (e) {
+                document.getElementById('slidePreview').src = e.target.result;
+            };
+            reader.readAsDataURL(input.files[0]);
+        }
+    }
+</script>

@@ -16,6 +16,7 @@ builder.Services.AddDbContext<DataContext>(options =>
 
 // Dịch vụ tra cứu giá khuyến mãi đang hiệu lực (Flash Sale)
 builder.Services.AddScoped<DoAn.Services.PromotionService>();
+builder.Services.AddSingleton<DoAn.Services.VnPayService>();
 
 // Cấu hình Authentication bằng Cookie
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)

@@ -1,0 +1,139 @@
+@model IEnumerable<DoAn.Models.Slide>
+@{
+    ViewData["Title"] = "Quản lý Slide Banner";
+    Layout = "~/Areas/Admin/Views/Shared/_LayoutAdmin.cshtml";
+}
+
+<main id="main" class="main">
+    <div class="pagetitle d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+        <div>
+            <h1>Quản lý Slide Banner</h1>
+            <nav>
+                <ol class="breadcrumb mb-0">
+                    <li class="breadcrumb-item"><a href="/Admin">Trang chủ</a></li>
+                    <li class="breadcrumb-item active">Quản lý Slide</li>
+                </ol>
+            </nav>
+        </div>
+        <a asp-action="Create" class="btn btn-primary fw-bold">
+            <i class="bi bi-plus-circle me-1"></i> Thêm Slide mới
+        </a>
+    </div>
+
+    <section class="section">
+        @if (TempData["Success"] != null)
+        {
+            <div class="alert alert-success alert-dismissible fade show">
+                <i class="bi bi-check-circle me-1"></i> @TempData["Success"]
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        }
+
+        <div class="card shadow-sm border-0" style="border-radius:12px;">
+            <div class="card-body pt-3">
+                <form method="get" class="row g-2 mb-3">
+                    <div class="col-md-5 d-flex gap-2">
+                        <input type="text" name="search" class="form-control form-control-sm" value="@ViewBag.Search" placeholder="Tìm tiêu đề hoặc mô tả slide..." />
+                        <button type="submit" class="btn btn-sm btn-outline-primary"><i class="bi bi-search"></i> Tìm</button>
+                        @if (!string.IsNullOrEmpty(ViewBag.Search))
+                        {
+                            <a asp-action="Index" class="btn btn-sm btn-outline-secondary">Xóa lọc</a>
+                        }
+                    </div>
+                </form>
+
+                @Html.AntiForgeryToken()
+
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle" style="font-size:13px;">
+                        <thead class="table-light">
+                            <tr>
+                                <th class="text-center" style="width:70px;">Thứ tự</th>
+                                <th style="width:160px;">Hình ảnh</th>
+                                <th>Tiêu đề &amp; Mô tả phụ</th>
+                                <th>Liên kết</th>
+                                <th class="text-center" style="width:110px;">Hiển thị</th>
+                                <th class="text-center" style="width:110px;">Thao tác</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @if (!Model.Any())
+                            {
+                                <tr>
+                                    <td colspan="6" class="text-center text-muted py-4">Chưa có slide nào.</td>
+                                </tr>
+                            }
+                            else
+                            {
+                                foreach (var s in Model)
+                                {
+                                    <tr>
+                                        <td class="text-center fw-bold text-primary">#@(s.DisplayOrder ?? 0)</td>
+                                        <td>
+                                            @if (!string.IsNullOrWhiteSpace(s.Image))
+                                            {
+                                                <img src="@s.Image" alt="@s.Title" class="rounded border" style="width:140px; height:70px; object-fit:cover;" />
+                                            }
+                                            else
+                                            {
+                                                <div class="bg-light border rounded d-flex align-items-center justify-content-center text-muted" style="width:140px; height:70px;">
+                                                    <i class="bi bi-image fs-4"></i>
+                                                </div>
+                                            }
+                                        </td>
+                                        <td>
+                                            <div class="fw-bold text-dark" style="font-size:14px;">@s.Title</div>
+                                            <div class="text-muted small">@(string.IsNullOrWhiteSpace(s.SubTitle) ? "—" : s.SubTitle)</div>
+                                        </td>
+                                        <td>
+                                            <a href="@(s.Link ?? "#")" target="_blank" class="text-decoration-none small">
+                                                @(string.IsNullOrWhiteSpace(s.Link) ? "—" : s.Link)
+                                            </a>
+                                        </td>
+                                        <td class="text-center">
+                                            <div class="form-check form-switch d-inline-block">
+                                                <input class="form-check-input" type="checkbox" role="switch"
+                                                       checked="@(s.IsActive ? "checked" : null)"
+                                                       onchange="toggleSlideStatus(@s.SlideID, this)"
+                                                       style="cursor:pointer;" />
+                                            </div>
+                                        </td>
+                                        <td class="text-center">
+                                            <div class="d-inline-flex gap-1">
+                                                <a asp-action="Edit" asp-route-id="@s.SlideID" class="btn btn-sm btn-outline-warning" title="Chỉnh sửa">
+                                                    <i class="bi bi-pencil-square"></i>
+                                                </a>
+                                                <form asp-action="Delete" asp-route-id="@s.SlideID" method="post" class="d-inline"
+                                                      onsubmit="return confirm('Xóa slide [@s.Title]?');">
+                                                    @Html.AntiForgeryToken()
+                                                    <button type="submit" class="btn btn-sm btn-outline-danger" title="Xóa">
+                                                        <i class="bi bi-trash"></i>
+                                                    </button>
+                                                </form>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                }
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </section>
+</main>
+
+<script>
+    function toggleSlideStatus(id, el) {
+        var token = document.querySelector('input[name="__RequestVerificationToken"]')?.value || '';
+        fetch('/Admin/Slides/ToggleStatus/' + id, {
+            method: 'POST',
+            headers: { 'RequestVerificationToken': token }
+        })
+        .then(r => { if (!r.ok) throw new Error(); return r.json(); })
+        .catch(() => {
+            el.checked = !el.checked;
+            alert('Không thể cập nhật trạng thái slide.');
+        });
+    }
+</script>

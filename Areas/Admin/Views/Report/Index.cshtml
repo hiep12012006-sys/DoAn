@@ -58,6 +58,9 @@
                     <i class="bi bi-funnel-fill me-1"></i>Xem
                 </button>
             </form>
+            <a href="/Admin/Report/ExportExcel?year=@Model.SelectedYear&month=@Model.SelectedMonth" class="btn btn-sm btn-outline-success fw-bold no-print">
+                <i class="bi bi-file-earmark-excel me-1"></i>Xuất Excel
+            </a>
             <button onclick="window.print()" class="btn btn-sm btn-outline-dark fw-bold no-print">
                 <i class="bi bi-printer me-1"></i>In
             </button>

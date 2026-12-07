@@ -146,13 +146,43 @@
                         <i class="bi bi-cart-plus me-1"></i> Đặt mua ngay sản phẩm này
                     </button>
                 </div>
-                <a href="javascript:void(0)" onclick="unlockReviewTest()" style="font-size: 11px; color: #94a3b8; text-decoration: underline; display: block; margin-top: 12px;">
-                    [Mô phỏng mua thành công để test quyền đánh giá]
+                <a href="/sanpham" class="btn small secondary" style="font-weight: 600; text-decoration: none;">
+                    <i class="bi bi-bag me-1"></i> Tiếp tục mua sắm
                 </a>
             </div>
 
             <!-- Danh Sách Các Đánh Giá Của Khách Hàng -->
             <div id="reviewList" style="display: flex; flex-direction: column; gap: 20px;">
+                @{
+                    var dbReviews = ViewBag.Reviews as List<DoAn.Models.ProductReview> ?? new List<DoAn.Models.ProductReview>();
+                }
+                @foreach (var rv in dbReviews)
+                {
+                    var rvAuthor = rv.User?.FullName ?? "Khách hàng";
+                    var rvInit = rvAuthor.Length > 0 ? rvAuthor.Substring(0, 1).ToUpper() : "K";
+                    <div style="border-bottom: 1px solid #f1f5f9; padding-bottom: 18px; display: flex; gap: 15px;">
+                        <div style="width: 44px; height: 44px; border-radius: 50%; background: #dcfce7; color: #15803d; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 16px; flex-shrink: 0;">
+                            @rvInit
+                        </div>
+                        <div style="flex: 1;">
+                            <div style="font-size: 13px; font-weight: 700; color: #1e293b;">
+                                @rvAuthor <span style="font-weight: normal; color: #10b981; font-size: 12px; margin-left: 8px;"><i class="bi bi-patch-check-fill"></i> Đã mua hàng</span>
+                            </div>
+                            <div style="color: #ffc107; font-size: 13px; margin: 3px 0;">
+                                @for (int s = 1; s <= 5; s++)
+                                {
+                                    <i class="bi @(s <= rv.Rating ? "bi-star-fill" : "bi-star")"></i>
+                                }
+                            </div>
+                            <div style="font-size: 12px; color: #94a3b8; margin-bottom: 8px;">
+                                @rv.CreatedAt.ToString("dd-MM-yyyy HH:mm") | Phân loại hàng: @Model.Unit chuẩn
+                            </div>
+                            <div style="font-size: 14px; color: #334155; line-height: 1.6;">
+                                @rv.Comment
+                            </div>
+                        </div>
+                    </div>
+                }
                 
                 <!-- Review 1 -->
                 <div style="border-bottom: 1px solid #f1f5f9; padding-bottom: 18px; display: flex; gap: 15px;">
@@ -244,10 +274,10 @@
                 initStarPicker();
             });
 
+            var selectedRating = 5;
+
             function checkBuyerEligibility() {
-                var currentId = @Model.ProductID;
-                var purchasedList = JSON.parse(localStorage.getItem('taphoa_purchased_products') || '[]');
-                var hasBought = purchasedList.some(function(id) { return id == currentId; });
+                var hasBought = @(((bool)(ViewBag.CanReview ?? false)) ? "true" : "false");
 
                 var verifiedBox = document.getElementById('verifiedReviewBox');
                 var unverifiedNotice = document.getElementById('unverifiedReviewNotice');
@@ -260,29 +290,15 @@
                 }
             }
 
-            function unlockReviewTest() {
-                var currentId = @Model.ProductID;
-                var purchasedList = JSON.parse(localStorage.getItem('taphoa_purchased_products') || '[]');
-                if (!purchasedList.includes(currentId)) {
-                    purchasedList.push(currentId);
-                    localStorage.setItem('taphoa_purchased_products', JSON.stringify(purchasedList));
-                }
-                showToast('✓ Đã mô phỏng: Bạn đã mua thành công sản phẩm này! Khung đánh giá được kích hoạt.');
-                checkBuyerEligibility();
-            }
-
             function initStarPicker() {
                 var stars = document.querySelectorAll('#starPicker i');
                 var labels = {1: 'Rất tệ', 2: 'Không hài lòng', 3: 'Bình thường', 4: 'Hài lòng', 5: 'Tuyệt vời'};
                 stars.forEach(function(s) {
                     s.addEventListener('click', function() {
                         var val = parseInt(this.getAttribute('data-val'));
+                        selectedRating = val;
                         stars.forEach(function(star, idx) {
-                            if (idx < val) {
-                                star.className = 'bi bi-star-fill';
-                            } else {
-                                star.className = 'bi bi-star';
-                            }
+                            star.className = idx < val ? 'bi bi-star-fill' : 'bi bi-star';
                         });
                         var lbl = document.getElementById('starLabel');
                         if (lbl) lbl.innerText = labels[val] || 'Tuyệt vời';
@@ -295,41 +311,46 @@
                 var text = document.getElementById('reviewText').value.trim();
                 if (!text) return;
 
-                var author = '@(User.Identity?.Name ?? "Khách hàng")';
-                var initial = author.charAt(0).toUpperCase();
-                var now = new Date();
-                var dateStr = now.getDate() + '-' + (now.getMonth() + 1) + '-' + now.getFullYear() + ' ' + now.getHours() + ':' + String(now.getMinutes()).padStart(2, '0');
+                fetch('/sanpham/danhgia', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        productID: @Model.ProductID,
+                        rating: selectedRating,
+                        comment: text
+                    })
+                })
+                .then(async function(r) {
+                    var data = await r.json();
+                    if (!r.ok) throw new Error(data.message || 'Không thể gửi đánh giá');
+                    return data;
+                })
+                .then(function(data) {
+                    var author = data.author || 'Khách hàng';
+                    var initial = author.charAt(0).toUpperCase();
+                    var starsHtml = '';
+                    for (var i = 1; i <= 5; i++) {
+                        starsHtml += '<i class="bi ' + (i <= data.rating ? 'bi-star-fill' : 'bi-star') + '"></i> ';
+                    }
 
-                var newReviewHtml = `
-                    <div style="border-bottom: 1px solid #f1f5f9; padding-bottom: 18px; display: flex; gap: 15px; animation: fadeIn .3s;">
-                        <div style="width: 44px; height: 44px; border-radius: 50%; background: #dcfce7; color: #15803d; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 16px; flex-shrink: 0;">
-                            ${initial}
-                        </div>
-                        <div style="flex: 1;">
-                            <div style="font-size: 13px; font-weight: 700; color: #1e293b;">
-                                ${author} <span style="font-weight: normal; color: #10b981; font-size: 12px; margin-left: 8px;"><i class="bi bi-patch-check-fill"></i> Vừa đánh giá</span>
-                            </div>
-                            <div style="color: #ffc107; font-size: 13px; margin: 3px 0;">
-                                <i class="bi bi-star-fill"></i>
-                                <i class="bi bi-star-fill"></i>
-                                <i class="bi bi-star-fill"></i>
-                                <i class="bi bi-star-fill"></i>
-                                <i class="bi bi-star-fill"></i>
-                            </div>
-                            <div style="font-size: 12px; color: #94a3b8; margin-bottom: 8px;">
-                                ${dateStr} | Phân loại hàng: Mua lẻ
-                            </div>
-                            <div style="font-size: 14px; color: #334155; line-height: 1.6;">
-                                ${text}
-                            </div>
-                        </div>
-                    </div>
-                `;
+                    var newReviewHtml =
+                        '<div style="border-bottom: 1px solid #f1f5f9; padding-bottom: 18px; display: flex; gap: 15px;">' +
+                            '<div style="width: 44px; height: 44px; border-radius: 50%; background: #dcfce7; color: #15803d; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 16px; flex-shrink: 0;">' + initial + '</div>' +
+                            '<div style="flex: 1;">' +
+                                '<div style="font-size: 13px; font-weight: 700; color: #1e293b;">' + author + ' <span style="font-weight: normal; color: #10b981; font-size: 12px; margin-left: 8px;"><i class="bi bi-patch-check-fill"></i> Đã mua hàng</span></div>' +
+                                '<div style="color: #ffc107; font-size: 13px; margin: 3px 0;">' + starsHtml + '</div>' +
+                                '<div style="font-size: 12px; color: #94a3b8; margin-bottom: 8px;">' + data.createdAt + ' | Phân loại hàng: @Model.Unit chuẩn</div>' +
+                                '<div style="font-size: 14px; color: #334155; line-height: 1.6;">' + data.comment.replace(/</g, '&lt;') + '</div>' +
+                            '</div>' +
+                        '</div>';
 
-                var list = document.getElementById('reviewList');
-                list.insertAdjacentHTML('afterbegin', newReviewHtml);
-                document.getElementById('reviewText').value = '';
-                showToast('🎉 Cảm ơn bạn! Đánh giá của bạn đã được ghi nhận thành công.');
+                    document.getElementById('reviewList').insertAdjacentHTML('afterbegin', newReviewHtml);
+                    document.getElementById('reviewText').value = '';
+                    showToast('🎉 Cảm ơn bạn! Đánh giá đã được lưu thành công.');
+                })
+                .catch(function(err) {
+                    showToast('❌ ' + err.message);
+                });
             }
         </script>
 

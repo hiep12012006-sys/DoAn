@@ -1,0 +1,140 @@
+@model IEnumerable<DoAn.Models.User>
+@using DoAn.Models
+@{
+    ViewData["Title"] = "Quản lý Tài khoản & Khách hàng";
+    Layout = "~/Areas/Admin/Views/Shared/_LayoutAdmin.cshtml";
+    var roles = ViewBag.Roles as List<Role> ?? new List<Role>();
+    var orderCounts = ViewBag.OrderCounts as Dictionary<int, int> ?? new Dictionary<int, int>();
+    var orderTotals = ViewBag.OrderTotals as Dictionary<int, decimal> ?? new Dictionary<int, decimal>();
+    int? selRoleId = ViewBag.RoleId;
+    string? selStatus = ViewBag.Status;
+}
+
+<main id="main" class="main">
+    <div class="pagetitle d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+        <div>
+            <h1>Quản lý Tài khoản &amp; Khách hàng</h1>
+            <nav>
+                <ol class="breadcrumb mb-0">
+                    <li class="breadcrumb-item"><a href="/Admin">Trang chủ</a></li>
+                    <li class="breadcrumb-item active">Tài khoản</li>
+                </ol>
+            </nav>
+        </div>
+        <a asp-action="Create" class="btn btn-primary fw-bold">
+            <i class="bi bi-person-plus-fill me-1"></i> Tạo tài khoản mới
+        </a>
+    </div>
+
+    <section class="section">
+        @if (TempData["Success"] != null)
+        {
+            <div class="alert alert-success alert-dismissible fade show">
+                <i class="bi bi-check-circle me-1"></i> @TempData["Success"]
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        }
+        @if (TempData["Error"] != null)
+        {
+            <div class="alert alert-danger alert-dismissible fade show">
+                <i class="bi bi-exclamation-triangle me-1"></i> @TempData["Error"]
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        }
+
+        <div class="card shadow-sm border-0" style="border-radius:12px;">
+            <div class="card-body pt-3">
+                <form method="get" class="row g-2 align-items-center mb-3">
+                    <div class="col-md-4">
+                        <input type="text" name="search" class="form-control form-control-sm" value="@ViewBag.Search" placeholder="Tìm họ tên, username, email, SĐT..." />
+                    </div>
+                    <div class="col-md-3">
+                        <select name="roleId" class="form-select form-select-sm">
+                            <option value="">-- Tất cả vai trò --</option>
+                            @foreach (var r in roles)
+                            {
+                                <option value="@r.RoleID" selected="@(selRoleId == r.RoleID ? "selected" : null)">@r.RoleName</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <select name="status" class="form-select form-select-sm">
+                            <option value="">-- Trạng thái --</option>
+                            <option value="active" selected="@(selStatus == "active" ? "selected" : null)">Đang hoạt động</option>
+                            <option value="locked" selected="@(selStatus == "locked" ? "selected" : null)">Đã khóa</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3 d-flex gap-2">
+                        <button type="submit" class="btn btn-sm btn-outline-primary"><i class="bi bi-search me-1"></i>Lọc</button>
+                        <a asp-action="Index" class="btn btn-sm btn-outline-secondary">Đặt lại</a>
+                    </div>
+                </form>
+
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle" style="font-size:13px;">
+                        <thead class="table-light">
+                            <tr>
+                                <th>ID</th>
+                                <th>Họ và tên / Username</th>
+                                <th>Vai trò</th>
+                                <th>Liên hệ</th>
+                                <th class="text-center">Đơn đã mua</th>
+                                <th class="text-end">Tổng chi tiêu</th>
+                                <th class="text-center">Trạng thái</th>
+                                <th class="text-center">Thao tác</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var u in Model)
+                            {
+                                var roleName = u.Role?.RoleName ?? "Customer";
+                                var roleBadge = roleName == "Admin" ? "bg-danger" : roleName == "Staff" ? "bg-primary" : "bg-secondary";
+                                int oCount = orderCounts.GetValueOrDefault(u.UserID, 0);
+                                decimal oTotal = orderTotals.GetValueOrDefault(u.UserID, 0m);
+                                <tr>
+                                    <td class="text-muted fw-bold">#@u.UserID</td>
+                                    <td>
+                                        <div class="fw-bold text-dark">@u.FullName</div>
+                                        <div class="small text-muted">@@@(u.Username ?? "—")</div>
+                                    </td>
+                                    <td><span class="badge @roleBadge">@roleName</span></td>
+                                    <td>
+                                        <div><i class="bi bi-telephone text-muted me-1"></i>@(u.Phone ?? "—")</div>
+                                        <div class="small text-muted"><i class="bi bi-envelope me-1"></i>@(u.Email ?? "—")</div>
+                                    </td>
+                                    <td class="text-center fw-semibold">@oCount đơn</td>
+                                    <td class="text-end fw-bold text-success">@oTotal.ToString("N0")₫</td>
+                                    <td class="text-center">
+                                        @if (u.IsActive)
+                                        {
+                                            <span class="badge bg-success-subtle text-success border border-success">Hoạt động</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-danger-subtle text-danger border border-danger">Đã khóa</span>
+                                        }
+                                    </td>
+                                    <td class="text-center">
+                                        <div class="d-inline-flex gap-1">
+                                            <a asp-action="Edit" asp-route-id="@u.UserID" class="btn btn-sm btn-outline-warning" title="Sửa / Đổi quyền / Đổi mật khẩu">
+                                                <i class="bi bi-pencil-square"></i>
+                                            </a>
+                                            <form asp-action="ToggleActive" asp-route-id="@u.UserID" method="post" class="d-inline">
+                                                @Html.AntiForgeryToken()
+                                                <button type="submit" class="btn btn-sm @(u.IsActive ? "btn-outline-danger" : "btn-outline-success")"
+                                                        title="@(u.IsActive ? "Khóa tài khoản" : "Mở khóa tài khoản")"
+                                                        onclick="return confirm('@(u.IsActive ? "Khóa tài khoản này?" : "Mở khóa tài khoản này?")')">
+                                                    <i class="bi @(u.IsActive ? "bi-lock" : "bi-unlock")"></i>
+                                                </button>
+                                            </form>
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </section>
+</main>

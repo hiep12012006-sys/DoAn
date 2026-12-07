@@ -60,6 +60,12 @@ namespace DoAn.Controllers
                     return View(model);
                 }
 
+                if (!user.IsActive)
+                {
+                    ModelState.AddModelError(string.Empty, "Tài khoản của bạn đã bị khóa. Vui lòng liên hệ quản trị viên.");
+                    return View(model);
+                }
+
                 // Tạo danh sách Claims định danh người dùng
                 var claims = new List<Claim>
                 {

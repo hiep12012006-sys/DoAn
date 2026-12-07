@@ -331,4 +331,69 @@ public class ReportController : Controller
         await _db.SaveChangesAsync();
         return Json(new { ok = true });
     }
+
+    // ════════════════════════════════════════════════════════════════════════
+    //  XUẤT BÁO CÁO EXCEL (CSV UTF-8 BOM)
+    // ════════════════════════════════════════════════════════════════════════
+    public async Task<IActionResult> ExportExcel(int? year, int? month)
+    {
+        var now = DateTime.Now;
+        int selYear = year ?? now.Year;
+        int selMonth = month ?? now.Month;
+        if (selMonth < 1 || selMonth > 12) selMonth = now.Month;
+
+        var startDate = new DateTime(selYear, selMonth, 1, 0, 0, 0);
+        var endDate = new DateTime(selYear, selMonth, DateTime.DaysInMonth(selYear, selMonth), 23, 59, 59);
+
+        var orders = await _db.Orders
+            .Include(o => o.OrderItems).ThenInclude(oi => oi.Product)
+            .Where(o => o.OrderDate >= startDate && o.OrderDate <= endDate && o.Status != "Đã hủy")
+            .ToListAsync();
+
+        var expenses = await _db.MonthlyExpenses
+            .Where(e => e.Year == selYear && e.Month == selMonth)
+            .ToListAsync();
+
+        var receipts = await _db.PurchaseReceipts
+            .Where(r => r.ReceiptDate >= startDate && r.ReceiptDate <= endDate)
+            .ToListAsync();
+
+        decimal revenue = orders.Sum(o => o.TotalAmount);
+        decimal cogs = orders.SelectMany(o => o.OrderItems).Sum(oi => oi.Quantity * (oi.Product?.ImportPrice ?? 0m));
+        decimal grossProfit = revenue - cogs;
+        decimal fixedExp = expenses.Sum(e => e.Amount);
+        decimal netProfit = grossProfit - fixedExp;
+        decimal importCost = receipts.Sum(r => r.TotalAmount);
+
+        var sb = new System.Text.StringBuilder();
+        sb.AppendLine($"BAO CAO KINH DOANH THANG {selMonth}/{selYear}");
+        sb.AppendLine($"Tong so don hang,{orders.Count}");
+        sb.AppendLine($"Tong doanh thu,{revenue:0}");
+        sb.AppendLine($"Gia von hang ban,{cogs:0}");
+        sb.AppendLine($"Loi nhuan gop,{grossProfit:0}");
+        sb.AppendLine($"Chi phi co dinh,{fixedExp:0}");
+        sb.AppendLine($"Loi nhuan rong,{netProfit:0}");
+        sb.AppendLine($"Tien nhap kho,{importCost:0}");
+        sb.AppendLine();
+
+        sb.AppendLine("CHI TIET SAN PHAM BAN TRONG THANG");
+        sb.AppendLine("San pham,So luong ban,Doanh thu,Gia von,Lai gop");
+        var prodRows = orders.SelectMany(o => o.OrderItems)
+            .GroupBy(oi => oi.ProductID)
+            .Select(g =>
+            {
+                var first = g.First();
+                var name = (first.Product?.ProductName ?? first.ProductName).Replace("\"", "\"\"");
+                int qty = g.Sum(x => x.Quantity);
+                decimal rev = g.Sum(x => x.LineTotal);
+                decimal cost = qty * (first.Product?.ImportPrice ?? 0m);
+                return $"\"{name}\",{qty},{rev:0},{cost:0},{(rev - cost):0}";
+            });
+        foreach (var line in prodRows) sb.AppendLine(line);
+
+        var preamble = System.Text.Encoding.UTF8.GetPreamble();
+        var body = System.Text.Encoding.UTF8.GetBytes(sb.ToString());
+        var bytes = preamble.Concat(body).ToArray();
+        return File(bytes, "text/csv; charset=utf-8", $"BaoCao_T{selMonth}_{selYear}.csv");
+    }
 }

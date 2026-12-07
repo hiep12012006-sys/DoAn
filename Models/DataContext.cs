@@ -31,5 +31,6 @@ namespace DoAn.Models
         public DbSet<Cart> Carts { get; set; }
         public DbSet<CartItem> CartItems { get; set; }
         public DbSet<MonthlyExpense> MonthlyExpenses { get; set; }
+        public DbSet<ProductReview> ProductReviews { get; set; }
     }
 }

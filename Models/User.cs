@@ -38,6 +38,9 @@ namespace DoAn.Models
 
         public DateTime CreatedAt { get; set; } = DateTime.Now;
 
+        [Display(Name = "Trạng thái hoạt động")]
+        public bool IsActive { get; set; } = true;
+
         [ForeignKey("RoleID")]
         public virtual Role? Role { get; set; }
     }

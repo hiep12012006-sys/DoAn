@@ -1,0 +1,32 @@
+@model DoAn.Models.Slide
+@{
+    ViewData["Title"] = "Thêm Slide mới";
+    Layout = "~/Areas/Admin/Views/Shared/_LayoutAdmin.cshtml";
+}
+
+<main id="main" class="main">
+    <div class="pagetitle">
+        <h1>Thêm Slide mới</h1>
+        <nav>
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="/Admin">Trang chủ</a></li>
+                <li class="breadcrumb-item"><a asp-action="Index">Quản lý Slide</a></li>
+                <li class="breadcrumb-item active">Thêm mới</li>
+            </ol>
+        </nav>
+    </div>
+
+    <section class="section">
+        <div class="card shadow-sm border-0" style="border-radius:12px;">
+            <div class="card-body pt-4">
+                <form asp-action="Create" method="post" enctype="multipart/form-data">
+                    @await Html.PartialAsync("_SlideForm", Model)
+                    <div class="mt-4 d-flex gap-2">
+                        <button type="submit" class="btn btn-primary fw-bold"><i class="bi bi-save me-1"></i>Lưu Slide</button>
+                        <a asp-action="Index" class="btn btn-secondary">Hủy</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </section>
+</main>

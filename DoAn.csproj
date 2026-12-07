@@ -10,4 +10,8 @@
     <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.*" />
   </ItemGroup>
 
+  <Target Name="OpenChromeAfterRun" AfterTargets="Run">
+    <Exec Command="cmd /c start chrome http://localhost:5203" />
+  </Target>
+
 </Project>

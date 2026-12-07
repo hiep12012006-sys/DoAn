@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Security.Claims;
 using System.Threading.Tasks;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using DoAn.Models;
@@ -133,7 +135,81 @@ namespace DoAn.Controllers
                 .Take(4)
                 .ToListAsync();
 
+            // Đánh giá từ CSDL
+            var reviews = await _context.ProductReviews
+                .Include(r => r.User)
+                .Where(r => r.ProductID == id)
+                .OrderByDescending(r => r.CreatedAt)
+                .ToListAsync();
+            ViewBag.Reviews = reviews;
+
+            // Kiểm tra khách đã đăng nhập & từng mua thành công sản phẩm này chưa
+            bool canReview = false;
+            var userIdStr = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (int.TryParse(userIdStr, out int uid) && uid > 0)
+            {
+                canReview = await _context.OrderItems
+                    .Include(oi => oi.Order)
+                    .AnyAsync(oi => oi.ProductID == id
+                                    && oi.Order != null
+                                    && oi.Order.UserID == uid
+                                    && oi.Order.Status == "Hoàn thành");
+            }
+            ViewBag.CanReview = canReview;
+
             return View(product);
+        }
+
+        public class AddReviewRequest
+        {
+            public int ProductID { get; set; }
+            public int Rating { get; set; } = 5;
+            public string Comment { get; set; } = string.Empty;
+        }
+
+        [HttpPost]
+        [Authorize]
+        [Route("sanpham/danhgia")]
+        public async Task<IActionResult> AddReview([FromBody] AddReviewRequest req)
+        {
+            if (req == null || req.ProductID <= 0 || string.IsNullOrWhiteSpace(req.Comment))
+                return BadRequest(new { message = "Vui lòng nhập nội dung đánh giá." });
+
+            var userIdStr = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (!int.TryParse(userIdStr, out int uid) || uid <= 0)
+                return Unauthorized(new { message = "Vui lòng đăng nhập để đánh giá." });
+
+            bool hasBought = await _context.OrderItems
+                .Include(oi => oi.Order)
+                .AnyAsync(oi => oi.ProductID == req.ProductID
+                                && oi.Order != null
+                                && oi.Order.UserID == uid
+                                && oi.Order.Status == "Hoàn thành");
+
+            if (!hasBought)
+                return BadRequest(new { message = "Bạn cần hoàn thành ít nhất 1 đơn hàng chứa sản phẩm này để gửi đánh giá." });
+
+            int rating = Math.Clamp(req.Rating, 1, 5);
+            var review = new ProductReview
+            {
+                ProductID = req.ProductID,
+                UserID = uid,
+                Rating = rating,
+                Comment = req.Comment.Trim(),
+                CreatedAt = DateTime.Now
+            };
+
+            _context.ProductReviews.Add(review);
+            await _context.SaveChangesAsync();
+
+            return Ok(new
+            {
+                ok = true,
+                author = User.Identity?.Name ?? "Khách hàng",
+                rating = review.Rating,
+                comment = review.Comment,
+                createdAt = review.CreatedAt.ToString("dd-MM-yyyy HH:mm")
+            });
         }
     }
 }

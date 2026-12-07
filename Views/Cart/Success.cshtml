@@ -3,23 +3,40 @@
     ViewData["Title"] = "Đặt hàng thành công";
     Layout = "~/Views/Shared/_Layout.cshtml";
     bool isBankTransfer = Model.PaymentMethod.Contains("Chuyển khoản") || Model.PaymentMethod.Contains("VietQR");
+    string vnpayStatus = Context.Request.Query["vnpay"].ToString();
+    bool isVnPayFailed = vnpayStatus == "failed" || Model.Status == "Đã hủy";
 }
 
 <main>
     <div class="shell" style="max-width: 900px; margin: 40px auto;">
         
-        <!-- Hộp thông báo Đặt hàng thành công -->
+        <!-- Hộp thông báo Đặt hàng -->
         <div style="background: #fff; border-radius: 12px; border: 1px solid #e2e8f0; padding: 40px 30px; text-align: center; box-shadow: 0 4px 15px rgba(0,0,0,0.03);">
-            <div style="width: 75px; height: 75px; background: #dcfce7; color: #16a34a; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 38px; margin: 0 auto 20px;">
-                <i class="bi bi-check-lg"></i>
-            </div>
+            @if (isVnPayFailed)
+            {
+                <div style="width: 75px; height: 75px; background: #fee2e2; color: #dc2626; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 38px; margin: 0 auto 20px;">
+                    <i class="bi bi-x-lg"></i>
+                </div>
+                <h1 style="font-size: 26px; font-weight: 800; color: #dc2626; margin: 0 0 10px;">
+                    THANH TOÁN VNPAY KHÔNG THÀNH CÔNG
+                </h1>
+                <p style="font-size: 15px; color: #64748b; margin: 0 auto 25px; max-width: 550px; line-height: 1.5;">
+                    Giao dịch VNPay đã bị hủy hoặc chưa hoàn tất. Đơn hàng <strong>#@Model.OrderCode</strong> đã được hủy và hoàn lại số lượng tồn kho.
+                </p>
+            }
+            else
+            {
+                <div style="width: 75px; height: 75px; background: #dcfce7; color: #16a34a; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 38px; margin: 0 auto 20px;">
+                    <i class="bi bi-check-lg"></i>
+                </div>
 
-            <h1 style="font-size: 26px; font-weight: 800; color: #1e293b; margin: 0 0 10px;">
-                🎉 ĐẶT HÀNG THÀNH CÔNG!
-            </h1>
-            <p style="font-size: 15px; color: #64748b; margin: 0 auto 25px; max-width: 550px; line-height: 1.5;">
-                Cảm ơn bạn đã tin tưởng mua sắm tại <strong>Tạp Hóa Nhà Mình</strong>. Cửa hàng đang chuẩn bị đóng gói và sẽ giao đến bạn trong thời gian sớm nhất!
-            </p>
+                <h1 style="font-size: 26px; font-weight: 800; color: #1e293b; margin: 0 0 10px;">
+                    🎉 @(vnpayStatus == "success" ? "THANH TOÁN VNPAY & ĐẶT HÀNG THÀNH CÔNG!" : "ĐẶT HÀNG THÀNH CÔNG!")
+                </h1>
+                <p style="font-size: 15px; color: #64748b; margin: 0 auto 25px; max-width: 550px; line-height: 1.5;">
+                    Cảm ơn bạn đã tin tưởng mua sắm tại <strong>Tạp Hóa Nhà Mình</strong>. Cửa hàng đang chuẩn bị đóng gói và sẽ giao đến bạn trong thời gian sớm nhất!
+                </p>
+            }
 
             <div style="display: inline-block; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px 24px; margin-bottom: 30px;">
                 <span style="font-size: 13px; color: #64748b;">Mã đơn hàng:</span>

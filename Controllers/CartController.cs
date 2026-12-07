@@ -15,11 +15,13 @@ namespace DoAn.Controllers
     {
         private readonly DataContext _context;
         private readonly PromotionService _promo;
+        private readonly VnPayService _vnPay;
 
-        public CartController(DataContext context, PromotionService promo)
+        public CartController(DataContext context, PromotionService promo, VnPayService vnPay)
         {
             _context = context;
             _promo = promo;
+            _vnPay = vnPay;
         }
 
         // GET: /giohang
@@ -205,6 +207,8 @@ namespace DoAn.Controllers
             // Tạo mã đơn hàng độc nhất: DH + ngày tháng + số ngẫu nhiên
             string orderCode = $"DH{DateTime.Now:yyMMdd}{new Random().Next(100, 999)}";
 
+            bool isVnPay = (model.PaymentMethod ?? "").Contains("VNPay", StringComparison.OrdinalIgnoreCase);
+
             var order = new Order
             {
                 OrderCode = orderCode,
@@ -218,7 +222,7 @@ namespace DoAn.Controllers
                 ShippingFee = shippingFee,
                 TotalAmount = totalAmount,
                 Note = note,
-                Status = "Đang xử lý", // Khách vừa đặt, cửa hàng tiếp nhận và soạn đồ
+                Status = isVnPay ? "Chờ thanh toán" : "Đang xử lý",
                 OrderItems = orderItems
             };
 
@@ -273,14 +277,80 @@ namespace DoAn.Controllers
             }
             await _context.SaveChangesAsync();
 
+            string redirectUrl = $"/Cart/Success?id={order.OrderID}";
+            if (isVnPay)
+            {
+                string returnUrl = $"{Request.Scheme}://{Request.Host}/Cart/VnPayReturn";
+                redirectUrl = _vnPay.CreatePaymentUrl(HttpContext, order, returnUrl);
+            }
+
             return Json(new
             {
                 success = true,
                 orderId = order.OrderID,
                 orderCode = order.OrderCode,
                 totalAmount = order.TotalAmount,
-                redirectUrl = $"/Cart/Success?id={order.OrderID}"
+                redirectUrl = redirectUrl
             });
+        }
+
+        // GET: /Cart/VnPayReturn
+        [HttpGet]
+        public async Task<IActionResult> VnPayReturn()
+        {
+            if (!_vnPay.ValidateSignature(Request.Query))
+            {
+                TempData["Error"] = "Chữ ký giao dịch VNPay không hợp lệ.";
+                return RedirectToAction("Index", "Home");
+            }
+
+            var orderCode = Request.Query["vnp_TxnRef"].ToString();
+            var responseCode = Request.Query["vnp_ResponseCode"].ToString();
+            var transStatus = Request.Query["vnp_TransactionStatus"].ToString();
+            var transNo = Request.Query["vnp_TransactionNo"].ToString();
+
+            var order = await _context.Orders
+                .Include(o => o.OrderItems)
+                .FirstOrDefaultAsync(o => o.OrderCode == orderCode);
+
+            if (order == null)
+            {
+                return RedirectToAction("Index", "Home");
+            }
+
+            if (responseCode == "00" && transStatus == "00")
+            {
+                if (order.Status == "Chờ thanh toán")
+                {
+                    order.Status = "Đang xử lý";
+                    var payNote = $"[Đã thanh toán VNPay - Mã GD: {transNo}]";
+                    order.Note = string.IsNullOrWhiteSpace(order.Note) ? payNote : $"{order.Note} | {payNote}";
+                    await _context.SaveChangesAsync();
+                }
+                return Redirect($"/Cart/Success?id={order.OrderID}&vnpay=success");
+            }
+            else
+            {
+                if (order.Status == "Chờ thanh toán")
+                {
+                    // Hoàn lại tồn kho nếu giao dịch VNPay thất bại / khách hủy
+                    var productIds = order.OrderItems.Select(oi => oi.ProductID).Distinct().ToList();
+                    var products = await _context.Products.Where(p => productIds.Contains(p.ProductID)).ToDictionaryAsync(p => p.ProductID);
+                    foreach (var item in order.OrderItems)
+                    {
+                        if (products.TryGetValue(item.ProductID, out var prod))
+                        {
+                            prod.StockQuantity += item.Quantity;
+                        }
+                    }
+
+                    order.Status = "Đã hủy";
+                    var failNote = $"[Thanh toán VNPay thất bại / Đã hủy - Mã: {responseCode}]";
+                    order.Note = string.IsNullOrWhiteSpace(order.Note) ? failNote : $"{order.Note} | {failNote}";
+                    await _context.SaveChangesAsync();
+                }
+                return Redirect($"/Cart/Success?id={order.OrderID}&vnpay=failed");
+            }
         }
 
         // GET: /Cart/Success

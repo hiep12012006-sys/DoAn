@@ -1,0 +1,365 @@
+@model IEnumerable<DoAn.Models.Products>
+@using DoAn.Models
+@using DoAn.Services
+@{
+    ViewData["Title"] = "Bán hàng tại quầy (POS)";
+    Layout = "~/Areas/Admin/Views/Shared/_LayoutAdmin.cshtml";
+    var categories = ViewBag.Categories as List<Category> ?? new List<Category>();
+    var customers = ViewBag.Customers as List<User> ?? new List<User>();
+    var activeSales = ViewBag.ActiveSales as Dictionary<int, ActiveSale> ?? new Dictionary<int, ActiveSale>();
+}
+
+<style>
+    .pos-prod-card {
+        cursor: pointer;
+        border: 1px solid #e2e8f0;
+        border-radius: 10px;
+        transition: all .15s;
+        background: #fff;
+        height: 100%;
+    }
+    .pos-prod-card:hover {
+        border-color: #087e50;
+        box-shadow: 0 4px 12px rgba(8,126,80,0.12);
+        transform: translateY(-2px);
+    }
+    .pos-prod-card.out-of-stock {
+        opacity: .5;
+        cursor: not-allowed;
+    }
+    .pos-prod-img {
+        height: 90px;
+        width: 100%;
+        object-fit: cover;
+        border-radius: 8px 8px 0 0;
+        background: #f8fafc;
+    }
+</style>
+
+<main id="main" class="main">
+    <div class="pagetitle d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+        <div>
+            <h1 style="color:#087e50; font-weight:700;"><i class="bi bi-shop-window me-2"></i>Bán Hàng Tại Quầy (POS)</h1>
+            <nav><ol class="breadcrumb mb-0">
+                <li class="breadcrumb-item"><a href="/Admin">Trang chủ</a></li>
+                <li class="breadcrumb-item active">Bán hàng POS</li>
+            </ol></nav>
+        </div>
+        <a href="/Admin/Orders" class="btn btn-sm btn-outline-secondary">
+            <i class="bi bi-receipt me-1"></i> Lịch sử đơn hàng
+        </a>
+    </div>
+
+    <div class="row g-3">
+        <!-- Cột trái: Danh sách sản phẩm -->
+        <div class="col-lg-7">
+            <div class="card shadow-sm border-0" style="border-radius:12px;">
+                <div class="card-body pt-3">
+                    <div class="row g-2 mb-3">
+                        <div class="col-md-7">
+                            <div class="input-group input-group-sm">
+                                <span class="input-group-text bg-white"><i class="bi bi-upc-scan text-success"></i></span>
+                                <input type="text" id="posSearch" class="form-control" placeholder="Tìm tên sản phẩm hoặc quét mã SKU rồi Enter..." autofocus />
+                            </div>
+                        </div>
+                        <div class="col-md-5">
+                            <select id="posCatFilter" class="form-select form-select-sm">
+                                <option value="">-- Tất cả danh mục --</option>
+                                @foreach (var c in categories)
+                                {
+                                    <option value="@c.CategoryID">@c.CategoryName</option>
+                                }
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="row g-2" id="posProductGrid" style="max-height: 68vh; overflow-y: auto;">
+                        @foreach (var p in Model)
+                        {
+                            bool hasSale = activeSales.TryGetValue(p.ProductID, out var sale) && sale.SalePrice < p.Price;
+                            decimal effPrice = hasSale ? sale!.SalePrice : p.Price;
+                            <div class="col-6 col-sm-4 col-xl-3 pos-item"
+                                 data-id="@p.ProductID"
+                                 data-name="@p.ProductName.ToLower()"
+                                 data-sku="@((p.SKU ?? "").ToLower())"
+                                 data-cat="@p.CategoryID">
+                                <div class="pos-prod-card @(p.StockQuantity <= 0 ? "out-of-stock" : "")"
+                                     onclick="addPosItem(@p.ProductID, '@Html.Raw(p.ProductName.Replace("'", "\\'"))', @effPrice.ToString(System.Globalization.CultureInfo.InvariantCulture), @p.StockQuantity, '@Html.Raw((p.Unit ?? "Món").Replace("'", "\\'"))')">
+                                    @if (!string.IsNullOrEmpty(p.ImageURL))
+                                    {
+                                        <img src="@p.ImageURL" class="pos-prod-img" alt="@p.ProductName" />
+                                    }
+                                    else
+                                    {
+                                        <div class="pos-prod-img d-flex align-items-center justify-content-center text-muted">
+                                            <i class="bi bi-box-seam fs-3"></i>
+                                        </div>
+                                    }
+                                    <div class="p-2">
+                                        <div class="fw-bold text-dark" style="font-size:12px; line-height:1.3; height:32px; overflow:hidden;">@p.ProductName</div>
+                                        <div class="d-flex justify-content-between align-items-center mt-1">
+                                            <span class="fw-bold text-danger" style="font-size:13px;">@effPrice.ToString("N0")₫</span>
+                                            <span class="badge @(p.StockQuantity <= 0 ? "bg-danger" : p.StockQuantity <= 20 ? "bg-warning text-dark" : "bg-light text-dark border")" style="font-size:10px;">
+                                                Tồn: @p.StockQuantity
+                                            </span>
+                                        </div>
+                                        @if (hasSale)
+                                        {
+                                            <div class="small text-muted text-decoration-line-through" style="font-size:10px;">@p.Price.ToString("N0")₫</div>
+                                        }
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Cột phải: Hóa đơn & Thanh toán -->
+        <div class="col-lg-5">
+            <div class="card shadow-sm border-0" style="border-radius:12px;">
+                <div class="card-header text-white fw-bold d-flex justify-content-between align-items-center" style="background:#087e50; border-radius:12px 12px 0 0;">
+                    <span><i class="bi bi-cart-check me-2"></i>Hóa Đơn Tại Quầy</span>
+                    <button type="button" class="btn btn-sm btn-outline-light py-0" onclick="clearPosCart()">Làm mới</button>
+                </div>
+                <div class="card-body pt-3">
+                    @Html.AntiForgeryToken()
+
+                    <div class="mb-2">
+                        <label class="form-label small fw-bold mb-1">Khách hàng</label>
+                        <select id="posCustomerId" class="form-select form-select-sm">
+                            <option value="">Khách lẻ tại quầy</option>
+                            @foreach (var cust in customers)
+                            {
+                                <option value="@cust.UserID">@cust.FullName (@(cust.Phone ?? cust.Username))</option>
+                            }
+                        </select>
+                    </div>
+
+                    <div class="table-responsive border rounded mb-3" style="max-height: 260px; overflow-y: auto;">
+                        <table class="table table-sm align-middle mb-0" style="font-size:12.5px;">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Sản phẩm</th>
+                                    <th class="text-center" style="width:95px;">SL</th>
+                                    <th class="text-end">Thành tiền</th>
+                                    <th style="width:28px;"></th>
+                                </tr>
+                            </thead>
+                            <tbody id="posCartBody">
+                                <tr><td colspan="4" class="text-center text-muted py-4">Chưa chọn sản phẩm nào</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="bg-light p-3 rounded border mb-3">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="fw-bold">Tổng tiền thanh toán:</span>
+                            <span class="fs-4 fw-bold text-danger" id="posTotalDisplay">0₫</span>
+                        </div>
+
+                        <div class="mb-2">
+                            <label class="form-label small fw-bold mb-1">Phương thức thanh toán</label>
+                            <select id="posPaymentMethod" class="form-select form-select-sm" onchange="togglePosPaymentUI()">
+                                <option value="Tiền mặt tại quầy">Tiền mặt tại quầy</option>
+                                <option value="Chuyển khoản VietQR">Chuyển khoản VietQR</option>
+                            </select>
+                        </div>
+
+                        <div id="posCashBox">
+                            <div class="row g-2 align-items-center">
+                                <div class="col-6">
+                                    <label class="form-label small fw-bold mb-1">Tiền khách đưa (₫)</label>
+                                    <input type="number" id="posCashInput" class="form-control form-control-sm fw-bold" min="0" step="1000" oninput="calcPosChange()" />
+                                </div>
+                                <div class="col-6 text-end">
+                                    <div class="small text-muted">Tiền thừa trả khách</div>
+                                    <div class="fs-5 fw-bold text-success" id="posChangeDisplay">0₫</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div id="posQrBox" class="text-center mt-2" style="display:none;">
+                            <img id="posQrImg" src="" alt="VietQR" style="width:170px; border-radius:8px; border:1px solid #cbd5e1; background:#fff; padding:4px;" />
+                            <div class="small text-muted mt-1">Quét mã VietQR để thanh toán đúng số tiền</div>
+                        </div>
+                    </div>
+
+                    <button type="button" class="btn btn-success w-100 fw-bold py-2" style="background:#087e50; border-color:#087e50;" onclick="submitPosCheckout()">
+                        <i class="bi bi-printer me-1"></i> Thanh Toán &amp; In Hóa Đơn
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<script>
+    var posCart = [];
+
+    function filterPosProducts() {
+        var q = (document.getElementById('posSearch').value || '').trim().toLowerCase();
+        var cat = document.getElementById('posCatFilter').value;
+        var matched = [];
+
+        document.querySelectorAll('.pos-item').forEach(function (el) {
+            var name = el.getAttribute('data-name') || '';
+            var sku = el.getAttribute('data-sku') || '';
+            var itemCat = el.getAttribute('data-cat') || '';
+            var okText = !q || name.includes(q) || sku.includes(q);
+            var okCat = !cat || itemCat === cat;
+            el.style.display = (okText && okCat) ? '' : 'none';
+            if (okText && okCat) matched.push(el);
+        });
+        return matched;
+    }
+
+    document.getElementById('posSearch').addEventListener('input', filterPosProducts);
+    document.getElementById('posCatFilter').addEventListener('change', filterPosProducts);
+    document.getElementById('posSearch').addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            var matched = filterPosProducts();
+            if (matched.length === 1) {
+                matched[0].querySelector('.pos-prod-card')?.click();
+                this.value = '';
+                filterPosProducts();
+            }
+        }
+    });
+
+    function addPosItem(id, name, price, stock, unit) {
+        if (stock <= 0) {
+            alert('Sản phẩm [' + name + '] đã hết hàng!');
+            return;
+        }
+        var found = posCart.find(x => x.id === id);
+        if (found) {
+            if (found.qty + 1 > stock) {
+                alert('Vượt quá số lượng tồn kho (' + stock + ')');
+                return;
+            }
+            found.qty += 1;
+        } else {
+            posCart.push({ id: id, name: name, price: price, stock: stock, unit: unit, qty: 1 });
+        }
+        renderPosCart();
+    }
+
+    function updatePosQty(id, delta) {
+        var found = posCart.find(x => x.id === id);
+        if (!found) return;
+        found.qty += delta;
+        if (found.qty <= 0) posCart = posCart.filter(x => x.id !== id);
+        else if (found.qty > found.stock) found.qty = found.stock;
+        renderPosCart();
+    }
+
+    function removePosItem(id) {
+        posCart = posCart.filter(x => x.id !== id);
+        renderPosCart();
+    }
+
+    function clearPosCart() {
+        posCart = [];
+        document.getElementById('posCashInput').value = '';
+        renderPosCart();
+    }
+
+    function getPosTotal() {
+        return posCart.reduce((sum, x) => sum + (x.price * x.qty), 0);
+    }
+
+    function renderPosCart() {
+        var tbody = document.getElementById('posCartBody');
+        if (posCart.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="4" class="text-center text-muted py-4">Chưa chọn sản phẩm nào</td></tr>';
+        } else {
+            tbody.innerHTML = posCart.map(function (item) {
+                return '<tr>' +
+                    '<td><div class="fw-bold">' + item.name + '</div><div class="small text-muted">' + item.price.toLocaleString('vi-VN') + '₫ / ' + item.unit + '</div></td>' +
+                    '<td class="text-center">' +
+                        '<div class="btn-group btn-group-sm">' +
+                            '<button type="button" class="btn btn-outline-secondary py-0" onclick="updatePosQty(' + item.id + ', -1)">-</button>' +
+                            '<span class="px-2 fw-bold">' + item.qty + '</span>' +
+                            '<button type="button" class="btn btn-outline-secondary py-0" onclick="updatePosQty(' + item.id + ', 1)">+</button>' +
+                        '</div>' +
+                    '</td>' +
+                    '<td class="text-end fw-bold text-primary">' + (item.price * item.qty).toLocaleString('vi-VN') + '₫</td>' +
+                    '<td><button type="button" class="btn btn-sm btn-link text-danger p-0" onclick="removePosItem(' + item.id + ')"><i class="bi bi-x-lg"></i></button></td>' +
+                '</tr>';
+            }).join('');
+        }
+
+        var total = getPosTotal();
+        document.getElementById('posTotalDisplay').innerText = total.toLocaleString('vi-VN') + '₫';
+        calcPosChange();
+        updatePosQr(total);
+    }
+
+    function calcPosChange() {
+        var total = getPosTotal();
+        var cash = parseFloat(document.getElementById('posCashInput').value) || 0;
+        var change = cash > total ? (cash - total) : 0;
+        document.getElementById('posChangeDisplay').innerText = change.toLocaleString('vi-VN') + '₫';
+    }
+
+    function togglePosPaymentUI() {
+        var method = document.getElementById('posPaymentMethod').value;
+        var isQr = method.includes('VietQR');
+        document.getElementById('posCashBox').style.display = isQr ? 'none' : 'block';
+        document.getElementById('posQrBox').style.display = isQr ? 'block' : 'none';
+        updatePosQr(getPosTotal());
+    }
+
+    function updatePosQr(total) {
+        if (total <= 0) {
+            document.getElementById('posQrImg').src = '';
+            return;
+        }
+        document.getElementById('posQrImg').src =
+            'https://img.vietqr.io/image/MB-0387843935-compact2.png?amount=' + Math.round(total) + '&addInfo=POS_TAPHOA&accountName=TAP%20HOA%20NHA%20MINH';
+    }
+
+    function submitPosCheckout() {
+        if (posCart.length === 0) {
+            alert('Vui lòng chọn ít nhất 1 sản phẩm để thanh toán.');
+            return;
+        }
+
+        var method = document.getElementById('posPaymentMethod').value;
+        var total = getPosTotal();
+        var cash = parseFloat(document.getElementById('posCashInput').value) || total;
+        if (!method.includes('VietQR') && cash < total) {
+            if (!confirm('Tiền khách đưa (' + cash.toLocaleString('vi-VN') + '₫) nhỏ hơn tổng hóa đơn. Vẫn tiếp tục?'))
+                return;
+        }
+
+        var custIdVal = document.getElementById('posCustomerId').value;
+        var token = document.querySelector('input[name="__RequestVerificationToken"]')?.value || '';
+
+        fetch('/Admin/Pos/Checkout', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'RequestVerificationToken': token
+            },
+            body: JSON.stringify({
+                customerId: custIdVal ? parseInt(custIdVal) : null,
+                paymentMethod: method,
+                cashReceived: cash,
+                items: posCart.map(x => ({ productID: x.id, quantity: x.qty }))
+            })
+        })
+        .then(async r => {
+            var data = await r.json();
+            if (!r.ok) throw new Error(data.message || 'Lỗi thanh toán');
+            return data;
+        })
+        .then(data => {
+            window.location.href = '/Admin/Pos/Receipt/' + data.orderId + '?cash=' + cash;
+        })
+        .catch(err => alert(err.message));
+    }
+</script>
