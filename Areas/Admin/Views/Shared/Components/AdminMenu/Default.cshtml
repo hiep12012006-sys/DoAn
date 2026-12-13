@@ -32,6 +32,17 @@
         </li>
     }
 
+    @if (!Model.Any(m => string.Equals(m.ControllerName, "Reviews", StringComparison.OrdinalIgnoreCase)))
+    {
+        bool isReviewsActive = currentPath.StartsWith("/Admin/Reviews", StringComparison.OrdinalIgnoreCase);
+        <li class="nav-item">
+            <a class="nav-link @(isReviewsActive ? "" : "collapsed")" href="/Admin/Reviews">
+                <i class="bi bi-chat-square-text"></i>
+                <span>Quản lý bình luận</span>
+            </a>
+        </li>
+    }
+
     <li class="nav-heading">Hệ thống</li>
 
     <li class="nav-item">

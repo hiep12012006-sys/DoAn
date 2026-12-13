@@ -1,6 +1,9 @@
 @{
     ViewData["Title"] = "Hồ sơ cá nhân";
     var currentUser = ViewBag.CurrentUser as DoAn.Models.User;
+    var avatarUrl = ViewBag.AvatarUrl as string;
+    var displayAvatar = string.IsNullOrEmpty(avatarUrl) ? "/admin/assets/img/profile-img.jpg" : avatarUrl;
+    var activeTab = TempData["ProfileTab"]?.ToString() ?? "overview";
 }
 <main id="main" class="main">
 
@@ -15,17 +18,33 @@
       </nav>
     </div><!-- End Page Title -->
 
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            <i class="bi bi-check-circle me-1"></i> @TempData["Success"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            <i class="bi bi-exclamation-triangle me-1"></i> @TempData["Error"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
     <section class="section profile">
       <div class="row">
         <div class="col-xl-4">
 
           <div class="card">
-            <div class="card-body profile-card pt-4 d-flex flex-column align-items-center">
+            <div class="card-body profile-card pt-4 d-flex flex-column align-items-center text-center">
 
-              <img src="/admin/assets/img/profile-img.jpg" alt="Profile" class="rounded-circle">
-              <h2>@(currentUser?.FullName ?? "Quản trị viên")</h2>
+              <img src="@displayAvatar" alt="Profile" class="rounded-circle" style="width:120px;height:120px;object-fit:cover;border:3px solid #d1fae5;">
+              <h2 class="mt-3">@(currentUser?.FullName ?? "Quản trị viên")</h2>
               <h3>@(currentUser?.Role?.RoleName ?? "Admin")</h3>
-              <div class="social-links mt-2">
+              <div class="text-muted small mt-1">@(currentUser?.Email ?? "admin@taphoa247.vn")</div>
+              <div class="social-links mt-3">
                 <a href="#" class="facebook"><i class="bi bi-facebook"></i></a>
                 <a href="#" class="instagram"><i class="bi bi-instagram"></i></a>
                 <a href="#" class="linkedin"><i class="bi bi-linkedin"></i></a>
@@ -43,27 +62,23 @@
               <ul class="nav nav-tabs nav-tabs-bordered">
 
                 <li class="nav-item">
-                  <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#profile-overview">Tổng quan</button>
+                  <button class="nav-link @(activeTab == "overview" ? "active" : "")" data-bs-toggle="tab" data-bs-target="#profile-overview">Tổng quan</button>
                 </li>
 
                 <li class="nav-item">
-                  <button class="nav-link" data-bs-toggle="tab" data-bs-target="#profile-edit">Chỉnh sửa</button>
+                  <button class="nav-link @(activeTab == "edit" ? "active" : "")" data-bs-toggle="tab" data-bs-target="#profile-edit">Chỉnh sửa</button>
                 </li>
 
                 <li class="nav-item">
-                  <button class="nav-link" data-bs-toggle="tab" data-bs-target="#profile-settings">Cài đặt</button>
-                </li>
-
-                <li class="nav-item">
-                  <button class="nav-link" data-bs-toggle="tab" data-bs-target="#profile-change-password">Đổi mật khẩu</button>
+                  <button class="nav-link @(activeTab == "password" ? "active" : "")" data-bs-toggle="tab" data-bs-target="#profile-change-password">Đổi mật khẩu</button>
                 </li>
 
               </ul>
               <div class="tab-content pt-2">
 
-                <div class="tab-pane fade show active profile-overview" id="profile-overview">
+                <div class="tab-pane fade @(activeTab == "overview" ? "show active" : "") profile-overview" id="profile-overview">
                   <h5 class="card-title">Giới thiệu</h5>
-                  <p class="small fst-italic">Hệ thống quản lý bán hàng TapHoa247. Quản lý toàn diện sản phẩm, danh mục và dữ liệu cửa hàng trực tuyến.</p>
+                  <p class="small fst-italic">Hệ thống quản lý bán hàng TapHoa247. Quản lý toàn diện sản phẩm, danh mục, đơn hàng và đánh giá khách hàng.</p>
 
                   <h5 class="card-title">Thông tin chi tiết</h5>
 
@@ -79,22 +94,17 @@
 
                   <div class="row">
                     <div class="col-lg-3 col-md-4 label">Vai trò / Quyền</div>
-                    <div class="col-lg-9 col-md-8"><span class="badge bg-primary">@(currentUser?.Role?.RoleName ?? "Admin")</span></div>
+                    <div class="col-lg-9 col-md-8"><span class="badge bg-success">@(currentUser?.Role?.RoleName ?? "Admin")</span></div>
                   </div>
 
                   <div class="row">
-                    <div class="col-lg-3 col-md-4 label">Cơ quan / Cửa hàng</div>
+                    <div class="col-lg-3 col-md-4 label">Cửa hàng</div>
                     <div class="col-lg-9 col-md-8">TapHoa247</div>
                   </div>
 
                   <div class="row">
-                    <div class="col-lg-3 col-md-4 label">Quốc gia</div>
-                    <div class="col-lg-9 col-md-8">Việt Nam</div>
-                  </div>
-
-                  <div class="row">
                     <div class="col-lg-3 col-md-4 label">Số điện thoại</div>
-                    <div class="col-lg-9 col-md-8">@(currentUser?.Phone ?? "0987.654.321")</div>
+                    <div class="col-lg-9 col-md-8">@(currentUser?.Phone ?? "Chưa cập nhật")</div>
                   </div>
 
                   <div class="row">
@@ -104,167 +114,104 @@
 
                 </div>
 
-                <div class="tab-pane fade profile-edit pt-3" id="profile-edit">
+                <div class="tab-pane fade @(activeTab == "edit" ? "show active" : "") profile-edit pt-3" id="profile-edit">
 
                   <!-- Profile Edit Form -->
-                  <form>
+                  <form asp-area="Admin" asp-controller="Home" asp-action="UpdateProfile" method="post" enctype="multipart/form-data">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="removeAvatar" id="adminRemoveAvatar" value="false" />
+
                     <div class="row mb-3">
-                      <label for="profileImage" class="col-md-4 col-lg-3 col-form-label">Ảnh đại diện</label>
+                      <label for="adminAvatarInput" class="col-md-4 col-lg-3 col-form-label">Ảnh đại diện</label>
                       <div class="col-md-8 col-lg-9">
-                        <img src="/admin/assets/img/profile-img.jpg" alt="Profile">
-                        <div class="pt-2">
-                          <a href="#" class="btn btn-primary btn-sm" title="Tải ảnh mới"><i class="bi bi-upload"></i></a>
-                          <a href="#" class="btn btn-danger btn-sm" title="Xóa ảnh"><i class="bi bi-trash"></i></a>
+                        <img id="adminAvatarPreview" src="@displayAvatar" alt="Profile" class="rounded border" style="width:120px;height:120px;object-fit:cover;">
+                        <input type="file" name="avatarFile" id="adminAvatarInput" accept=".jpg,.jpeg,.png,.webp,.gif" class="d-none" />
+                        <div class="pt-2 d-flex align-items-center gap-2 flex-wrap">
+                          <button type="button" class="btn btn-success btn-sm" style="background:#059669;border-color:#059669;" onclick="document.getElementById('adminAvatarInput').click()" title="Tải ảnh mới từ máy">
+                            <i class="bi bi-upload me-1"></i> Chọn ảnh mới
+                          </button>
+                          <button type="button" class="btn btn-outline-danger btn-sm" onclick="resetAdminAvatar()" title="Xóa ảnh đại diện">
+                            <i class="bi bi-trash me-1"></i> Xóa ảnh
+                          </button>
+                          <span id="adminAvatarFileName" class="text-muted small">JPG, PNG, WEBP · tối đa 5MB</span>
                         </div>
                       </div>
                     </div>
 
                     <div class="row mb-3">
-                      <label for="fullName" class="col-md-4 col-lg-3 col-form-label">Họ và tên</label>
+                      <label class="col-md-4 col-lg-3 col-form-label">Tên đăng nhập</label>
                       <div class="col-md-8 col-lg-9">
-                        <input name="fullName" type="text" class="form-control" id="fullName" value="@(currentUser?.FullName ?? "Quản trị viên")">
+                        <input type="text" class="form-control bg-light" value="@(currentUser?.Username ?? "admin")" readonly>
                       </div>
                     </div>
 
                     <div class="row mb-3">
-                      <label for="about" class="col-md-4 col-lg-3 col-form-label">Giới thiệu</label>
+                      <label for="fullName" class="col-md-4 col-lg-3 col-form-label">Họ và tên <span class="text-danger">*</span></label>
                       <div class="col-md-8 col-lg-9">
-                        <textarea name="about" class="form-control" id="about" style="height: 100px">Hệ thống quản lý bán hàng TapHoa247. Quản trị viên phụ trách vận hành và cập nhật thông tin cửa hàng.</textarea>
-                      </div>
-                    </div>
-
-                    <div class="row mb-3">
-                      <label for="company" class="col-md-4 col-lg-3 col-form-label">Cửa hàng / Đơn vị</label>
-                      <div class="col-md-8 col-lg-9">
-                        <input name="company" type="text" class="form-control" id="company" value="TapHoa247">
-                      </div>
-                    </div>
-
-                    <div class="row mb-3">
-                      <label for="Job" class="col-md-4 col-lg-3 col-form-label">Chức vụ / Vai trò</label>
-                      <div class="col-md-8 col-lg-9">
-                        <input name="job" type="text" class="form-control" id="Job" value="@(currentUser?.Role?.RoleName ?? "Quản trị viên")">
-                      </div>
-                    </div>
-
-                    <div class="row mb-3">
-                      <label for="Country" class="col-md-4 col-lg-3 col-form-label">Quốc gia</label>
-                      <div class="col-md-8 col-lg-9">
-                        <input name="country" type="text" class="form-control" id="Country" value="Việt Nam">
-                      </div>
-                    </div>
-
-                    <div class="row mb-3">
-                      <label for="Address" class="col-md-4 col-lg-3 col-form-label">Địa chỉ</label>
-                      <div class="col-md-8 col-lg-9">
-                        <input name="address" type="text" class="form-control" id="Address" value="Thành phố Vinh, Nghệ An">
+                        <input name="fullName" type="text" class="form-control" id="fullName" value="@(currentUser?.FullName ?? "Quản trị viên")" required>
                       </div>
                     </div>
 
                     <div class="row mb-3">
                       <label for="Phone" class="col-md-4 col-lg-3 col-form-label">Số điện thoại</label>
                       <div class="col-md-8 col-lg-9">
-                        <input name="phone" type="text" class="form-control" id="Phone" value="@(currentUser?.Phone ?? "0987.654.321")">
+                        <input name="phone" type="text" class="form-control" id="Phone" value="@(currentUser?.Phone ?? "")" placeholder="Nhập số điện thoại...">
                       </div>
                     </div>
 
                     <div class="row mb-3">
                       <label for="Email" class="col-md-4 col-lg-3 col-form-label">Email</label>
                       <div class="col-md-8 col-lg-9">
-                        <input name="email" type="email" class="form-control" id="Email" value="@(currentUser?.Email ?? "admin@taphoa247.vn")">
+                        <input name="email" type="email" class="form-control" id="Email" value="@(currentUser?.Email ?? "")" placeholder="Nhập địa chỉ email...">
                       </div>
                     </div>
 
                     <div class="row mb-3">
-                      <label for="Facebook" class="col-md-4 col-lg-3 col-form-label">Trang Facebook</label>
+                      <label class="col-md-4 col-lg-3 col-form-label">Vai trò</label>
                       <div class="col-md-8 col-lg-9">
-                        <input name="facebook" type="text" class="form-control" id="Facebook" value="https://facebook.com/#">
-                      </div>
-                    </div>
-
-                    <div class="row mb-3">
-                      <label for="Instagram" class="col-md-4 col-lg-3 col-form-label">Trang Instagram</label>
-                      <div class="col-md-8 col-lg-9">
-                        <input name="instagram" type="text" class="form-control" id="Instagram" value="https://instagram.com/#">
+                        <input type="text" class="form-control bg-light" value="@(currentUser?.Role?.RoleName ?? "Admin")" readonly>
                       </div>
                     </div>
 
                     <div class="text-center">
-                      <button type="button" class="btn btn-primary">Lưu thay đổi</button>
+                      <button type="submit" class="btn btn-success px-4 fw-bold" style="background:#059669;border-color:#059669;">
+                        <i class="bi bi-save me-1"></i> Lưu thay đổi
+                      </button>
                     </div>
                   </form><!-- End Profile Edit Form -->
 
                 </div>
 
-                <div class="tab-pane fade pt-3" id="profile-settings">
-
-                  <!-- Settings Form -->
-                  <form>
-
-                    <div class="row mb-3">
-                      <label for="fullName" class="col-md-4 col-lg-3 col-form-label">Thông báo qua Email</label>
-                      <div class="col-md-8 col-lg-9">
-                        <div class="form-check">
-                          <input class="form-check-input" type="checkbox" id="changesMade" checked>
-                          <label class="form-check-label" for="changesMade">
-                            Có thay đổi đối với tài khoản của bạn
-                          </label>
-                        </div>
-                        <div class="form-check">
-                          <input class="form-check-input" type="checkbox" id="newProducts" checked>
-                          <label class="form-check-label" for="newProducts">
-                            Thông báo cập nhật sản phẩm & dịch vụ mới
-                          </label>
-                        </div>
-                        <div class="form-check">
-                          <input class="form-check-input" type="checkbox" id="proOffers">
-                          <label class="form-check-label" for="proOffers">
-                            Chương trình ưu đãi, khuyến mãi
-                          </label>
-                        </div>
-                        <div class="form-check">
-                          <input class="form-check-input" type="checkbox" id="securityNotify" checked disabled>
-                          <label class="form-check-label" for="securityNotify">
-                            Cảnh báo an toàn và bảo mật (Bắt buộc)
-                          </label>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div class="text-center">
-                      <button type="button" class="btn btn-primary">Lưu cài đặt</button>
-                    </div>
-                  </form><!-- End settings Form -->
-
-                </div>
-
-                <div class="tab-pane fade pt-3" id="profile-change-password">
+                <div class="tab-pane fade @(activeTab == "password" ? "show active" : "") pt-3" id="profile-change-password">
                   <!-- Change Password Form -->
-                  <form>
+                  <form asp-area="Admin" asp-controller="Home" asp-action="ChangePassword" method="post">
+                    @Html.AntiForgeryToken()
 
                     <div class="row mb-3">
                       <label for="currentPassword" class="col-md-4 col-lg-3 col-form-label">Mật khẩu hiện tại</label>
                       <div class="col-md-8 col-lg-9">
-                        <input name="password" type="password" class="form-control" id="currentPassword" placeholder="Nhập mật khẩu cũ">
+                        <input name="currentPassword" type="password" class="form-control" id="currentPassword" placeholder="Nhập mật khẩu cũ" required>
                       </div>
                     </div>
 
                     <div class="row mb-3">
                       <label for="newPassword" class="col-md-4 col-lg-3 col-form-label">Mật khẩu mới</label>
                       <div class="col-md-8 col-lg-9">
-                        <input name="newpassword" type="password" class="form-control" id="newPassword" placeholder="Nhập mật khẩu mới">
+                        <input name="newPassword" type="password" class="form-control" id="newPassword" placeholder="Tối thiểu 6 ký tự" minlength="6" required>
                       </div>
                     </div>
 
                     <div class="row mb-3">
                       <label for="renewPassword" class="col-md-4 col-lg-3 col-form-label">Xác nhận mật khẩu mới</label>
                       <div class="col-md-8 col-lg-9">
-                        <input name="renewpassword" type="password" class="form-control" id="renewPassword" placeholder="Nhập lại mật khẩu mới">
+                        <input name="confirmPassword" type="password" class="form-control" id="renewPassword" placeholder="Nhập lại mật khẩu mới" minlength="6" required>
                       </div>
                     </div>
 
                     <div class="text-center">
-                      <button type="button" class="btn btn-primary">Đổi mật khẩu</button>
+                      <button type="submit" class="btn btn-success px-4 fw-bold" style="background:#059669;border-color:#059669;">
+                        <i class="bi bi-shield-lock me-1"></i> Đổi mật khẩu
+                      </button>
                     </div>
                   </form><!-- End Change Password Form -->
 
@@ -280,3 +227,35 @@
     </section>
 
   </main>
+
+<script>
+    (function () {
+        var fileInput = document.getElementById('adminAvatarInput');
+        var previewImg = document.getElementById('adminAvatarPreview');
+        var fileLabel = document.getElementById('adminAvatarFileName');
+        var removeFlag = document.getElementById('adminRemoveAvatar');
+
+        if (fileInput) {
+            fileInput.addEventListener('change', function () {
+                var file = fileInput.files && fileInput.files[0];
+                if (!file) return;
+                if (removeFlag) removeFlag.value = 'false';
+                if (fileLabel) fileLabel.textContent = file.name + ' (' + Math.round(file.size / 1024) + ' KB)';
+                var reader = new FileReader();
+                reader.onload = function (e) {
+                    if (previewImg && e.target && e.target.result) {
+                        previewImg.src = e.target.result;
+                    }
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+
+        window.resetAdminAvatar = function () {
+            if (fileInput) fileInput.value = '';
+            if (removeFlag) removeFlag.value = 'true';
+            if (previewImg) previewImg.src = '/admin/assets/img/profile-img.jpg';
+            if (fileLabel) fileLabel.textContent = 'Sẽ xóa ảnh đại diện sau khi bấm Lưu thay đổi';
+        };
+    })();
+</script>

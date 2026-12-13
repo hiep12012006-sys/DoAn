@@ -1,9 +1,11 @@
 @using System.Security.Claims
 @using Microsoft.EntityFrameworkCore
 @inject DoAn.Models.DataContext _context
+@inject Microsoft.AspNetCore.Hosting.IWebHostEnvironment WebHostEnv
 @{
     var userIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
     int.TryParse(userIdClaim, out int currentUserId);
+    var customerAvatarUrl = currentUserId > 0 ? DoAn.Utilities.AvatarHelper.GetAvatarUrl(WebHostEnv, currentUserId) : null;
 
     var customerNotifs = currentUserId > 0
         ? await _context.Notifications
@@ -154,8 +156,16 @@
                     @if (User.Identity != null && User.Identity.IsAuthenticated)
                     {
                         var accountUrl = (User.IsInRole("Admin") || User.IsInRole("Staff")) ? "/Admin" : "/Account/Profile";
-                        <a href="@accountUrl" style="display:flex; align-items:center; gap:5px; font-weight:700;" title="@(User.IsInRole("Admin") ? "Đi đến trang Quản trị Admin" : "Xem trang cá nhân")">
-                            <i class="bi bi-person-circle" style="font-size:14px;"></i> @User.Identity.Name
+                        <a href="@accountUrl" style="display:flex; align-items:center; gap:6px; font-weight:700;" title="@(User.IsInRole("Admin") ? "Đi đến trang Quản trị Admin" : "Xem trang cá nhân")">
+                            @if (!string.IsNullOrEmpty(customerAvatarUrl))
+                            {
+                                <img src="@customerAvatarUrl" alt="Avatar" style="width:20px;height:20px;border-radius:50%;object-fit:cover;border:1px solid rgba(255,255,255,0.6);" />
+                            }
+                            else
+                            {
+                                <i class="bi bi-person-circle" style="font-size:14px;"></i>
+                            }
+                            @User.Identity.Name
                         </a>
                         <a href="/Account/Logout" style="color:#ffcdd2; margin-left:8px;" title="Đăng xuất">[Đăng xuất]</a>
                     }
@@ -210,6 +220,14 @@
         <div class="shell" style="margin-top: 16px;">
             <div style="background: #ecfdf5; color: #065f46; padding: 12px 18px; border-radius: 10px; border: 1px solid #a7f3d0; font-size: 14px; font-weight: 600;">
                 ✓ @TempData["Success"]
+            </div>
+        </div>
+    }
+    @if (TempData["Error"] != null)
+    {
+        <div class="shell" style="margin-top: 16px;">
+            <div style="background: #fef2f2; color: #b91c1c; padding: 12px 18px; border-radius: 10px; border: 1px solid #fecaca; font-size: 14px; font-weight: 600;">
+                ⚠ @TempData["Error"]
             </div>
         </div>
     }

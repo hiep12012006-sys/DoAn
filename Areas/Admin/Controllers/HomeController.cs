@@ -1,12 +1,18 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Security.Claims;
 using System.Threading.Tasks;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using DoAn.Areas.Admin.Models;
 using DoAn.Models;
+using DoAn.Utilities;
 
 namespace DoAn.Areas.Admin.Controllers;
 
@@ -15,10 +21,12 @@ namespace DoAn.Areas.Admin.Controllers;
 public class HomeController : Controller
 {
     private readonly DataContext _context;
+    private readonly IWebHostEnvironment _env;
 
-    public HomeController(DataContext context)
+    public HomeController(DataContext context, IWebHostEnvironment env)
     {
         _context = context;
+        _env = env;
     }
 
     public async Task<IActionResult> Index(int? year, int? fromMonth, int? toMonth)
@@ -156,12 +164,150 @@ public class HomeController : Controller
         return View(vm);
     }
 
+    private async Task<User?> GetCurrentAdminUserAsync()
+    {
+        int userId = AvatarHelper.GetCurrentUserId(User);
+        if (userId > 0)
+        {
+            var byId = await _context.Users.Include(u => u.Role).FirstOrDefaultAsync(u => u.UserID == userId);
+            if (byId != null) return byId;
+        }
+
+        var usernameClaim = User.FindFirstValue("Username");
+        var identityName = User.Identity?.Name;
+        return await _context.Users.Include(u => u.Role).FirstOrDefaultAsync(u =>
+            (!string.IsNullOrEmpty(usernameClaim) && u.Username == usernameClaim) ||
+            (!string.IsNullOrEmpty(identityName) && (u.Username == identityName || u.Email == identityName || u.FullName == identityName)));
+    }
+
+    private async Task RefreshUserClaimsAsync(User user)
+    {
+        var claims = new List<Claim>
+        {
+            new Claim(ClaimTypes.NameIdentifier, user.UserID.ToString()),
+            new Claim(ClaimTypes.Name, user.FullName),
+            new Claim("Username", user.Username ?? ""),
+            new Claim(ClaimTypes.Email, user.Email ?? ""),
+            new Claim(ClaimTypes.MobilePhone, user.Phone ?? ""),
+            new Claim(ClaimTypes.Role, user.Role?.RoleName ?? "Admin")
+        };
+
+        var authResult = await HttpContext.AuthenticateAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+        var props = authResult?.Properties ?? new AuthenticationProperties
+        {
+            IsPersistent = true,
+            ExpiresUtc = DateTimeOffset.UtcNow.AddDays(7)
+        };
+
+        await HttpContext.SignInAsync(
+            CookieAuthenticationDefaults.AuthenticationScheme,
+            new ClaimsPrincipal(new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme)),
+            props);
+    }
+
     public async Task<IActionResult> Profile()
     {
-        var username = User.Identity?.Name;
-        var user = await _context.Users.Include(u => u.Role).FirstOrDefaultAsync(u => u.Username == username || u.Email == username);
+        var user = await GetCurrentAdminUserAsync();
         ViewBag.CurrentUser = user;
+        ViewBag.AvatarUrl = user != null ? AvatarHelper.GetAvatarUrl(_env, user.UserID) : null;
         return View();
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> UpdateProfile(string fullName, string? phone, string? email, IFormFile? avatarFile, bool removeAvatar = false)
+    {
+        TempData["ProfileTab"] = "edit";
+        var user = await GetCurrentAdminUserAsync();
+        if (user == null)
+        {
+            TempData["Error"] = "Không tìm thấy thông tin tài khoản hiện tại.";
+            return RedirectToAction(nameof(Profile));
+        }
+
+        if (string.IsNullOrWhiteSpace(fullName))
+        {
+            TempData["Error"] = "Họ và tên không được để trống.";
+            return RedirectToAction(nameof(Profile));
+        }
+
+        var cleanEmail = string.IsNullOrWhiteSpace(email) ? null : email.Trim();
+        if (!string.IsNullOrEmpty(cleanEmail))
+        {
+            bool emailUsed = await _context.Users.AnyAsync(u => u.UserID != user.UserID && u.Email != null && u.Email.ToLower() == cleanEmail.ToLower());
+            if (emailUsed)
+            {
+                TempData["Error"] = "Email này đã được sử dụng bởi tài khoản khác.";
+                return RedirectToAction(nameof(Profile));
+            }
+        }
+
+        if (removeAvatar)
+        {
+            AvatarHelper.DeleteAvatar(_env, user.UserID);
+        }
+        else if (avatarFile != null && avatarFile.Length > 0)
+        {
+            var saveRes = await AvatarHelper.SaveAvatarAsync(_env, user.UserID, avatarFile);
+            if (!saveRes.Success)
+            {
+                TempData["Error"] = saveRes.ErrorMessage ?? "Không thể tải ảnh lên.";
+                return RedirectToAction(nameof(Profile));
+            }
+        }
+
+        user.FullName = fullName.Trim();
+        user.Phone = string.IsNullOrWhiteSpace(phone) ? null : phone.Trim();
+        user.Email = cleanEmail;
+        await _context.SaveChangesAsync();
+        await RefreshUserClaimsAsync(user);
+
+        TempData["Success"] = "Cập nhật hồ sơ cá nhân và ảnh đại diện thành công!";
+        return RedirectToAction(nameof(Profile));
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ChangePassword(string currentPassword, string newPassword, string confirmPassword)
+    {
+        TempData["ProfileTab"] = "password";
+        var user = await GetCurrentAdminUserAsync();
+        if (user == null)
+        {
+            TempData["Error"] = "Không tìm thấy tài khoản.";
+            return RedirectToAction(nameof(Profile));
+        }
+
+        if (string.IsNullOrEmpty(currentPassword) || string.IsNullOrEmpty(newPassword))
+        {
+            TempData["Error"] = "Vui lòng nhập đầy đủ mật khẩu hiện tại và mật khẩu mới.";
+            return RedirectToAction(nameof(Profile));
+        }
+
+        var currentHash = SecurityHelper.HashMD5(currentPassword);
+        if (user.PasswordHash != currentHash && user.PasswordHash != currentPassword)
+        {
+            TempData["Error"] = "Mật khẩu hiện tại không chính xác.";
+            return RedirectToAction(nameof(Profile));
+        }
+
+        if (newPassword.Length < 6)
+        {
+            TempData["Error"] = "Mật khẩu mới phải có ít nhất 6 ký tự.";
+            return RedirectToAction(nameof(Profile));
+        }
+
+        if (newPassword != confirmPassword)
+        {
+            TempData["Error"] = "Xác nhận mật khẩu mới không khớp.";
+            return RedirectToAction(nameof(Profile));
+        }
+
+        user.PasswordHash = SecurityHelper.HashMD5(newPassword);
+        await _context.SaveChangesAsync();
+
+        TempData["Success"] = "Đổi mật khẩu thành công!";
+        return RedirectToAction(nameof(Profile));
     }
 
     public IActionResult Faq() => View();
