@@ -93,7 +93,8 @@
                         foreach (var item in Model)
                         {
                             var sale = await PromoService.GetSaleAsync(item.ProductID);
-                            var discountPct = sale != null ? (int)Math.Round((item.Price - sale.SalePrice) / item.Price * 100) : 0;
+                            var effectivePrice = sale?.SalePrice ?? item.Price;
+                            var discountPct = sale != null && item.Price > 0 ? (int)Math.Round((item.Price - sale.SalePrice) / item.Price * 100) : 0;
                             <article class="product">
                                 <a class="pic" href="/sanpham/chitiet/@item.ProductID">
                                     <img src="@(string.IsNullOrEmpty(item.ImageURL) ? "https://via.placeholder.com/300x300?text=San+Pham" : item.ImageURL)" 
@@ -102,7 +103,7 @@
                                     <span class="tag">@(item.Category?.CategoryName ?? "Hàng thiết yếu")</span>
                                     @if (sale != null)
                                     {
-                                        <span style="position:absolute; top:10px; right:10px; background:#ee4d2d; color:#fff; border-radius:5px; padding:4px 8px; font-size:10px; font-weight:800;">SALE -@discountPct%</span>
+                                        <span style="position:absolute; top:10px; right:10px; background:#dc2626; color:#fff; border-radius:5px; padding:4px 8px; font-size:10px; font-weight:800;">SALE -@discountPct%</span>
                                     }
                                 </a>
                                 <div class="info">
@@ -121,7 +122,19 @@
                                             <span style="color: #dc3545; font-weight: bold;">Tạm hết hàng</span>
                                         }
                                     </div>
-                                    <a class="btn small" href="/sanpham/chitiet/@item.ProductID">+ Xem chi tiết</a>
+                                    @if (item.StockQuantity > 0)
+                                    {
+                                        <button type="button" class="btn small"
+                                                data-add-cart="@item.ProductID"
+                                                data-name="@item.ProductName"
+                                                data-price="@effectivePrice.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                                                data-image="@(item.ImageURL ?? "")"
+                                                data-unit="@(item.Unit ?? "Gói")">+ Thêm vào giỏ</button>
+                                    }
+                                    else
+                                    {
+                                        <button type="button" class="btn small" disabled>Hết hàng</button>
+                                    }
                                 </div>
                             </article>
                         }

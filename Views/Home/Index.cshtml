@@ -43,15 +43,18 @@
                             for (int i = 0; i < slides.Count; i++)
                             {
                                 var s = slides[i];
+                                var heroHref = (!string.IsNullOrWhiteSpace(s.Link)
+                                    && (s.Link.StartsWith("/") || s.Link.StartsWith("http://") || s.Link.StartsWith("https://")))
+                                    ? s.Link : "/sanpham";
                                 <section class="hero hero-slide @(i == 0 ? "active" : "")" data-index="@i">
                                     <div class="copy">
-                                        <div class="eyebrow">TẠP HÓA GIA ĐÌNH · HÀNG THIẾT YẾU</div>
+                                        <div class="eyebrow">TAPHOA247 · HÀNG THIẾT YẾU MỖI NGÀY</div>
                                         <h1>@(s.Title ?? "Tạp hóa đầu ngõ, đặt hàng tiện khỏi phải chạy đi.")</h1>
                                         <p>@(s.SubTitle ?? "Mì gói, nước ngọt, bánh kẹo, dầu ăn, bột giặt và đủ thứ đồ dùng trong nhà. Mua lẻ hay mua theo thùng đều tiện, giao nhanh tận nhà.")</p>
-                                        <a class="btn" href="@(string.IsNullOrEmpty(s.Link) ? "/sanpham" : s.Link)">Mua sắm ngay →</a>
+                                        <a class="btn" href="@heroHref">Mua sắm ngay →</a>
                                     </div>
                                     <img src="@(string.IsNullOrEmpty(s.Image) ? (i % 2 == 0 ? "https://images.unsplash.com/photo-1604719312566-8912e9227c6a?w=1000&q=85" : "https://images.unsplash.com/photo-1578916171728-46686eac8d58?w=1000&q=85") : s.Image)" 
-                                         alt="@(s.Title ?? "Tạp Hóa Nhà Mình")" 
+                                         alt="@(s.Title ?? "TapHoa247")" 
                                          onerror="this.src='@(i % 2 == 0 ? "https://images.unsplash.com/photo-1604719312566-8912e9227c6a?w=1000&q=85" : "https://images.unsplash.com/photo-1578916171728-46686eac8d58?w=1000&q=85")'" />
                                 </section>
                             }
@@ -60,12 +63,12 @@
                         {
                             <section class="hero hero-slide active" data-index="0">
                                 <div class="copy">
-                                    <div class="eyebrow">TẠP HÓA GIA ĐÌNH · HÀNG THIẾT YẾU</div>
+                                    <div class="eyebrow">TAPHOA247 · HÀNG THIẾT YẾU MỖI NGÀY</div>
                                     <h1>Tạp hóa đầu ngõ, đặt hàng tiện khỏi phải chạy đi.</h1>
                                     <p>Mì gói, nước ngọt, bánh kẹo, dầu ăn, bột giặt và đủ thứ đồ dùng trong nhà. Mua lẻ hay mua theo thùng đều tiện, giao nhanh tận nhà.</p>
                                     <a class="btn" href="/sanpham">Mua sắm ngay →</a>
                                 </div>
-                                <img src="https://images.unsplash.com/photo-1604719312566-8912e9227c6a?w=1000&q=85" alt="Tạp Hóa Nhà Mình" />
+                                <img src="https://images.unsplash.com/photo-1604719312566-8912e9227c6a?w=1000&q=85" alt="TapHoa247" />
                             </section>
                         }
                     </div>
@@ -94,8 +97,8 @@
                     .hero-slider-container {
                         position: relative;
                         overflow: hidden;
-                        border-radius: 12px;
-                        box-shadow: 0 4px 15px rgba(0,0,0,0.04);
+                        border-radius: 16px;
+                        box-shadow: 0 6px 20px rgba(15, 23, 42, 0.05);
                     }
                     .hero-slides-wrapper {
                         position: relative;
@@ -135,7 +138,7 @@
                         box-shadow: 0 3px 8px rgba(0,0,0,0.15);
                     }
                     .hero-nav:hover {
-                        background: #087e50;
+                        background: #059669;
                         color: #fff;
                         transform: translateY(-50%) scale(1.08);
                     }
@@ -255,16 +258,16 @@
                         {
                             var sale = await PromoService.GetSaleAsync(item.ProductID);
                             var effectivePrice = sale?.SalePrice ?? item.Price;
-                            var discountPct = sale != null ? (int)Math.Round((item.Price - sale.SalePrice) / item.Price * 100) : 0;
+                            var discountPct = sale != null && item.Price > 0 ? (int)Math.Round((item.Price - sale.SalePrice) / item.Price * 100) : 0;
                             <article class="product">
                                 <a class="pic" href="/sanpham/chitiet/@item.ProductID">
-                                    <img src="@(string.IsNullOrEmpty(item.ImageURL) ? "https://via.placeholder.com/300x300?text=San+Pham" : item.ImageURL)" 
+                                    <img src="@(string.IsNullOrEmpty(item.ImageURL) ? "https://images.unsplash.com/photo-1542838132-92c53300491e?w=600&q=80" : item.ImageURL)" 
                                          alt="@item.ProductName" 
-                                         onerror="this.src='https://via.placeholder.com/300x300?text=No+Img'" />
+                                         onerror="this.src='https://images.unsplash.com/photo-1542838132-92c53300491e?w=600&q=80'" />
                                     <span class="tag">@(item.Category?.CategoryName ?? "Bán chạy")</span>
                                     @if (sale != null)
                                     {
-                                        <span style="position:absolute; top:10px; right:10px; background:#ee4d2d; color:#fff; border-radius:5px; padding:4px 8px; font-size:10px; font-weight:800;">SALE -@discountPct%</span>
+                                        <span style="position:absolute; top:10px; right:10px; background:#dc2626; color:#fff; border-radius:5px; padding:4px 8px; font-size:10px; font-weight:800;">SALE -@discountPct%</span>
                                     }
                                 </a>
                                 <div class="info">
@@ -274,10 +277,26 @@
                                     </a>
                                     <partial name="_ProductPrice" model="item" />
                                     <div class="muted">Có sẵn · Còn <b>@item.StockQuantity</b> @item.Unit</div>
-                                    <button type="button" class="btn small" onclick="addToCart(@item.ProductID, '@Html.Raw(item.ProductName.Replace("'", "\\'"))', @effectivePrice.ToString(System.Globalization.CultureInfo.InvariantCulture), '@(item.ImageURL ?? "")', '@(item.Unit ?? "")', 1)">+ Thêm vào giỏ</button>
+                                    @if (item.StockQuantity > 0)
+                                    {
+                                        <button type="button" class="btn small"
+                                                data-add-cart="@item.ProductID"
+                                                data-name="@item.ProductName"
+                                                data-price="@effectivePrice.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                                                data-image="@(item.ImageURL ?? "")"
+                                                data-unit="@(item.Unit ?? "Gói")">+ Thêm vào giỏ</button>
+                                    }
+                                    else
+                                    {
+                                        <button type="button" class="btn small" disabled>Hết hàng</button>
+                                    }
                                 </div>
                             </article>
                         }
+                    }
+                    else
+                    {
+                        <p class="empty">Hiện chưa có sản phẩm nổi bật. <a class="link" href="/sanpham">Xem tất cả sản phẩm →</a></p>
                     }
                 </div>
 
@@ -292,16 +311,17 @@
                         foreach (var item in Model)
                         {
                             var sale = await PromoService.GetSaleAsync(item.ProductID);
-                            var discountPct = sale != null ? (int)Math.Round((item.Price - sale.SalePrice) / item.Price * 100) : 0;
+                            var effectivePrice = sale?.SalePrice ?? item.Price;
+                            var discountPct = sale != null && item.Price > 0 ? (int)Math.Round((item.Price - sale.SalePrice) / item.Price * 100) : 0;
                             <article class="product">
                                 <a class="pic" href="/sanpham/chitiet/@item.ProductID">
-                                    <img src="@(string.IsNullOrEmpty(item.ImageURL) ? "https://via.placeholder.com/300x300?text=San+Pham" : item.ImageURL)" 
+                                    <img src="@(string.IsNullOrEmpty(item.ImageURL) ? "https://images.unsplash.com/photo-1542838132-92c53300491e?w=600&q=80" : item.ImageURL)" 
                                          alt="@item.ProductName" 
-                                         onerror="this.src='https://via.placeholder.com/300x300?text=No+Img'" />
+                                         onerror="this.src='https://images.unsplash.com/photo-1542838132-92c53300491e?w=600&q=80'" />
                                     <span class="tag" style="background:#e8f5e9; color:#2e7d32;">Mới nhất</span>
                                     @if (sale != null)
                                     {
-                                        <span style="position:absolute; top:10px; right:10px; background:#ee4d2d; color:#fff; border-radius:5px; padding:4px 8px; font-size:10px; font-weight:800;">SALE -@discountPct%</span>
+                                        <span style="position:absolute; top:10px; right:10px; background:#dc2626; color:#fff; border-radius:5px; padding:4px 8px; font-size:10px; font-weight:800;">SALE -@discountPct%</span>
                                     }
                                 </a>
                                 <div class="info">
@@ -311,10 +331,26 @@
                                     </a>
                                     <partial name="_ProductPrice" model="item" />
                                     <div class="muted">Có sẵn · Còn <b>@item.StockQuantity</b> @item.Unit</div>
-                                    <a class="btn small" href="/sanpham/chitiet/@item.ProductID">+ Xem chi tiết</a>
+                                    @if (item.StockQuantity > 0)
+                                    {
+                                        <button type="button" class="btn small"
+                                                data-add-cart="@item.ProductID"
+                                                data-name="@item.ProductName"
+                                                data-price="@effectivePrice.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                                                data-image="@(item.ImageURL ?? "")"
+                                                data-unit="@(item.Unit ?? "Gói")">+ Thêm vào giỏ</button>
+                                    }
+                                    else
+                                    {
+                                        <button type="button" class="btn small" disabled>Hết hàng</button>
+                                    }
                                 </div>
                             </article>
                         }
+                    }
+                    else
+                    {
+                        <p class="empty">Hiện chưa có sản phẩm mới. <a class="link" href="/sanpham">Xem tất cả sản phẩm →</a></p>
                     }
                 </div>
 
@@ -336,13 +372,13 @@
                                          onerror="this.src='https://images.unsplash.com/photo-1542838132-92c53300491e?w=600'" />
                                 </a>
                                 <div style="padding: 16px; display: flex; flex-direction: column; flex-grow: 1;">
-                                    <div style="font-size: 12px; color: #64748b; margin-bottom: 6px;">
+                                    <div style="font-size: 12px; color: #43534b; margin-bottom: 6px;">
                                         <span>✍️ @p.Author</span> · <span>📅 @p.CreatedAt.ToString("dd/MM/yyyy")</span>
                                     </div>
                                     <a href="/baiviet/chitiet/@p.PostID" style="text-decoration: none; color: #1e293b;">
                                         <h4 style="font-size: 16px; font-weight: 600; margin: 0 0 8px 0; line-height: 1.4;">@p.Title</h4>
                                     </a>
-                                    <p style="font-size: 13px; color: #64748b; margin: 0 0 12px 0; flex-grow: 1;">
+                                    <p style="font-size: 13px; color: #43534b; margin: 0 0 12px 0; flex-grow: 1;">
                                         @(p.Abstract?.Length > 90 ? p.Abstract.Substring(0, 90) + "..." : p.Abstract)
                                     </p>
                                     <a href="/baiviet/chitiet/@p.PostID" style="color: var(--green); font-weight: 600; text-decoration: none; font-size: 13px;">Đọc tiếp →</a>

@@ -9,23 +9,24 @@
     var unreadAdminCount = adminNotifications.Count(n => !n.IsRead);
 }
 <!DOCTYPE html>
-<html lang="en">
+<html lang="vi">
 
 <head>
   <meta charset="utf-8">
   <meta content="width=device-width, initial-scale=1.0" name="viewport">
 
-  <title>@(ViewData["Title"] ?? "Quản trị hệ thống") - Tạp Hóa Nhà Mình</title>
-  <meta content="Hệ thống quản trị bán hàng Tạp Hóa Nhà Mình" name="description">
+  <title>@(ViewData["Title"] ?? "Quản trị hệ thống") - TapHoa247</title>
+  <meta content="Hệ thống quản trị bán hàng TapHoa247" name="description">
   <meta content="" name="keywords">
 
   <!-- Favicons -->
   <link href="~/admin/assets/img/favicon.png" rel="icon">
   <link href="~/admin/assets/img/apple-touch-icon.png" rel="apple-touch-icon">
 
-  <!-- Google Fonts -->
-  <link href="https://fonts.gstatic.com" rel="preconnect">
-  <link href="https://fonts.googleapis.com/css?family=Open+Sans:300,300i,400,400i,600,600i,700,700i|Nunito:300,300i,400,400i,600,600i,700,700i|Poppins:300,300i,400,400i,500,500i,600,600i,700,700i" rel="stylesheet">
+  <!-- Google Fonts: Be Vietnam Pro hỗ trợ tiếng Việt đầy đủ -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&display=swap" rel="stylesheet">
 
   <!-- Vendor CSS Files -->
   <link href="~/admin/assets/vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet">
@@ -37,7 +38,7 @@
   <link href="~/admin/assets/vendor/simple-datatables/style.css" rel="stylesheet">
 
   <!-- Template Main CSS File -->
-  <link href="~/admin/assets/css/style.css" rel="stylesheet">
+  <link href="~/admin/assets/css/style.css" rel="stylesheet" asp-append-version="true">
 
   <!-- =======================================================
   * Template Name: NiceAdmin - v2.4.1
@@ -54,8 +55,8 @@
 
     <div class="d-flex align-items-center justify-content-between">
       <a href="/Admin" class="logo d-flex align-items-center">
-        <img src="~/admin/assets/img/logo.png" alt="">
-        <span class="d-none d-lg-block">Tạp Hóa Admin</span>
+        <img src="~/admin/assets/img/logo.png" alt="TapHoa247">
+        <span class="d-none d-lg-block">TapHoa<span style="color:#ea580c;">247</span> Admin</span>
       </a>
       <i class="bi bi-list toggle-sidebar-btn"></i>
     </div><!-- End Logo -->
@@ -217,7 +218,7 @@
   <!-- ======= Footer ======= -->
   <footer id="footer" class="footer">
     <div class="copyright">
-      &copy; Copyright <strong><span>NiceAdmin</span></strong>. All Rights Reserved
+      &copy; Copyright <strong><span>TapHoa247</span></strong>. All Rights Reserved
     </div>
     <div class="credits">
       <!-- All the links in the footer should remain intact. -->

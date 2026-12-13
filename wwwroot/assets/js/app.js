@@ -3,6 +3,7 @@
 
     const $ = s => document.querySelector(s);
     const $$ = s => [...document.querySelectorAll(s)];
+    if (!$('#app')) return;
 
     const type = window.SITE_TYPE || 'grocery';
     const data = window.SITE_DATA || [];
@@ -171,12 +172,12 @@
                 <main>
                     <section class="hero">
                         <div class="copy">
-                            <div class="eyebrow">TẠP HÓA GIA ĐÌNH · HÀNG THIẾT YẾU</div>
+                            <div class="eyebrow">TAPHOA247 · HÀNG THIẾT YẾU MỖI NGÀY</div>
                             <h1>Tạp hóa đầu ngõ, đặt hàng tiện khỏi phải chạy đi.</h1>
                             <p>Mì gói, nước ngọt, bánh kẹo, dầu ăn, bột giặt và đủ thứ đồ dùng trong nhà. Mua lẻ hay mua theo thùng đều tiện, giao nhanh tận nhà.</p>
                             <a class="btn" href="cua-hang.html">Mua sắm ngay →</a>
                         </div>
-                        <img src="https://images.unsplash.com/photo-1604719312566-8912e9227c6a?w=1000&q=85" alt="Tạp Hóa Nhà Mình" />
+                        <img src="https://images.unsplash.com/photo-1604719312566-8912e9227c6a?w=1000&q=85" alt="TapHoa247" />
                     </section>
                     <div class="bannerstrip">
                         <span>✓ Đồ dùng thiết yếu hằng ngày</span>
@@ -356,7 +357,7 @@
                     <textarea class="field" name="note" rows="3" placeholder="Giao giờ hành chính, gọi trước khi đến..."></textarea>
                 </label>
             </div>
-            <p class="muted" style="margin-top:14px">Thông tin đơn hàng được đồng bộ và lưu trữ trên hệ thống cơ sở dữ liệu Tạp Hóa Nhà Mình.</p>
+            <p class="muted" style="margin-top:14px">Thông tin đơn hàng được đồng bộ và lưu trữ trên hệ thống cơ sở dữ liệu TapHoa247.</p>
             <button class="btn" type="submit" style="width:100%;padding:14px;font-size:15px;margin-top:10px">Xác nhận đặt hàng</button>
         </form>`;
     }
@@ -493,7 +494,7 @@
         if (page === 'admin') {
             inner = `
             <h1>Tổng quan kinh doanh</h1>
-            <p class="muted">Hệ thống đồng bộ dữ liệu cửa hàng Tạp Hóa Nhà Mình</p>
+            <p class="muted">Hệ thống đồng bộ dữ liệu cửa hàng TapHoa247</p>
             <div class="stats">
                 <div class="stat"><small>Tổng sản phẩm</small><b>${data.length}</b></div>
                 <div class="stat"><small>Tổng đơn hàng</small><b>${orders.length}</b></div>
@@ -710,7 +711,7 @@
                     <div style="font-size:50px;color:var(--accent);margin-bottom:15px">✓</div>
                     <h1 style="margin-bottom:10px">Đặt hàng thành công!</h1>
                     <p style="font-size:16px;color:var(--ink)">Mã đơn hàng: <b style="color:var(--accent)">${newOrder.code}</b></p>
-                    <p class="muted">Cảm ơn bạn đã ủng hộ Tạp Hóa Nhà Mình. Cửa hàng sẽ liên hệ xác nhận đơn qua số điện thoại <b>${escapeHtml(newOrder.phone)}</b> và giao hàng trong thời gian sớm nhất.</p>
+                    <p class="muted">Cảm ơn bạn đã ủng hộ TapHoa247. Cửa hàng sẽ liên hệ xác nhận đơn qua số điện thoại <b>${escapeHtml(newOrder.phone)}</b> và giao hàng trong thời gian sớm nhất.</p>
                     <div style="margin-top:28px;display:flex;gap:12px;justify-content:center">
                         <a class="btn" href="tai-khoan.html">Xem đơn hàng của tôi</a>
                         <a class="btn secondary" href="cua-hang.html">Tiếp tục mua hàng</a>

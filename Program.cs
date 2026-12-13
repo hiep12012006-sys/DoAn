@@ -1,8 +1,11 @@
+using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using DoAn.Models;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.Configuration.AddJsonFile("appsettings.Local.json", optional: true, reloadOnChange: true);
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();
@@ -14,9 +17,28 @@ builder.Services.AddDbContext<DataContext>(options =>
     options.UseSqlServer(connectionString);
 });
 
-// Dịch vụ tra cứu giá khuyến mãi đang hiệu lực (Flash Sale)
+// Dịch vụ tra cứu giá khuyến mãi đang hiệu lực (Flash Sale) & Google Gemini AI Chatbot
 builder.Services.AddScoped<DoAn.Services.PromotionService>();
 builder.Services.AddSingleton<DoAn.Services.VnPayService>();
+builder.Services.AddHttpClient("GeminiClient", client =>
+{
+    client.Timeout = TimeSpan.FromSeconds(25);
+});
+builder.Services.AddScoped<DoAn.Services.GeminiChatService>();
+
+// Giới hạn tần suất gọi chatbot theo IP: 60 request/phút (tránh spam/dò mã đơn)
+builder.Services.AddRateLimiter(options =>
+{
+    options.AddPolicy("chatbot", httpContext =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 60,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0
+            }));
+});
 
 // Cấu hình Authentication bằng Cookie
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
@@ -41,6 +63,7 @@ if (!app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 app.UseStaticFiles();
 app.UseRouting();
+app.UseRateLimiter();
 
 // Thứ tự Middleware quan trọng: UseAuthentication trước UseAuthorization
 app.UseAuthentication();

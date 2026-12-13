@@ -25,7 +25,11 @@ namespace DoAn.Controllers
                 .ThenByDescending(p => p.CreatedAt)
                 .ToListAsync();
 
-            ViewBag.Categories = await _context.Categories.ToListAsync();
+            ViewBag.Categories = await _context.Categories
+                .Where(c => c.IsActive)
+                .OrderBy(c => c.DisplayOrder)
+                .ThenBy(c => c.CategoryID)
+                .ToListAsync();
             return View(posts);
         }
 
@@ -44,7 +48,11 @@ namespace DoAn.Controllers
                 .Take(4)
                 .ToListAsync();
 
-            ViewBag.Categories = await _context.Categories.ToListAsync();
+            ViewBag.Categories = await _context.Categories
+                .Where(c => c.IsActive)
+                .OrderBy(c => c.DisplayOrder)
+                .ThenBy(c => c.CategoryID)
+                .ToListAsync();
             return View(post);
         }
     }

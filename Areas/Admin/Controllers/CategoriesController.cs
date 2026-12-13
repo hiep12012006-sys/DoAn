@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
@@ -22,10 +24,19 @@ namespace DoAn.Areas.Admin.Controllers
         public async Task<IActionResult> Index()
         {
             var list = await _context.Categories
-                .Include(c => c.Products)
+                .AsNoTracking()
                 .OrderBy(c => c.DisplayOrder)
                 .ThenBy(c => c.CategoryID)
                 .ToListAsync();
+
+            // Đếm sản phẩm bằng query riêng thay vì Include toàn bộ Products
+            // (trước đây tải mọi sản phẩm của mọi danh mục chỉ để hiển thị số đếm).
+            ViewBag.ProductCounts = await _context.Products
+                .AsNoTracking()
+                .GroupBy(p => p.CategoryID)
+                .Select(g => new { CategoryID = g.Key, Count = g.Count() })
+                .ToDictionaryAsync(x => x.CategoryID, x => x.Count);
+
             return View(list);
         }
 
@@ -39,10 +50,18 @@ namespace DoAn.Areas.Admin.Controllers
         // POST: Admin/Categories/Create
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Create(Category category)
+        public async Task<IActionResult> Create([Bind("CategoryName,Description,DisplayOrder,IsActive")] Category category)
         {
+            ApplyTrim(category);
+
             if (ModelState.IsValid)
             {
+                if (await HasDuplicateNameAsync(category.CategoryName, excludeId: 0))
+                {
+                    ModelState.AddModelError(nameof(category.CategoryName), "Tên danh mục này đã tồn tại. Vui lòng chọn tên khác!");
+                    return View(category);
+                }
+
                 _context.Add(category);
                 await _context.SaveChangesAsync();
                 TempData["Success"] = $"Thêm danh mục [{category.CategoryName}] thành công!";
@@ -65,26 +84,44 @@ namespace DoAn.Areas.Admin.Controllers
         // POST: Admin/Categories/Edit/5
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Edit(int id, Category category)
+        public async Task<IActionResult> Edit(int id, [Bind("CategoryName,Description,DisplayOrder,IsActive")] Category input)
         {
-            if (id != category.CategoryID) return NotFound();
+            var existing = await _context.Categories.FindAsync(id);
+            if (existing == null) return NotFound();
 
-            if (ModelState.IsValid)
+            ApplyTrim(input);
+            input.CategoryID = id;
+
+            if (!ModelState.IsValid)
             {
-                try
-                {
-                    _context.Update(category);
-                    await _context.SaveChangesAsync();
-                    TempData["Success"] = $"Cập nhật danh mục [{category.CategoryName}] thành công!";
-                }
-                catch (DbUpdateConcurrencyException)
-                {
-                    if (!_context.Categories.Any(e => e.CategoryID == category.CategoryID)) return NotFound();
-                    throw;
-                }
-                return RedirectToAction(nameof(Index));
+                return View(input);
             }
-            return View(category);
+
+            if (await HasDuplicateNameAsync(input.CategoryName, excludeId: id))
+            {
+                ModelState.AddModelError(nameof(input.CategoryName), "Tên danh mục này đã tồn tại. Vui lòng chọn tên khác!");
+                return View(input);
+            }
+
+            // Chỉ copy các trường cho phép lên entity đang tracked thay vì
+            // Update() toàn bộ graph từ dữ liệu bind (tránh overposting).
+            existing.CategoryName = input.CategoryName;
+            existing.Description = input.Description;
+            existing.DisplayOrder = input.DisplayOrder;
+            existing.IsActive = input.IsActive;
+
+            try
+            {
+                await _context.SaveChangesAsync();
+                TempData["Success"] = $"Cập nhật danh mục [{existing.CategoryName}] thành công!";
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                if (!await _context.Categories.AnyAsync(e => e.CategoryID == id)) return NotFound();
+                TempData["Error"] = "Danh mục vừa bị thay đổi bởi người khác. Vui lòng tải lại trang và thử lại!";
+                return RedirectToAction(nameof(Edit), new { id });
+            }
+            return RedirectToAction(nameof(Index));
         }
 
         // GET: Admin/Categories/Delete/5
@@ -93,10 +130,15 @@ namespace DoAn.Areas.Admin.Controllers
             if (id == null) return NotFound();
 
             var category = await _context.Categories
-                .Include(c => c.Products)
+                .AsNoTracking()
                 .FirstOrDefaultAsync(m => m.CategoryID == id);
 
             if (category == null) return NotFound();
+
+            // Chỉ đếm số sản phẩm, không Include toàn bộ collection Products
+            ViewBag.ProductCount = await _context.Products
+                .AsNoTracking()
+                .CountAsync(p => p.CategoryID == id.Value);
 
             return View(category);
         }
@@ -106,86 +148,86 @@ namespace DoAn.Areas.Admin.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DeleteConfirmed(int id)
         {
-            var category = await _context.Categories
-                .Include(c => c.Products)
-                .FirstOrDefaultAsync(c => c.CategoryID == id);
-
-            if (category != null)
+            var category = await _context.Categories.FindAsync(id);
+            if (category == null)
             {
-                if (category.Products != null && category.Products.Any())
-                {
-                    TempData["Error"] = $"Không thể xóa danh mục [{category.CategoryName}] vì đang có {category.Products.Count} sản phẩm trực thuộc! Vui lòng chuyển hoặc xóa các sản phẩm đó trước.";
-                    return RedirectToAction(nameof(Index));
-                }
+                TempData["Error"] = "Danh mục không tồn tại hoặc đã bị xóa trước đó.";
+                return RedirectToAction(nameof(Index));
+            }
 
+            var name = category.CategoryName;
+            var productCount = await _context.Products
+                .AsNoTracking()
+                .CountAsync(p => p.CategoryID == id);
+            if (productCount > 0)
+            {
+                TempData["Error"] = $"Không thể xóa danh mục [{name}] vì đang có {productCount} sản phẩm trực thuộc! Vui lòng chuyển hoặc xóa các sản phẩm đó trước.";
+                return RedirectToAction(nameof(Index));
+            }
+
+            try
+            {
                 _context.Categories.Remove(category);
                 await _context.SaveChangesAsync();
-                TempData["Success"] = $"Đã xóa danh mục [{category.CategoryName}] thành công!";
             }
+            catch (DbUpdateException)
+            {
+                // FK ở DB chặn xóa (vd: sản phẩm được thêm vào giữa lúc kiểm tra và lưu)
+                TempData["Error"] = $"Không thể xóa danh mục [{name}] vì còn sản phẩm trực thuộc. Vui lòng chuyển hoặc xóa các sản phẩm đó trước.";
+                return RedirectToAction(nameof(Index));
+            }
+
+            TempData["Success"] = $"Đã xóa danh mục [{name}] thành công!";
             return RedirectToAction(nameof(Index));
         }
 
         // POST: Admin/Categories/MoveUp/5
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> MoveUp(int id)
-        {
-            var list = await _context.Categories
-                .OrderBy(c => c.DisplayOrder)
-                .ThenBy(c => c.CategoryID)
-                .ToListAsync();
-
-            for (int i = 0; i < list.Count; i++)
-            {
-                list[i].DisplayOrder = i + 1;
-            }
-
-            var currentIndex = list.FindIndex(c => c.CategoryID == id);
-            if (currentIndex > 0)
-            {
-                var prevItem = list[currentIndex - 1];
-                var currentItem = list[currentIndex];
-
-                var tempOrder = currentItem.DisplayOrder;
-                currentItem.DisplayOrder = prevItem.DisplayOrder;
-                prevItem.DisplayOrder = tempOrder;
-
-                await _context.SaveChangesAsync();
-                TempData["Success"] = $"Đã đẩy danh mục [{currentItem.CategoryName}] lên trên!";
-            }
-
-            return RedirectToAction(nameof(Index));
-        }
+        public Task<IActionResult> MoveUp(int id) => MoveCategory(id, direction: -1);
 
         // POST: Admin/Categories/MoveDown/5
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> MoveDown(int id)
+        public Task<IActionResult> MoveDown(int id) => MoveCategory(id, direction: 1);
+
+        private async Task<IActionResult> MoveCategory(int id, int direction)
         {
             var list = await _context.Categories
                 .OrderBy(c => c.DisplayOrder)
                 .ThenBy(c => c.CategoryID)
                 .ToListAsync();
 
+            var currentIndex = list.FindIndex(c => c.CategoryID == id);
+            if (currentIndex < 0)
+            {
+                TempData["Error"] = "Danh mục không tồn tại hoặc đã bị xóa trước đó.";
+                return RedirectToAction(nameof(Index));
+            }
+
+            var targetIndex = currentIndex + direction;
+            if (targetIndex < 0 || targetIndex >= list.Count)
+            {
+                TempData["Error"] = direction < 0
+                    ? $"Danh mục [{list[currentIndex].CategoryName}] đã ở đầu danh sách, không thể đẩy lên nữa."
+                    : $"Danh mục [{list[currentIndex].CategoryName}] đã ở cuối danh sách, không thể đẩy xuống nữa.";
+                return RedirectToAction(nameof(Index));
+            }
+
+            // Chuẩn hóa toàn bộ về 1..n (xóa các khoảng trống/trùng lặp cũ) rồi hoán đổi 2 vị trí kề nhau
             for (int i = 0; i < list.Count; i++)
             {
                 list[i].DisplayOrder = i + 1;
             }
 
-            var currentIndex = list.FindIndex(c => c.CategoryID == id);
-            if (currentIndex >= 0 && currentIndex < list.Count - 1)
-            {
-                var nextItem = list[currentIndex + 1];
-                var currentItem = list[currentIndex];
+            var currentItem = list[currentIndex];
+            var neighborItem = list[targetIndex];
+            (neighborItem.DisplayOrder, currentItem.DisplayOrder) = (currentItem.DisplayOrder, neighborItem.DisplayOrder);
 
-                var tempOrder = currentItem.DisplayOrder;
-                currentItem.DisplayOrder = nextItem.DisplayOrder;
-                nextItem.DisplayOrder = tempOrder;
-
-                await _context.SaveChangesAsync();
-                TempData["Success"] = $"Đã đẩy danh mục [{currentItem.CategoryName}] xuống dưới!";
-            }
-
+            await _context.SaveChangesAsync();
+            TempData["Success"] = direction < 0
+                ? $"Đã đẩy danh mục [{currentItem.CategoryName}] lên trên!"
+                : $"Đã đẩy danh mục [{currentItem.CategoryName}] xuống dưới!";
             return RedirectToAction(nameof(Index));
         }
 
@@ -195,12 +237,33 @@ namespace DoAn.Areas.Admin.Controllers
         public async Task<IActionResult> UpdateOrder(int id, int newOrder)
         {
             var item = await _context.Categories.FindAsync(id);
-            if (item != null)
+            if (item == null)
             {
-                item.DisplayOrder = newOrder;
-                await _context.SaveChangesAsync();
-                TempData["Success"] = $"Đã cập nhật thứ tự danh mục [{item.CategoryName}] thành {newOrder}!";
+                TempData["Error"] = "Danh mục không tồn tại hoặc đã bị xóa trước đó.";
+                return RedirectToAction(nameof(Index));
             }
+
+            var categoryCount = await _context.Categories.CountAsync();
+            if (!IsValidDisplayOrder(newOrder, categoryCount))
+            {
+                TempData["Error"] = $"Thứ tự phải từ 1 đến {categoryCount}. Vui lòng nhập lại!";
+                return RedirectToAction(nameof(Index));
+            }
+
+            var takenBy = await _context.Categories
+                .AsNoTracking()
+                .Where(c => c.CategoryID != id && c.DisplayOrder == newOrder)
+                .Select(c => c.CategoryName)
+                .FirstOrDefaultAsync();
+            if (takenBy != null)
+            {
+                TempData["Error"] = $"Thứ tự {newOrder} đã được danh mục [{takenBy}] sử dụng. Vui lòng chọn số khác hoặc dùng nút Lên/Xuống!";
+                return RedirectToAction(nameof(Index));
+            }
+
+            item.DisplayOrder = newOrder;
+            await _context.SaveChangesAsync();
+            TempData["Success"] = $"Đã cập nhật thứ tự danh mục [{item.CategoryName}] thành {newOrder}!";
             return RedirectToAction(nameof(Index));
         }
 
@@ -210,13 +273,50 @@ namespace DoAn.Areas.Admin.Controllers
         public async Task<IActionResult> ToggleStatus(int id)
         {
             var item = await _context.Categories.FindAsync(id);
-            if (item != null)
+            if (item == null)
             {
-                item.IsActive = !item.IsActive;
-                await _context.SaveChangesAsync();
-                TempData["Success"] = $"Đã chuyển trạng thái danh mục [{item.CategoryName}] sang [{(item.IsActive ? "Hiển thị" : "Ẩn")}]!";
+                TempData["Error"] = "Danh mục không tồn tại hoặc đã bị xóa trước đó.";
+                return RedirectToAction(nameof(Index));
             }
+
+            item.IsActive = !item.IsActive;
+            await _context.SaveChangesAsync();
+            TempData["Success"] = $"Đã chuyển trạng thái danh mục [{item.CategoryName}] sang [{(item.IsActive ? "Hiển thị" : "Ẩn")}]!";
             return RedirectToAction(nameof(Index));
         }
+
+        // ─── Helpers ─────────────────────────────────────────────────────────────
+
+        private static void ApplyTrim(Category category)
+        {
+            category.CategoryName = category.CategoryName?.Trim() ?? string.Empty;
+            category.Description = string.IsNullOrWhiteSpace(category.Description)
+                ? null
+                : category.Description.Trim();
+        }
+
+        private async Task<bool> HasDuplicateNameAsync(string trimmedName, int excludeId)
+        {
+            if (string.IsNullOrWhiteSpace(trimmedName)) return false;
+
+            var existing = await _context.Categories
+                .AsNoTracking()
+                .Select(c => new Category { CategoryID = c.CategoryID, CategoryName = c.CategoryName })
+                .ToListAsync();
+            return IsDuplicateCategoryName(trimmedName, existing, excludeId);
+        }
+
+        /// <summary>Trùng tên (không phân biệt hoa/thường, sau khi Trim), trừ chính danh mục đang sửa.</summary>
+        private static bool IsDuplicateCategoryName(string trimmedName, IEnumerable<Category> existing, int excludeId)
+        {
+            if (string.IsNullOrWhiteSpace(trimmedName)) return false;
+
+            return existing.Any(c => c.CategoryID != excludeId
+                && string.Equals(c.CategoryName?.Trim(), trimmedName.Trim(), StringComparison.OrdinalIgnoreCase));
+        }
+
+        /// <summary>Thứ tự nhập trực tiếp ở trang danh sách phải nằm trong 1..tổng số danh mục.</summary>
+        private static bool IsValidDisplayOrder(int order, int categoryCount)
+            => order >= 1 && order <= Math.Max(categoryCount, 1);
     }
 }

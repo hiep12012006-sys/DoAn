@@ -34,7 +34,7 @@
                     🎉 @(vnpayStatus == "success" ? "THANH TOÁN VNPAY & ĐẶT HÀNG THÀNH CÔNG!" : "ĐẶT HÀNG THÀNH CÔNG!")
                 </h1>
                 <p style="font-size: 15px; color: #64748b; margin: 0 auto 25px; max-width: 550px; line-height: 1.5;">
-                    Cảm ơn bạn đã tin tưởng mua sắm tại <strong>Tạp Hóa Nhà Mình</strong>. Cửa hàng đang chuẩn bị đóng gói và sẽ giao đến bạn trong thời gian sớm nhất!
+                    Cảm ơn bạn đã tin tưởng mua sắm tại <strong>TapHoa247</strong>. Cửa hàng đang chuẩn bị đóng gói và sẽ giao đến bạn trong thời gian sớm nhất!
                 </p>
             }
 
@@ -53,7 +53,7 @@
                     <div style="display: flex; flex-wrap: wrap; gap: 25px; align-items: center;">
                         <div style="text-align: center; margin: 0 auto;">
                             <!-- Ảnh VietQR chuẩn ngân hàng MB Bank tự điền số tiền và nội dung đơn -->
-                            <img src="https://img.vietqr.io/image/MB-0387843935-compact2.png?amount=@((long)Model.TotalAmount)&addInfo=@Model.OrderCode&accountName=TAP%20HOA%20NHA%20MINH" 
+                            <img src="https://img.vietqr.io/image/MB-0387843935-compact2.png?amount=@((long)Model.TotalAmount)&addInfo=@Model.OrderCode&accountName=TAPHOA247" 
                                  alt="VietQR MB Bank" 
                                  style="width: 220px; height: auto; border-radius: 8px; border: 1px solid #bbf7d0; background: #fff; padding: 8px;" />
                             <div style="font-size: 11px; color: #166534; margin-top: 6px; font-weight: 600;">Mở App Ngân Hàng Quét Mã QR</div>
@@ -65,7 +65,7 @@
                             <div style="font-size: 14px; color: #334155; display: flex; flex-direction: column; gap: 8px;">
                                 <div>Ngân hàng: <strong>MB Bank (Ngân hàng Quân Đội)</strong></div>
                                 <div>Số tài khoản: <strong style="color: #087e50; font-size: 16px;">0387843935</strong></div>
-                                <div>Chủ tài khoản: <strong>TAP HOA NHA MINH</strong></div>
+                                <div>Chủ tài khoản: <strong>TAPHOA247</strong></div>
                                 <div>Số tiền: <strong style="color: #ee4d2d; font-size: 16px;">@Model.TotalAmount.ToString("N0") VNĐ</strong></div>
                                 <div>Nội dung chuyển: <strong style="background: #fff; padding: 2px 6px; border: 1px solid #cbd5e1; border-radius: 4px; color: #1e293b;">@Model.OrderCode</strong></div>
                             </div>

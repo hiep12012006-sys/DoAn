@@ -150,7 +150,7 @@ namespace DoAn.Areas.Admin.Controllers
                         UserID = order.UserID,
                         TargetRole = "Customer",
                         Title = $"Đơn hàng giao thành công (#{order.OrderCode})",
-                        Message = $"Đơn hàng #{order.OrderCode} đã giao thành công. Cảm ơn bạn đã mua sắm tại Tạp Hóa Nhà Mình!",
+                        Message = $"Đơn hàng #{order.OrderCode} đã giao thành công. Cảm ơn bạn đã mua sắm tại TapHoa247!",
                         Link = "/Account/Profile?tab=orders",
                         Type = "Received",
                         IsRead = false,

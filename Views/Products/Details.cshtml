@@ -46,7 +46,20 @@
                 
                 <div class="filterline">
                     <input class="field" type="number" id="qty" min="1" max="@Model.StockQuantity" value="1" style="width:90px">
-                    <button class="btn" type="button" onclick="addToCart(@Model.ProductID, '@Html.Raw(Model.ProductName.Replace("'", "\\'"))', @effectivePrice.ToString(System.Globalization.CultureInfo.InvariantCulture), '@(Model.ImageURL ?? "")', '@(Model.Unit ?? "")', parseInt(document.getElementById('qty').value) || 1)">+ Thêm vào giỏ</button>
+                    @if (Model.StockQuantity > 0)
+                    {
+                        <button class="btn" type="button"
+                                data-add-cart="@Model.ProductID"
+                                data-name="@Model.ProductName"
+                                data-price="@effectivePrice.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                                data-image="@(Model.ImageURL ?? "")"
+                                data-unit="@(Model.Unit ?? "Gói")"
+                                data-qty-input="#qty">+ Thêm vào giỏ</button>
+                    }
+                    else
+                    {
+                        <button class="btn" type="button" disabled>Tạm hết hàng</button>
+                    }
                     <a class="btn secondary" href="/sanpham">← Quay lại danh sách</a>
                 </div>
 
@@ -136,13 +149,19 @@
                 <div style="font-size: 36px; color: #f59e0b; margin-bottom: 8px;"><i class="bi bi-shield-lock"></i></div>
                 <h4 style="font-size: 16px; font-weight: 700; margin: 0 0 6px; color: #334155;">Chỉ khách hàng đã mua sản phẩm mới có thể đánh giá</h4>
                 <p style="font-size: 13px; color: #64748b; margin: 0 auto 16px; max-width: 520px; line-height: 1.5;">
-                    Để đảm bảo tính khách quan và trung thực nhất, Tạp Hóa Nhà Mình chỉ áp dụng nhận xét đối với các tài khoản đã mua và nhận hàng thành công.
+                    Để đảm bảo tính khách quan và trung thực nhất, TapHoa247 chỉ áp dụng nhận xét đối với các tài khoản đã mua và nhận hàng thành công.
                 </p>
                 <div style="display: flex; justify-content: center; gap: 10px; align-items: center; flex-wrap: wrap;">
                     <a href="/Account/Profile" class="btn small secondary" style="font-weight: 600; text-decoration: none;">
                         <i class="bi bi-receipt me-1"></i> Xem lịch sử Đơn Mua
                     </a>
-                    <button type="button" class="btn small" style="background:#087e50; color:#fff; font-weight: 600;" onclick="addToCart(@Model.ProductID, '@Html.Raw(Model.ProductName.Replace("'", "\\'"))', @effectivePrice.ToString(System.Globalization.CultureInfo.InvariantCulture), '@(Model.ImageURL ?? "")', '@(Model.Unit ?? "")', 1); window.location.href='/giohang';">
+                    <button type="button" class="btn small" style="background:#059669; color:#fff; font-weight: 600;"
+                            data-add-cart="@Model.ProductID"
+                            data-name="@Model.ProductName"
+                            data-price="@effectivePrice.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                            data-image="@(Model.ImageURL ?? "")"
+                            data-unit="@(Model.Unit ?? "Gói")"
+                            data-redirect="/giohang">
                         <i class="bi bi-cart-plus me-1"></i> Đặt mua ngay sản phẩm này
                     </button>
                 </div>
@@ -210,7 +229,7 @@
                         <!-- Phản hồi người bán -->
                         <div style="background: #f8fafc; border-left: 3px solid #087e50; padding: 10px 14px; margin-top: 10px; border-radius: 4px; font-size: 13px;">
                             <strong style="color: #087e50; display: block; margin-bottom: 3px;">Phản Hồi Của Người Bán:</strong>
-                            <span style="color: #475569;">Dạ Tạp Hóa Nhà Mình cảm ơn bạn Mai nhiều ạ! Chúc bạn và gia đình thật nhiều sức khỏe và có những bữa ăn ngon miệng nhé! ❤️</span>
+                            <span style="color: #475569;">Dạ TapHoa247 cảm ơn bạn Mai nhiều ạ! Chúc bạn và gia đình thật nhiều sức khỏe và có những bữa ăn ngon miệng nhé! ❤️</span>
                         </div>
                     </div>
                 </div>
@@ -364,7 +383,8 @@
                 @foreach (var item in related)
                 {
                     var relSale = await PromoService.GetSaleAsync(item.ProductID);
-                    var relPct = relSale != null ? (int)Math.Round((item.Price - relSale.SalePrice) / item.Price * 100) : 0;
+                    var relEffectivePrice = relSale?.SalePrice ?? item.Price;
+                    var relPct = relSale != null && item.Price > 0 ? (int)Math.Round((item.Price - relSale.SalePrice) / item.Price * 100) : 0;
                     <article class="product">
                         <a class="pic" href="/sanpham/chitiet/@item.ProductID">
                             <img src="@(string.IsNullOrEmpty(item.ImageURL) ? "https://via.placeholder.com/300?text=No+Image" : item.ImageURL)" 
@@ -373,14 +393,26 @@
                             <span class="tag">@(item.Category?.CategoryName ?? "Tạp hóa")</span>
                             @if (relSale != null)
                             {
-                                <span style="position:absolute; top:10px; right:10px; background:#ee4d2d; color:#fff; border-radius:5px; padding:4px 8px; font-size:10px; font-weight:800;">SALE -@relPct%</span>
+                                <span style="position:absolute; top:10px; right:10px; background:#dc2626; color:#fff; border-radius:5px; padding:4px 8px; font-size:10px; font-weight:800;">SALE -@relPct%</span>
                             }
                         </a>
                         <div class="info">
                             <div class="muted">@item.Unit</div>
                             <a href="/sanpham/chitiet/@item.ProductID"><h3>@item.ProductName</h3></a>
                             <partial name="_ProductPrice" model="item" />
-                            <a class="btn small" href="/sanpham/chitiet/@item.ProductID">+ Xem chi tiết</a>
+                            @if (item.StockQuantity > 0)
+                            {
+                                <button type="button" class="btn small"
+                                        data-add-cart="@item.ProductID"
+                                        data-name="@item.ProductName"
+                                        data-price="@relEffectivePrice.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                                        data-image="@(item.ImageURL ?? "")"
+                                        data-unit="@(item.Unit ?? "Gói")">+ Thêm vào giỏ</button>
+                            }
+                            else
+                            {
+                                <button type="button" class="btn small" disabled>Hết hàng</button>
+                            }
                         </div>
                     </article>
                 }

@@ -29,7 +29,11 @@ namespace DoAn.Controllers
         [Route("cua-hang.html")] // Hỗ trợ cả link cũ tự chuyển sang giao diện mới
         public async Task<IActionResult> Index(string? cat, int? catId, string? search, string? sort, decimal? maxPrice)
         {
-            var query = _context.Products.Include(p => p.Category).AsQueryable();
+            // Chỉ hiển thị sản phẩm thuộc danh mục đang bật (IsActive) ở storefront,
+            // tránh việc ẩn danh mục nhưng sản phẩm vẫn lộ qua link trực tiếp/tìm kiếm.
+            var query = _context.Products.Include(p => p.Category)
+                .Where(p => p.Category != null && p.Category.IsActive)
+                .AsQueryable();
 
             // 1. Lọc theo danh mục (theo ID hoặc theo tên danh mục)
             if (catId.HasValue && catId.Value > 0)
@@ -124,6 +128,12 @@ namespace DoAn.Controllers
                 .FirstOrDefaultAsync(p => p.ProductID == id);
 
             if (product == null)
+            {
+                return NotFound();
+            }
+
+            // Danh mục đã bị ẩn thì không cho xem chi tiết qua link trực tiếp
+            if (product.Category != null && !product.Category.IsActive)
             {
                 return NotFound();
             }

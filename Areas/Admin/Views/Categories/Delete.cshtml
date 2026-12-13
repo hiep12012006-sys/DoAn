@@ -3,7 +3,7 @@
 @{
     ViewData["Title"] = "Xóa danh mục";
     Layout = "~/Areas/Admin/Views/Shared/_LayoutAdmin.cshtml";
-    int prodCount = Model.Products?.Count ?? 0;
+    int prodCount = ViewBag.ProductCount as int? ?? Model.Products?.Count ?? 0;
 }
 
 <main id="main" class="main">
@@ -61,7 +61,7 @@
 
                         <form asp-action="Delete" method="post" class="mt-4 pt-3 border-top d-flex gap-2">
                             @Html.AntiForgeryToken()
-                            <input type="hidden" asp-for="CategoryID" />
+                            <input type="hidden" name="id" value="@Model.CategoryID" />
                             <button type="submit" class="btn btn-danger" @(prodCount > 0 ? "disabled" : "")>
                                 <i class="bi bi-trash me-1"></i> Xác nhận xóa vĩnh viễn
                             </button>

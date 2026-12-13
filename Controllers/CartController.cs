@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Security.Claims;
+using System.Security.Cryptography;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -204,8 +205,15 @@ namespace DoAn.Controllers
                 }
             }
 
-            // Tạo mã đơn hàng độc nhất: DH + ngày tháng + số ngẫu nhiên
-            string orderCode = $"DH{DateTime.Now:yyMMdd}{new Random().Next(100, 999)}";
+            // Tạo mã đơn hàng: DH + ngày tháng + 6 số ngẫu nhiên mật mã học,
+            // kiểm tra trùng với các đơn đã có (tránh dò/trùng mã đơn).
+            string orderCode;
+            int attempts = 0;
+            do
+            {
+                orderCode = $"DH{DateTime.Now:yyMMdd}{RandomNumberGenerator.GetInt32(100000, 999999)}";
+                attempts++;
+            } while (attempts < 10 && await _context.Orders.AnyAsync(o => o.OrderCode == orderCode));
 
             bool isVnPay = (model.PaymentMethod ?? "").Contains("VNPay", StringComparison.OrdinalIgnoreCase);
 

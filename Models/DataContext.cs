@@ -32,5 +32,22 @@ namespace DoAn.Models
         public DbSet<CartItem> CartItems { get; set; }
         public DbSet<MonthlyExpense> MonthlyExpenses { get; set; }
         public DbSet<ProductReview> ProductReviews { get; set; }
+
+        protected override void OnModelCreating(ModelBuilder modelBuilder)
+        {
+            // Tên danh mục là duy nhất (áp dụng khi tạo/migrate DB; bản thân
+            // CategoriesController cũng kiểm tra trùng ở tầng ứng dụng).
+            modelBuilder.Entity<Category>()
+                .HasIndex(c => c.CategoryName)
+                .IsUnique();
+
+            // Không cho DB tự xóa sản phẩm theo danh mục: xóa danh mục còn
+            // sản phẩm phải bị chặn ở tầng ứng dụng/FK.
+            modelBuilder.Entity<Products>()
+                .HasOne(p => p.Category)
+                .WithMany(c => c.Products)
+                .HasForeignKey(p => p.CategoryID)
+                .OnDelete(DeleteBehavior.Restrict);
+        }
     }
 }

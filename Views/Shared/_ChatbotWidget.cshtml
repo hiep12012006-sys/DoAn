@@ -1,3 +1,8 @@
+@inject DoAn.Services.GeminiChatService GeminiService
+@{
+    bool isGeminiConfigured = GeminiService.IsConfigured;
+    bool isAdminUser = User.IsInRole("Admin");
+}
 <style>
     .thnm-chat-launcher {
         position: fixed;
@@ -7,20 +12,20 @@
         display: flex;
         align-items: center;
         gap: 8px;
-        background: linear-gradient(135deg, #087e50 0%, #055e3b 100%);
+        background: linear-gradient(135deg, #059669 0%, #047857 100%);
         color: #fff;
         border: none;
         border-radius: 999px;
-        padding: 12px 18px;
+        padding: 12px 19px;
         font-size: 14px;
         font-weight: 700;
         cursor: pointer;
-        box-shadow: 0 8px 24px rgba(8, 126, 80, 0.35);
+        box-shadow: 0 8px 24px rgba(5, 150, 105, 0.32);
         transition: transform .2s ease, box-shadow .2s ease;
     }
     .thnm-chat-launcher:hover {
         transform: translateY(-2px);
-        box-shadow: 0 12px 28px rgba(8, 126, 80, 0.45);
+        box-shadow: 0 12px 28px rgba(5, 150, 105, 0.42);
     }
     .thnm-chat-launcher .thnm-dot {
         width: 9px;
@@ -58,7 +63,7 @@
     }
 
     .thnm-chat-header {
-        background: linear-gradient(135deg, #087e50 0%, #075336 100%);
+        background: linear-gradient(135deg, #064e3b 0%, #059669 100%);
         color: #fff;
         padding: 12px 16px;
         display: flex;
@@ -132,7 +137,7 @@
     }
     .thnm-msg.user {
         align-self: flex-end;
-        background: #087e50;
+        background: #059669;
         color: #fff;
         border-bottom-right-radius: 4px;
     }
@@ -313,7 +318,7 @@
         height: 36px;
         border-radius: 50%;
         border: none;
-        background: #087e50;
+        background: #059669;
         color: #fff;
         display: flex;
         align-items: center;
@@ -323,30 +328,110 @@
         flex-shrink: 0;
     }
     .thnm-chat-send:hover {
-        background: #06633f;
+        background: #047857;
+    }
+    .thnm-ai-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        background: rgba(255, 255, 255, 0.18);
+        border: 1px solid rgba(255, 255, 255, 0.28);
+        color: #fff;
+        font-size: 10px;
+        font-weight: 700;
+        padding: 1px 7px;
+        border-radius: 999px;
+        margin-left: 6px;
+        vertical-align: middle;
+    }
+    .thnm-key-panel {
+        display: none;
+        background: #f0fdf4;
+        border-bottom: 1px solid #bbf7d0;
+        padding: 10px 14px;
+        font-size: 12px;
+        color: #064e3b;
+        flex-shrink: 0;
+    }
+    .thnm-key-panel.open {
+        display: block;
+    }
+    .thnm-key-row {
+        display: flex;
+        gap: 6px;
+        margin-top: 6px;
+    }
+    .thnm-key-row input {
+        flex: 1;
+        border: 1px solid #86efac;
+        border-radius: 7px;
+        padding: 6px 10px;
+        font-size: 12px;
+        background: #fff;
+        outline: none;
+    }
+    .thnm-key-row button {
+        background: #059669;
+        color: #fff;
+        border: none;
+        border-radius: 7px;
+        padding: 6px 12px;
+        font-size: 12px;
+        font-weight: 700;
+        cursor: pointer;
+        white-space: nowrap;
+    }
+    .thnm-key-row button:hover {
+        background: #047857;
     }
 </style>
 
-<button type="button" class="thnm-chat-launcher" id="thnmChatLauncher" onclick="thnmToggleChat()" title="Trò chuyện với trợ lý cửa hàng">
+<button type="button" class="thnm-chat-launcher" id="thnmChatLauncher" onclick="thnmToggleChat()" title="Trò chuyện với Trợ lý Google Gemini AI">
     <span class="thnm-dot"></span>
-    <i class="bi bi-chat-dots-fill" style="font-size:18px;"></i>
-    <span>Trợ lý mua hàng</span>
+    <i class="bi bi-stars" style="font-size:18px;"></i>
+    <span>Trợ lý AI TapHoa247</span>
 </button>
 
 <div class="thnm-chat-box" id="thnmChatBox" aria-hidden="true">
     <div class="thnm-chat-header">
         <div class="thnm-chat-header-info">
-            <div class="thnm-chat-avatar"><i class="bi bi-robot"></i></div>
+            <div class="thnm-chat-avatar"><i class="bi bi-stars"></i></div>
             <div>
-                <div class="thnm-chat-title">Trợ lý Tạp Hóa Nhà Mình</div>
-                <div class="thnm-chat-sub">Tìm sản phẩm · Giá sale · Tra cứu đơn</div>
+                <div class="thnm-chat-title">
+                    Trợ lý TapHoa247
+                    <span class="thnm-ai-badge" id="thnmAiBadge">
+                        @(isGeminiConfigured ? "✨ Gemini 3.5" : "AI / Smart")
+                    </span>
+                </div>
+                <div class="thnm-chat-sub">Tư vấn Google AI · Giá sale · Thực đơn · Đơn hàng</div>
             </div>
         </div>
         <div class="thnm-chat-actions">
+            @if (isAdminUser)
+            {
+                <button type="button" onclick="thnmToggleKeyPanel()" title="Cấu hình Google Gemini API Key"><i class="bi bi-key-fill"></i></button>
+            }
             <button type="button" onclick="thnmResetChat()" title="Làm mới cuộc trò chuyện"><i class="bi bi-arrow-clockwise"></i></button>
             <button type="button" onclick="thnmToggleChat()" title="Đóng"><i class="bi bi-x-lg"></i></button>
         </div>
     </div>
+
+    @if (isAdminUser)
+    {
+        <div class="thnm-key-panel @(!isGeminiConfigured ? "open" : "")" id="thnmKeyPanel">
+            <div style="font-weight:700; display:flex; justify-content:space-between; align-items:center;">
+                <span>🔑 Cấu hình Google Gemini API Key (Admin)</span>
+                <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener" style="color:#059669; text-decoration:underline; font-size:11px;">Lấy key miễn phí ↗</a>
+            </div>
+            <div class="thnm-key-row">
+                <input type="password" id="thnmApiKeyInput" placeholder="Dán mã AIzaSy... từ Google AI Studio vào đây" autocomplete="off" />
+                <button type="button" onclick="thnmSaveApiKey()">Lưu Key</button>
+            </div>
+            <div id="thnmKeyStatusMsg" style="margin-top:5px; font-size:11px; color:#047857;">
+                @(isGeminiConfigured ? "✓ Đã cấu hình Gemini API Key." : "Chưa có API Key — hãy dán mã AIza... để kích hoạt Google AI.")
+            </div>
+        </div>
+    }
 
     <div class="thnm-chat-messages" id="thnmChatMessages"></div>
 
@@ -360,12 +445,12 @@
 
 <script>
     (function () {
-        var STORAGE_KEY = 'thnm_chat_history_v1';
+        var STORAGE_KEY = 'thnm_chat_history_v4';
         var WELCOME = {
             role: 'bot',
-            text: 'Xin chào! Mình là trợ lý của Tạp Hóa Nhà Mình. Bạn muốn tìm sản phẩm, mua theo ngân sách, gợi ý thực đơn hay săn giá tốt hôm nay ạ?',
+            text: 'Xin chào! Mình là Trợ lý AI của TapHoa247 (chạy mô hình Google Gemini 3.5). Bạn có thể hỏi mình tư vấn nấu ăn, gợi ý combo theo ngân sách, tìm sản phẩm, săn mã giảm giá hay tra cứu đơn hàng nhé!',
             products: [],
-            quickReplies: ['Có 100k mua gì?', 'Gợi ý thực đơn', 'Đang giảm giá gì?', 'Món nào rẻ nhất?', 'Hàng sắp hết']
+            quickReplies: ['Có 100k mua gì?', 'Gợi ý thực đơn tối nay', 'Đang giảm giá gì?', 'Mã voucher hôm nay', 'Món nào rẻ nhất?']
         };
 
         function loadHistory() {
@@ -439,9 +524,15 @@
                                 '<div class="thnm-product-price">' + priceHtml + '</div>' +
                                 '<div class="thnm-product-meta">' +
                                     '<span class="' + stockClass + '">' + escapeHtml(stockText) + '</span>' +
-                                    '<button type="button" class="thnm-btn-add" ' + (p.stock <= 0 ? 'disabled' : '') + ' onclick=\'thnmAddFromChat(' + JSON.stringify(p) + ')\'>+ Giỏ</button>' +
+                                    '<button type="button" class="thnm-btn-add" ' + (p.stock <= 0 ? 'disabled' : '') + '>+ Giỏ</button>' +
                                 '</div>' +
                             '</div>';
+                        var addBtn = card.querySelector('.thnm-btn-add');
+                        if (addBtn && p.stock > 0) {
+                            addBtn.addEventListener('click', function () {
+                                thnmAddFromChat(p);
+                            });
+                        }
                         list.appendChild(card);
                     });
 
@@ -505,11 +596,60 @@
             }
         };
 
+        window.thnmToggleKeyPanel = function () {
+            var panel = document.getElementById('thnmKeyPanel');
+            if (panel) panel.classList.toggle('open');
+        };
+
+        window.thnmSaveApiKey = function () {
+            var input = document.getElementById('thnmApiKeyInput');
+            var statusEl = document.getElementById('thnmKeyStatusMsg');
+            if (!input || !statusEl) return;
+            var key = (input.value || '').trim();
+            if (!key) {
+                statusEl.style.color = '#dc2626';
+                statusEl.textContent = 'Vui lòng dán mã API Key trước khi bấm Lưu.';
+                return;
+            }
+            statusEl.style.color = '#047857';
+            statusEl.textContent = 'Đang lưu API Key...';
+
+            fetch('/api/chatbot/api-key', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ apiKey: key })
+            })
+            .then(function (r) { return r.json(); })
+            .then(function (res) {
+                if (res && res.success) {
+                    statusEl.style.color = '#059669';
+                    statusEl.textContent = '✓ ' + res.message;
+                    input.value = '';
+                    var badge = document.getElementById('thnmAiBadge');
+                    if (badge) badge.textContent = '✨ Gemini 3.5';
+                    setTimeout(function () {
+                        document.getElementById('thnmKeyPanel')?.classList.remove('open');
+                    }, 1200);
+                } else {
+                    statusEl.style.color = '#dc2626';
+                    statusEl.textContent = (res && res.message) || 'Lưu thất bại.';
+                }
+            })
+            .catch(function () {
+                statusEl.style.color = '#dc2626';
+                statusEl.textContent = 'Không thể kết nối máy chủ để lưu API Key.';
+            });
+        };
+
         window.thnmSubmitText = function (text) {
             var trimmed = (text || '').trim();
             if (!trimmed) return;
 
             var history = loadHistory();
+            var priorTurns = history
+                .slice(-8)
+                .map(function (m) { return { role: m.role === 'user' ? 'user' : 'bot', text: m.text || '' }; });
+
             history.push({ role: 'user', text: trimmed });
             saveHistory(history);
             renderMessages();
@@ -518,20 +658,24 @@
             var typing = document.createElement('div');
             typing.className = 'thnm-msg bot';
             typing.id = 'thnmTyping';
-            typing.textContent = 'Đang tìm thông tin...';
+            typing.textContent = '✨ Trợ lý AI đang suy nghĩ...';
             box.appendChild(typing);
             box.scrollTop = box.scrollHeight;
 
             fetch('/api/chatbot/ask', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ message: trimmed })
+                body: JSON.stringify({ message: trimmed, history: priorTurns })
             })
             .then(function (r) {
                 if (!r.ok) throw new Error('HTTP ' + r.status);
                 return r.json();
             })
             .then(function (data) {
+                if (data && data.isAiPowered) {
+                    var badge = document.getElementById('thnmAiBadge');
+                    if (badge) badge.textContent = '✨ Gemini 3.5';
+                }
                 var h = loadHistory();
                 h.push({
                     role: 'bot',

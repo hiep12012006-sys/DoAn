@@ -35,11 +35,8 @@
                 }
 
                 var activeClass = isActive ? "active" : "";
-                var activeStyle = isActive 
-                    ? "color: var(--accent, #087e50); font-weight: 800; border-bottom: 3px solid var(--accent, #087e50); padding-bottom: 12px; display: inline-block;" 
-                    : "display: inline-block; padding-bottom: 12px;";
 
-                <a href="@link" class="@activeClass" style="@activeStyle">@item.MenuName</a>
+                <a href="@link" class="@activeClass">@item.MenuName</a>
             }
         }
     </div>

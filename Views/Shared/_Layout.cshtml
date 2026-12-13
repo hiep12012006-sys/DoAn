@@ -19,39 +19,47 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
-    <meta name="description" content="Website Tạp Hóa Nhà Mình - Hàng thiết yếu mỗi ngày">
-    <title>TẠP HÓA NHÀ MÌNH | @(ViewData["Title"] ?? "Trang chủ")</title>
+    <meta name="description" content="Website TapHoa247 - Hàng thiết yếu mỗi ngày, giao nhanh 24/7">
+    <title>TapHoa247 | @(ViewData["Title"] ?? "Trang chủ")</title>
+
+    <!-- Font chữ: Be Vietnam Pro (hiển thị tiếng Việt chuẩn, rõ dấu) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;0,900;1,400&display=swap" rel="stylesheet">
 
     <!-- CSS here -->
-    <link rel="stylesheet" href="~/assets/css/style.css">
+    <link rel="stylesheet" href="~/assets/css/style.css" asp-append-version="true">
     <link rel="stylesheet" href="~/admin/assets/vendor/bootstrap-icons/bootstrap-icons.css">
     <style>
-        .topline { background: #075336; color: #fff; font-size: 12px; padding: 7px 0; border-bottom: 1px solid rgba(255,255,255,0.1); }
+        .topline { background: linear-gradient(90deg, #064e3b 0%, #065f46 55%, #047857 100%); color: #fff; font-size: 12.5px; padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.12); }
         .topline a { color: #fff; text-decoration: none; transition: opacity .2s; }
-        .topline a:hover { opacity: 0.85; }
-        .topline-sep { margin: 0 8px; color: rgba(255,255,255,0.4); }
+        .topline a:hover { opacity: 0.88; }
+        .topline-sep { margin: 0 9px; color: rgba(255,255,255,0.35); }
         
-        .head-shopee { display: flex; align-items: center; justify-content: space-between; gap: 30px; padding: 18px 0 12px; }
+        .head-shopee { display: flex; align-items: center; justify-content: space-between; gap: 30px; padding: 16px 0 14px; }
         .search-wrapper { flex: 1; max-width: 720px; }
-        .search-box-shopee { display: flex; background: #fff; border: 2px solid #087e50; border-radius: 4px; overflow: hidden; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
-        .search-box-shopee input { border: 0; outline: none; padding: 10px 16px; flex: 1; font-size: 14px; }
-        .search-box-shopee button { border: 0; background: #087e50; color: #fff; padding: 0 24px; font-weight: 600; font-size: 15px; cursor: pointer; display: flex; align-items: center; gap: 6px; }
-        .search-box-shopee button:hover { background: #06633f; }
+        .search-box-shopee { display: flex; background: #fff; border: 2px solid #059669; border-radius: 12px; overflow: hidden; box-shadow: 0 2px 8px rgba(5, 150, 105, 0.08); transition: box-shadow .2s ease, border-color .2s ease; }
+        .search-box-shopee:focus-within { border-color: #047857; box-shadow: 0 0 0 4px rgba(5, 150, 105, 0.15); }
+        .search-box-shopee input { border: 0; outline: none; padding: 11px 18px; flex: 1; font-size: 14px; color: #0f172a; font-weight: 500; background: transparent; }
+        .search-box-shopee input::placeholder { color: #64748b; opacity: 1; font-weight: 400; }
+        .search-box-shopee button { border: 0; background: linear-gradient(135deg, #059669 0%, #047857 100%); color: #fff; padding: 0 26px; font-weight: 700; font-size: 14.5px; cursor: pointer; display: flex; align-items: center; gap: 7px; transition: filter .18s ease; }
+        .search-box-shopee button:hover { filter: brightness(0.95); }
         .search-tags { display: flex; gap: 12px; margin-top: 6px; font-size: 12px; color: #64748b; }
         .search-tags a { color: #64748b; text-decoration: none; }
-        .search-tags a:hover { color: #087e50; }
+        .search-tags a:hover { color: #059669; }
 
         .cart-wrapper { position: relative; }
-        .cart-btn-shopee { display: flex; align-items: center; justify-content: center; position: relative; color: #087e50; font-size: 32px; text-decoration: none; padding: 6px 12px; }
-        .cart-badge-shopee { position: absolute; top: 0px; right: 2px; background: #ee4d2d; color: #fff; font-size: 11px; font-weight: 700; border-radius: 10px; min-width: 18px; height: 18px; display: none; align-items: center; justify-content: center; padding: 0 5px; border: 2px solid #fff; }
+        .cart-btn-shopee { display: flex; align-items: center; justify-content: center; position: relative; color: #047857; background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 12px; font-size: 26px; text-decoration: none; width: 48px; height: 48px; transition: all .2s ease; }
+        .cart-btn-shopee:hover { background: #059669; color: #fff; border-color: #059669; transform: translateY(-1px); }
+        .cart-badge-shopee { position: absolute; top: -5px; right: -5px; background: #ea580c; color: #fff; font-size: 11px; font-weight: 700; border-radius: 10px; min-width: 20px; height: 20px; display: none; align-items: center; justify-content: center; padding: 0 5px; border: 2px solid #fff; box-shadow: 0 2px 6px rgba(234, 88, 12, 0.35); }
 
         .notify-wrapper { position: relative; display: inline-block; }
-        .notify-dropdown { display: none; position: absolute; right: 0; top: 100%; width: 340px; background: #fff; color: #1e293b; border-radius: 8px; box-shadow: 0 10px 25px rgba(0,0,0,0.15); border: 1px solid #e2e8f0; z-index: 100; font-size: 13px; }
+        .notify-dropdown { display: none; position: absolute; right: 0; top: calc(100% + 6px); width: 340px; background: #fff; color: #0f172a; border-radius: 12px; box-shadow: 0 14px 32px rgba(15, 23, 42, 0.16); border: 1px solid #e2e8f0; z-index: 100; font-size: 13px; overflow: hidden; }
         .notify-dropdown.show { display: block; }
-        .notify-header { padding: 10px 15px; border-bottom: 1px solid #f1f5f9; font-weight: 700; color: #64748b; }
+        .notify-header { padding: 10px 15px; border-bottom: 1px solid #f1f5f9; font-weight: 700; color: #475569; }
         .notify-item { padding: 10px 15px; border-bottom: 1px solid #f8fafc; display: flex; gap: 10px; align-items: flex-start; text-decoration: none; color: inherit; }
         .notify-item:hover { background: #f8fafc; }
-        .notify-footer { padding: 8px 15px; text-align: center; border-top: 1px solid #f1f5f9; background: #fcfcfc; }
+        .notify-footer { padding: 9px 15px; text-align: center; border-top: 1px solid #f1f5f9; background: #f8fafc; }
     </style>
 </head>
 <body class="grocery">
@@ -79,7 +87,7 @@
                     <div class="notify-wrapper">
                         <a href="javascript:void(0)" onclick="toggleNotifyDropdown(event)" style="display:flex; align-items:center; gap:4px; padding: 4px 0;">
                             <i class="bi bi-bell"></i> Thông Báo 
-                            <span id="notifyBadgeCount" style="background:#ee4d2d; color:#fff; font-size:10px; border-radius:8px; padding:1px 5px; font-weight:bold; @(unreadCustomerCount > 0 ? "" : "display: none;")">@unreadCustomerCount</span>
+                            <span id="notifyBadgeCount" style="background:#dc2626; color:#fff; font-size:10px; border-radius:8px; padding:1px 5px; font-weight:bold; @(unreadCustomerCount > 0 ? "" : "display: none;")">@unreadCustomerCount</span>
                         </a>
                         <div class="notify-dropdown" id="notifyDropdown" style="width: 360px; max-height: 440px; overflow-y: auto;">
                             <div class="notify-header d-flex justify-content-between align-items-center" style="display:flex; justify-content:space-between; align-items:center; padding: 10px 14px; border-bottom: 1px solid #f1f5f9; background: #fafafa;">
@@ -124,14 +132,14 @@
                                                 }
                                             </div>
                                             <span style="font-size:11px; color:#64748b; line-height: 1.4; display: block; margin-bottom: 3px;">@notif.Message</span>
-                                            <small style="color: #94a3b8; font-size: 10px;"><i class="bi bi-clock me-1"></i>@notif.CreatedAt.ToString("dd/MM/yyyy HH:mm")</small>
+                                            <small style="color: #475569; font-size: 10px;"><i class="bi bi-clock me-1"></i>@notif.CreatedAt.ToString("dd/MM/yyyy HH:mm")</small>
                                         </div>
                                     </a>
                                 }
                             }
                             else
                             {
-                                <div style="padding: 24px; text-align: center; color: #94a3b8; font-size: 12px;">
+                                <div style="padding: 24px; text-align: center; color: #475569; font-size: 12px;">
                                     <i class="bi bi-bell-slash" style="font-size: 24px; display: block; margin-bottom: 6px;"></i>
                                     Bạn chưa có thông báo đơn hàng nào.
                                 </div>
@@ -165,9 +173,12 @@
         <div class="head" style="border-bottom: 1px solid var(--border,#e1e6e9); background:#fff;">
             <div class="shell head-shopee">
                 <!-- Logo -->
-                <a href="/" class="logo" style="text-decoration:none;">
-                    TẠP HÓA <em>NHÀ MÌNH</em>
-                    <span style="font-size:10px;letter-spacing:0;display:block;color:#73808a;font-weight:600">TẠP HÓA GIA ĐÌNH</span>
+                <a href="/" class="logo logo-brand" style="text-decoration:none;">
+                    <span class="logo-mark"><i class="bi bi-basket2-fill"></i></span>
+                    <span class="logo-text-wrap">
+                        <span class="logo-word">TapHoa<em>247</em></span>
+                        <span class="logo-sub">SIÊU THỊ MINI · GIAO NHANH 24/7</span>
+                    </span>
                 </a>
 
                 <!-- Search Box -->
@@ -196,8 +207,8 @@
     <!-- Thông báo nổi bật nếu có TempData -->
     @if (TempData["Success"] != null)
     {
-        <div class="shell" style="margin-top: 15px;">
-            <div style="background: #e8f5e9; color: #2e7d32; padding: 12px 18px; border-radius: 8px; border: 1px solid #c8e6c9; font-size: 14px; font-weight: 500;">
+        <div class="shell" style="margin-top: 16px;">
+            <div style="background: #ecfdf5; color: #065f46; padding: 12px 18px; border-radius: 10px; border: 1px solid #a7f3d0; font-size: 14px; font-weight: 600;">
                 ✓ @TempData["Success"]
             </div>
         </div>
@@ -211,8 +222,8 @@
     <footer class="footer">
         <div class="shell footgrid">
             <div>
-                <div class="logo">TẠP HÓA <em>NHÀ MÌNH</em></div>
-                <p>Tiệm tạp hóa quen thuộc của mọi gia đình. Chuyên cung cấp thực phẩm khô, gia vị, đồ uống, bánh kẹo và nhu yếu phẩm hàng ngày với giá bình dân, giao nhanh tận ngõ.</p>
+                <div class="logo">TapHoa<em>247</em></div>
+                <p>Hệ thống tạp hóa &amp; siêu thị mini tiện lợi phục vụ 24/7 của mọi gia đình. Chuyên cung cấp thực phẩm khô, gia vị, đồ uống, bánh kẹo và nhu yếu phẩm hàng ngày với giá bình dân, giao nhanh tận ngõ.</p>
             </div>
             <div>
                 <b>Khám phá</b>
@@ -240,8 +251,8 @@
     <div id="toast" class="toast"></div>
 
     <!-- JS here -->
-    <script src="~/assets/js/data.js"></script>
-    <script src="~/assets/js/app.js"></script>
+    <script src="~/assets/js/data.js" asp-append-version="true"></script>
+    <script src="~/assets/js/app.js" asp-append-version="true"></script>
     
     <!-- Hệ thống Giỏ hàng và Thông báo tương tác thực tế -->
     <script>
@@ -414,6 +425,32 @@
                     dd.classList.remove('show');
                     markCustomerNotifyRead();
                 }
+            }
+        });
+
+        // Bắt sự kiện click an toàn cho tất cả nút [data-add-cart] trên mọi trang (tránh lỗi dấu nháy trong tên sản phẩm)
+        document.addEventListener('click', function(e) {
+            var btn = e.target.closest('[data-add-cart]');
+            if (!btn || btn.disabled) return;
+            e.preventDefault();
+            var productId = parseInt(btn.getAttribute('data-add-cart')) || 0;
+            if (productId <= 0) return;
+            var name = btn.getAttribute('data-name') || 'Sản phẩm';
+            var price = parseFloat(btn.getAttribute('data-price')) || 0;
+            var image = btn.getAttribute('data-image') || '';
+            var unit = btn.getAttribute('data-unit') || 'Gói';
+            var qtyInputSel = btn.getAttribute('data-qty-input');
+            var qty = 1;
+            if (qtyInputSel) {
+                var qtyEl = document.querySelector(qtyInputSel);
+                qty = parseInt(qtyEl ? qtyEl.value : '1') || 1;
+            } else if (btn.hasAttribute('data-qty')) {
+                qty = parseInt(btn.getAttribute('data-qty')) || 1;
+            }
+            addToCart(productId, name, price, image, unit, qty);
+            var redirectUrl = btn.getAttribute('data-redirect');
+            if (redirectUrl) {
+                window.location.href = redirectUrl;
             }
         });
 

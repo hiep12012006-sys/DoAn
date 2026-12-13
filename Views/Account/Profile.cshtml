@@ -10,61 +10,61 @@
     
     /* Left Sidebar */
     .shopee-sidebar { font-size: 14px; }
-    .shopee-user-info { display: flex; align-items: center; gap: 12px; padding-bottom: 18px; border-bottom: 1px solid #efefef; margin-bottom: 15px; }
-    .shopee-avatar { width: 50px; height: 50px; border-radius: 50%; background: #087e50; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 700; flex-shrink: 0; }
-    .shopee-user-name { font-weight: 700; color: #333; font-size: 14px; margin-bottom: 3px; word-break: break-all; }
-    .shopee-edit-profile { font-size: 12px; color: #888; text-decoration: none; display: flex; align-items: center; gap: 4px; }
-    .shopee-edit-profile:hover { color: #087e50; }
+    .shopee-user-info { display: flex; align-items: center; gap: 12px; padding-bottom: 18px; border-bottom: 1px solid #e2e8f0; margin-bottom: 15px; }
+    .shopee-avatar { width: 50px; height: 50px; border-radius: 50%; background: linear-gradient(135deg, #059669 0%, #047857 100%); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 700; flex-shrink: 0; box-shadow: 0 4px 10px rgba(5, 150, 105, 0.22); }
+    .shopee-user-name { font-weight: 700; color: #0f172a; font-size: 14px; margin-bottom: 3px; word-break: break-all; }
+    .shopee-edit-profile { font-size: 12px; color: #64748b; text-decoration: none; display: flex; align-items: center; gap: 4px; }
+    .shopee-edit-profile:hover { color: #059669; }
 
     .shopee-menu { list-style: none; padding: 0; margin: 0; }
     .shopee-menu-item { margin-bottom: 12px; }
-    .shopee-menu-link { display: flex; align-items: center; gap: 10px; color: #333; text-decoration: none; padding: 6px 0; font-size: 14px; transition: color .2s; }
-    .shopee-menu-link:hover, .shopee-menu-link.active { color: #ee4d2d; font-weight: 600; }
+    .shopee-menu-link { display: flex; align-items: center; gap: 10px; color: #334155; text-decoration: none; padding: 6px 0; font-size: 14px; transition: color .2s; }
+    .shopee-menu-link:hover, .shopee-menu-link.active { color: #059669; font-weight: 700; }
     .shopee-sub-menu { list-style: none; padding-left: 28px; margin: 5px 0 0; }
     .shopee-sub-menu li { margin-bottom: 8px; }
-    .shopee-sub-menu a { color: #666; text-decoration: none; font-size: 13px; }
-    .shopee-sub-menu a:hover, .shopee-sub-menu a.active { color: #ee4d2d; font-weight: 600; }
+    .shopee-sub-menu a { color: #64748b; text-decoration: none; font-size: 13px; }
+    .shopee-sub-menu a:hover, .shopee-sub-menu a.active { color: #059669; font-weight: 600; }
 
     /* Right Main Content */
-    .shopee-tabs { display: flex; background: #fff; border-bottom: 1px solid #e5e7eb; border-radius: 4px 4px 0 0; overflow-x: auto; }
-    .shopee-tab-btn { flex: 1; text-align: center; padding: 14px 10px; font-size: 14px; color: #333; background: none; border: none; border-bottom: 2px solid transparent; cursor: pointer; white-space: nowrap; transition: all .2s; }
-    .shopee-tab-btn:hover { color: #ee4d2d; }
-    .shopee-tab-btn.active { color: #ee4d2d; border-bottom: 2px solid #ee4d2d; font-weight: 600; }
+    .shopee-tabs { display: flex; background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; overflow-x: auto; }
+    .shopee-tab-btn { flex: 1; text-align: center; padding: 14px 10px; font-size: 14px; color: #334155; background: none; border: none; border-bottom: 3px solid transparent; cursor: pointer; white-space: nowrap; transition: all .2s; font-weight: 500; }
+    .shopee-tab-btn:hover { color: #059669; }
+    .shopee-tab-btn.active { color: #047857; border-bottom: 3px solid #059669; font-weight: 700; background: #ecfdf5; }
 
-    .shopee-search-bar { background: #eaeaea; padding: 12px 15px; margin: 12px 0; border-radius: 2px; display: flex; align-items: center; gap: 10px; }
-    .shopee-search-bar input { flex: 1; border: none; background: transparent; outline: none; font-size: 13px; }
+    .shopee-search-bar { background: #fff; border: 1px solid #e2e8f0; padding: 11px 15px; margin: 14px 0; border-radius: 10px; display: flex; align-items: center; gap: 10px; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03); }
+    .shopee-search-bar input { flex: 1; border: none; background: transparent; outline: none; font-size: 13.5px; color: #0f172a; }
 
     /* Order Card */
-    .shopee-order-card { background: #fff; border-radius: 4px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); margin-bottom: 15px; border: 1px solid #f0f0f0; }
-    .shopee-order-header { display: flex; justify-content: space-between; align-items: center; padding: 12px 20px; border-bottom: 1px solid #f5f5f5; font-size: 13px; }
-    .shopee-shop-badge { background: #ee4d2d; color: #fff; font-size: 11px; padding: 2px 6px; border-radius: 2px; font-weight: 600; }
-    .shopee-shop-name { font-weight: 700; color: #333; margin-left: 6px; }
-    .shopee-btn-chat { border: 1px solid #ddd; background: #fff; font-size: 12px; padding: 3px 8px; border-radius: 2px; color: #555; text-decoration: none; margin-left: 8px; }
-    .shopee-btn-chat:hover { background: #f8f8f8; }
+    .shopee-order-card { background: #fff; border-radius: 12px; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04); margin-bottom: 16px; border: 1px solid #e2e8f0; overflow: hidden; }
+    .shopee-order-header { display: flex; justify-content: space-between; align-items: center; padding: 12px 20px; border-bottom: 1px solid #f1f5f9; font-size: 13px; }
+    .shopee-shop-badge { background: #ea580c; color: #fff; font-size: 11px; padding: 2px 8px; border-radius: 5px; font-weight: 700; }
+    .shopee-shop-name { font-weight: 700; color: #0f172a; margin-left: 6px; }
+    .shopee-btn-chat { border: 1px solid #cbd5e1; background: #fff; font-size: 12px; padding: 3px 9px; border-radius: 6px; color: #334155; text-decoration: none; margin-left: 8px; }
+    .shopee-btn-chat:hover { background: #f8fafc; border-color: #059669; color: #059669; }
     .shopee-order-status { display: flex; align-items: center; gap: 8px; font-size: 13px; }
-    .shopee-status-text { color: #ee4d2d; font-weight: 700; text-transform: uppercase; }
+    .shopee-status-text { color: #059669; font-weight: 700; text-transform: uppercase; }
 
-    .shopee-order-body { padding: 16px 20px; border-bottom: 1px solid #f5f5f5; display: flex; align-items: center; gap: 15px; }
-    .shopee-order-img { width: 80px; height: 80px; object-fit: cover; border: 1px solid #e8e8e8; border-radius: 2px; flex-shrink: 0; }
+    .shopee-order-body { padding: 16px 20px; border-bottom: 1px solid #f1f5f9; display: flex; align-items: center; gap: 15px; }
+    .shopee-order-img { width: 80px; height: 80px; object-fit: cover; border: 1px solid #e2e8f0; border-radius: 8px; flex-shrink: 0; }
     .shopee-order-desc { flex: 1; }
-    .shopee-item-name { font-size: 15px; font-weight: 600; color: #333; margin: 0 0 5px; line-height: 1.3; }
-    .shopee-item-variant { font-size: 13px; color: #888; }
-    .shopee-item-qty { font-size: 13px; color: #333; margin-top: 4px; }
-    .shopee-item-price { font-size: 15px; color: #ee4d2d; font-weight: 600; margin-left: 15px; }
+    .shopee-item-name { font-size: 15px; font-weight: 600; color: #0f172a; margin: 0 0 5px; line-height: 1.35; }
+    .shopee-item-variant { font-size: 13px; color: #64748b; }
+    .shopee-item-qty { font-size: 13px; color: #334155; margin-top: 4px; }
+    .shopee-item-price { font-size: 15px; color: #dc2626; font-weight: 700; margin-left: 15px; }
 
-    .shopee-order-footer { padding: 16px 20px; background: #fffbf8; display: flex; flex-direction: column; align-items: flex-end; gap: 12px; }
-    .shopee-total-line { font-size: 14px; color: #555; }
-    .shopee-total-line b { font-size: 20px; color: #ee4d2d; margin-left: 10px; font-weight: 700; }
+    .shopee-order-footer { padding: 16px 20px; background: #f8fafc; display: flex; flex-direction: column; align-items: flex-end; gap: 12px; }
+    .shopee-total-line { font-size: 14px; color: #475569; }
+    .shopee-total-line b { font-size: 20px; color: #dc2626; margin-left: 10px; font-weight: 800; }
     .shopee-actions { display: flex; gap: 10px; align-items: center; }
-    .shopee-btn-main { background: #ee4d2d; color: #fff; border: 1px solid #ee4d2d; padding: 9px 20px; font-size: 14px; border-radius: 3px; font-weight: 600; cursor: pointer; text-decoration: none; }
-    .shopee-btn-main:hover { background: #d73211; color: #fff; }
-    .shopee-btn-sub { background: #fff; color: #555; border: 1px solid #ddd; padding: 9px 16px; font-size: 14px; border-radius: 3px; cursor: pointer; text-decoration: none; }
-    .shopee-btn-sub:hover { background: #f8f8f8; }
+    .shopee-btn-main { background: linear-gradient(135deg, #059669 0%, #047857 100%); color: #fff; border: 1px solid #059669; padding: 9px 20px; font-size: 13.5px; border-radius: 8px; font-weight: 700; cursor: pointer; text-decoration: none; }
+    .shopee-btn-main:hover { background: #047857; color: #fff; }
+    .shopee-btn-sub { background: #fff; color: #334155; border: 1px solid #cbd5e1; padding: 9px 16px; font-size: 13.5px; border-radius: 8px; cursor: pointer; text-decoration: none; font-weight: 600; }
+    .shopee-btn-sub:hover { background: #f8fafc; border-color: #94a3b8; }
 
     /* Profile Box */
-    .profile-card-box { background: #fff; border-radius: 4px; padding: 25px 30px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
-    .profile-card-box h3 { font-size: 18px; margin: 0 0 6px; color: #333; font-weight: 700; }
-    .profile-card-box p { font-size: 13px; color: #777; margin: 0 0 20px; border-bottom: 1px solid #eee; padding-bottom: 15px; }
+    .profile-card-box { background: #fff; border-radius: 12px; border: 1px solid #e2e8f0; padding: 25px 30px; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04); }
+    .profile-card-box h3 { font-size: 18px; margin: 0 0 6px; color: #0f172a; font-weight: 700; }
+    .profile-card-box p { font-size: 13px; color: #64748b; margin: 0 0 20px; border-bottom: 1px solid #f1f5f9; padding-bottom: 15px; }
 </style>
 
 <div class="shopee-layout">
@@ -161,7 +161,7 @@
                     <div class="shopee-order-card" id="order_card_@ord.OrderID" data-status="@ord.Status" data-code="@ord.OrderCode" data-items='@Html.Raw(itemsJson)'>
                         <div class="shopee-order-header">
                             <div style="display: flex; align-items: center; gap: 8px;">
-                                <span class="shopee-shop-badge">Tạp Hóa</span>
+                                <span class="shopee-shop-badge">TapHoa247</span>
                                 <span class="shopee-shop-name">#@ord.OrderCode</span>
                                 <span style="font-size: 12px; color: #888;">· @ord.OrderDate.ToString("dd/MM/yyyy HH:mm")</span>
                                 <a href="tel:0387843935" class="shopee-btn-chat"><i class="bi bi-chat-dots-fill me-1"></i> Hotline</a>
@@ -1040,7 +1040,7 @@
             <div style="background: #fafafa; border: 1px dashed #cbd5e1; border-radius: 10px; padding: 15px; font-size: 13px;">
                 <div style="font-weight: 700; color: #334155; margin-bottom: 8px;">Dịch vụ cửa hàng & Vận chuyển:</div>
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-                    <span style="color: #64748b;">Dịch vụ phục vụ của Tạp Hóa:</span>
+                    <span style="color: #64748b;">Dịch vụ phục vụ của TapHoa247:</span>
                     <span style="color: #ffc107; font-size: 16px;"><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i></span>
                 </div>
                 <div style="display: flex; justify-content: space-between; align-items: center;">

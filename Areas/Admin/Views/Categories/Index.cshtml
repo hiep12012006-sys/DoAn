@@ -53,6 +53,7 @@
                         <div class="table-responsive">
                             @{
                                 var catList = Model.ToList();
+                                var productCounts = ViewBag.ProductCounts as Dictionary<int, int> ?? new Dictionary<int, int>();
                             }
                             <table class="table table-hover align-middle">
                                 <thead class="table-light">
@@ -72,7 +73,7 @@
                                         var item = catList[i];
                                         bool isFirst = (i == 0);
                                         bool isLast = (i == catList.Count - 1);
-                                        int prodCount = item.Products?.Count ?? 0;
+                                        int prodCount = productCounts.TryGetValue(item.CategoryID, out var pc) ? pc : 0;
                                         <tr>
                                             <td class="fw-bold text-muted text-center">@(i + 1)</td>
                                             <td>
@@ -112,11 +113,11 @@
                                                     <form asp-action="UpdateOrder" method="post" class="d-flex align-items-center gap-1 mb-0 ms-2">
                                                         @Html.AntiForgeryToken()
                                                         <input type="hidden" name="id" value="@item.CategoryID" />
-                                                        <input type="number" name="newOrder" value="@item.DisplayOrder" 
+                                                        <input type="number" name="newOrder" value="@(i + 1)" 
                                                                class="form-control form-control-sm text-center fw-bold text-primary" 
                                                                style="width: 50px; border-radius: 6px; padding: 2px 4px;" 
-                                                               min="1" max="99" 
-                                                               title="Nhập số thứ tự mong muốn" />
+                                                               min="1" max="@catList.Count" 
+                                                               title="Nhập vị trí mong muốn (1..@catList.Count)" />
                                                         <button type="submit" class="btn btn-sm btn-light border p-1" style="line-height: 1;" title="Lưu số thứ tự này">
                                                             <i class="bi bi-check2 text-success fw-bold"></i>
                                                         </button>

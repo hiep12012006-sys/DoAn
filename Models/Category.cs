@@ -20,6 +20,7 @@ namespace DoAn.Models
         public string? Description { get; set; }
 
         [Display(Name = "Thứ tự hiển thị")]
+        [Range(1, 999, ErrorMessage = "Thứ tự hiển thị phải từ 1 đến 999")]
         public int DisplayOrder { get; set; } = 1;
 
         [Display(Name = "Trạng thái hiển thị")]
