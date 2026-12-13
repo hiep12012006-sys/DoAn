@@ -166,7 +166,6 @@ public class HomeController : Controller
 
     public IActionResult Faq() => View();
     public IActionResult Contact() => View();
-    public IActionResult Blank() => View();
 
     // GET /Admin/Home/MonthDetail?year=2026&month=11
     public async Task<IActionResult> MonthDetail(int year, int month)
@@ -207,8 +206,6 @@ public class HomeController : Controller
         // Nhưng vì DB không lưu snapshot, ta dùng công thức đơn giản nhất:
         //   stockEnd   = currentStock + quantitySoldAfter - quantityImportedAfter
         //   stockBegin = stockEnd + quantitySoldInMonth - quantityImportedInMonth
-
-        var afterStart = endDate.AddSeconds(1);
 
         // Hàng bán sau tháng (không tính đã hủy) — join query
         var allProductIdsList = allProductIds.ToList();

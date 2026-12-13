@@ -1,0 +1,129 @@
+@model DoAn.Models.Post
+
+<style>
+    #postQuillEditor {
+        min-height: 300px;
+        background: #fff;
+        font-size: 14px;
+    }
+    #postQuillEditor .ql-editor img {
+        max-width: 100%;
+        height: auto;
+        border-radius: 8px;
+        margin: 8px 0;
+    }
+</style>
+
+<div class="mb-3">
+    <label asp-for="Contents" class="form-label fw-bold">
+        Nội dung chi tiết bài viết
+        <span class="text-muted fw-normal small">(hỗ trợ gõ định dạng, bấm nút ảnh hoặc <strong>Ctrl + V</strong> / kéo thả ảnh trực tiếp vào đây)</span>
+    </label>
+    <textarea asp-for="Contents" id="postContentsInput" class="d-none"></textarea>
+    <div id="postQuillEditor">@Html.Raw(Model?.Contents ?? "")</div>
+</div>
+
+<script src="~/admin/assets/vendor/quill/quill.min.js"></script>
+<script>
+    (function () {
+        var hiddenInput = document.getElementById('postContentsInput');
+        var editorEl = document.getElementById('postQuillEditor');
+        if (!editorEl || !hiddenInput || typeof Quill === 'undefined') return;
+
+        var quill = new Quill(editorEl, {
+            theme: 'snow',
+            placeholder: 'Nhập nội dung bài viết hoặc bấm Ctrl + V để dán hình ảnh...',
+            modules: {
+                toolbar: {
+                    container: [
+                        [{ 'header': [2, 3, false] }],
+                        ['bold', 'italic', 'underline', 'strike'],
+                        [{ 'color': [] }, { 'background': [] }],
+                        [{ 'list': 'ordered' }, { 'list': 'bullet' }],
+                        ['link', 'image'],
+                        ['clean']
+                    ],
+                    handlers: {
+                        image: function () {
+                            var fileInput = document.createElement('input');
+                            fileInput.type = 'file';
+                            fileInput.accept = 'image/*';
+                            fileInput.onchange = function () {
+                                if (fileInput.files && fileInput.files[0]) {
+                                    uploadAndInsertImage(fileInput.files[0]);
+                                }
+                            };
+                            fileInput.click();
+                        }
+                    }
+                }
+            }
+        });
+
+        function uploadAndInsertImage(file) {
+            var fd = new FormData();
+            fd.append('file', file);
+
+            fetch('/Admin/Posts/UploadContentImage', {
+                method: 'POST',
+                body: fd
+            })
+            .then(async function (res) {
+                var data = await res.json();
+                if (!res.ok) throw new Error(data.message || 'Lỗi tải ảnh');
+                return data;
+            })
+            .then(function (data) {
+                var range = quill.getSelection(true);
+                var idx = range ? range.index : quill.getLength();
+                quill.insertEmbed(idx, 'image', data.location, 'user');
+                quill.setSelection(idx + 1);
+            })
+            .catch(function (err) {
+                alert('Không thể chèn ảnh: ' + err.message);
+            });
+        }
+
+        // Hỗ trợ Ctrl + V dán ảnh trực tiếp từ clipboard
+        quill.root.addEventListener('paste', function (e) {
+            var items = e.clipboardData && e.clipboardData.items;
+            if (!items) return;
+
+            for (var i = 0; i < items.length; i++) {
+                if (items[i].type.indexOf('image') !== -1) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    var blob = items[i].getAsFile();
+                    if (blob) uploadAndInsertImage(blob);
+                    return;
+                }
+            }
+        });
+
+        // Hỗ trợ kéo thả ảnh vào khung soạn thảo
+        quill.root.addEventListener('drop', function (e) {
+            var files = e.dataTransfer && e.dataTransfer.files;
+            if (!files || files.length === 0) return;
+
+            for (var i = 0; i < files.length; i++) {
+                if (files[i].type.indexOf('image') !== -1) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    uploadAndInsertImage(files[i]);
+                }
+            }
+        });
+
+        function syncContents() {
+            var html = quill.root.innerHTML;
+            hiddenInput.value = (html === '<p><br></p>') ? '' : html;
+        }
+
+        quill.on('text-change', syncContents);
+
+        var form = hiddenInput.closest('form');
+        if (form) {
+            form.addEventListener('submit', syncContents);
+        }
+    })();
+</script>

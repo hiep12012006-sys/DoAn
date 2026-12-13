@@ -40,15 +40,10 @@
                                 <span asp-validation-for="Link" class="text-danger"></span>
                             </div>
 
-                            <div class="row mb-3">
-                                <div class="col-md-6">
-                                    <label asp-for="MenuOrder" class="form-label">Thứ tự hiển thị</label>
-                                    <input asp-for="MenuOrder" type="number" class="form-control" />
-                                </div>
-                                <div class="col-md-6">
-                                    <label asp-for="Levels" class="form-label">Cấp bậc Menu</label>
-                                    <input asp-for="Levels" type="number" class="form-control" />
-                                </div>
+                            <input type="hidden" asp-for="MenuOrder" />
+                            <div class="mb-3">
+                                <label asp-for="Levels" class="form-label">Cấp bậc Menu</label>
+                                <input asp-for="Levels" type="number" class="form-control" />
                             </div>
 
                             <div class="mb-3 form-check form-switch">

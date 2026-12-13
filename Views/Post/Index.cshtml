@@ -3,26 +3,11 @@
 @{
     ViewData["Title"] = "Tin tức & Mẹo hay";
     Layout = "~/Views/Shared/_Layout.cshtml";
-    var categories = ViewBag.Categories as List<DoAn.Models.Category> ?? new List<DoAn.Models.Category>();
 }
 
 <main>
-    <div class="shell">
-        <div class="layout">
-            <!-- Sidebar -->
-            <aside class="sidebar">
-                <h3>☰ Danh mục mua sắm</h3>
-                @foreach (var c in categories)
-                {
-                    <a class="sideitem" href="/sanpham?catId=@c.CategoryID">@c.CategoryName →</a>
-                }
-                <div class="sidehead">Trang</div>
-                <a class="sideitem" href="/sanpham">Tất cả sản phẩm →</a>
-                <a class="sideitem" href="/baiviet" style="font-weight: bold; color: var(--green);">Mẹo hay & Tin tức →</a>
-            </aside>
-
-            <!-- Cột nội dung chính -->
-            <div>
+    <div class="shell" style="margin-top: 26px;">
+        <div>
                 <div class="section-title">
                     <h2>📰 Mẹo hay & Tin tức gia đình</h2>
                     <span>@Model.Count() bài viết</span>
@@ -61,7 +46,6 @@
                         <p class="text-muted">Chưa có bài viết nào.</p>
                     }
                 </div>
-            </div>
         </div>
     </div>
 </main>

@@ -66,9 +66,39 @@ public class HomeController : Controller
         return View(latestProducts);
     }
 
-    public IActionResult Privacy()
+    [HttpGet]
+    [Route("lienhe")]
+    public IActionResult Contact()
     {
         return View();
+    }
+
+    [HttpPost]
+    [Route("lienhe")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Contact(string fullName, string email, string message)
+    {
+        if (string.IsNullOrWhiteSpace(fullName) || string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(message))
+        {
+            TempData["ContactError"] = "Vui lòng điền đầy đủ Họ tên, Email và Nội dung liên hệ.";
+            return View();
+        }
+
+        _context.Notifications.Add(new Notification
+        {
+            UserID = null,
+            TargetRole = "Admin",
+            Title = $"Liên hệ mới từ {fullName.Trim()}",
+            Message = $"Email: {email.Trim()} — Nội dung: {message.Trim()}",
+            Link = "/Admin",
+            Type = "Contact",
+            IsRead = false,
+            CreatedAt = DateTime.Now
+        });
+        await _context.SaveChangesAsync();
+
+        TempData["ContactSuccess"] = "Cảm ơn bạn đã liên hệ! TapHoa247 đã nhận được thông tin và sẽ phản hồi trong thời gian sớm nhất.";
+        return RedirectToAction(nameof(Contact));
     }
 
     [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]

@@ -101,22 +101,21 @@
                         box-shadow: 0 6px 20px rgba(15, 23, 42, 0.05);
                     }
                     .hero-slides-wrapper {
-                        position: relative;
+                        display: flex;
                         width: 100%;
                         min-height: 320px;
+                        transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+                        will-change: transform;
                     }
                     .hero-slide {
-                        display: none;
-                        width: 100%;
-                        min-height: 320px;
-                        animation: fadeInSlide 0.5s ease-in-out forwards;
-                    }
-                    .hero-slide.active {
+                        flex: 0 0 100%;
+                        min-width: 100%;
                         display: grid;
+                        min-height: 320px;
+                        box-sizing: border-box;
                     }
-                    @@keyframes fadeInSlide {
-                        from { opacity: 0.35; transform: scale(0.99); }
-                        to { opacity: 1; transform: scale(1); }
+                    .hero-slide .copy {
+                        padding-left: 58px;
                     }
                     .hero-nav {
                         position: absolute;
@@ -184,6 +183,10 @@
                         if (totalSlides <= 1) return;
 
                         function showSlide(index) {
+                            const wrapper = document.querySelector('.hero-slides-wrapper');
+                            if (wrapper) {
+                                wrapper.style.transform = 'translateX(-' + (index * 100) + '%)';
+                            }
                             slides.forEach((s, i) => {
                                 s.classList.toggle('active', i === index);
                             });

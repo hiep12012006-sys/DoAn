@@ -156,5 +156,33 @@ namespace DoAn.Areas.Admin.Controllers
             }
             return RedirectToAction(nameof(Index));
         }
+
+        // POST: Admin/Posts/UploadContentImage
+        [HttpPost]
+        public async Task<IActionResult> UploadContentImage(IFormFile? file)
+        {
+            if (file == null || file.Length == 0)
+                return BadRequest(new { message = "Chưa chọn hình ảnh." });
+
+            var allowed = new[] { ".jpg", ".jpeg", ".png", ".webp", ".gif" };
+            var ext = Path.GetExtension(file.FileName).ToLowerInvariant();
+            if (string.IsNullOrEmpty(ext)) ext = ".png";
+            if (!allowed.Contains(ext))
+                return BadRequest(new { message = "Chỉ hỗ trợ định dạng ảnh jpg, png, webp, gif." });
+
+            var uploadsDir = Path.Combine(_env.WebRootPath, "uploads", "posts", "content");
+            if (!Directory.Exists(uploadsDir))
+                Directory.CreateDirectory(uploadsDir);
+
+            var fileName = $"post_{Guid.NewGuid():N}{ext}";
+            var filePath = Path.Combine(uploadsDir, fileName);
+
+            using (var stream = new FileStream(filePath, FileMode.Create))
+            {
+                await file.CopyToAsync(stream);
+            }
+
+            return Json(new { location = "/uploads/posts/content/" + fileName });
+        }
     }
 }

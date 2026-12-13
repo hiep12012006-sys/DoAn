@@ -4,25 +4,24 @@
     ViewData["Title"] = Model.Title;
     Layout = "~/Views/Shared/_Layout.cshtml";
     var related = ViewBag.RelatedPosts as List<DoAn.Models.Post> ?? new List<DoAn.Models.Post>();
-    var categories = ViewBag.Categories as List<DoAn.Models.Category> ?? new List<DoAn.Models.Category>();
 }
 
 <main>
-    <div class="shell">
-        <div class="layout">
-            <!-- Sidebar -->
-            <aside class="sidebar">
-                <h3>☰ Danh mục mua sắm</h3>
-                @foreach (var c in categories)
-                {
-                    <a class="sideitem" href="/sanpham?catId=@c.CategoryID">@c.CategoryName →</a>
-                }
-                <div class="sidehead">Bài viết khác</div>
-                @foreach (var r in related)
-                {
-                    <a class="sideitem" href="/baiviet/chitiet/@r.PostID">@(r.Title.Length > 30 ? r.Title.Substring(0, 30) + "..." : r.Title)</a>
-                }
-            </aside>
+    <div class="shell" style="margin-top: 26px;">
+        <div class="@(related.Any() ? "layout" : "")">
+            @if (related.Any())
+            {
+                <!-- Sidebar chỉ hiện bài viết liên quan (tắt danh mục mua sắm) -->
+                <aside class="sidebar">
+                    <h3>📰 Bài viết khác</h3>
+                    @foreach (var r in related)
+                    {
+                        <a class="sideitem" href="/baiviet/chitiet/@r.PostID">@(r.Title.Length > 35 ? r.Title.Substring(0, 35) + "..." : r.Title)</a>
+                    }
+                    <div class="sidehead">Trang</div>
+                    <a class="sideitem" href="/baiviet">Tất cả bài viết →</a>
+                </aside>
+            }
 
             <!-- Cột nội dung chi tiết bài viết -->
             <div>
@@ -54,7 +53,10 @@
                         </div>
                     }
 
-                    <div style="font-size: 15px; line-height: 1.8; color: #334155;">
+                    <style>
+                        .post-content-body img { max-width: 100%; height: auto; border-radius: 8px; margin: 12px 0; display: block; }
+                    </style>
+                    <div class="post-content-body" style="font-size: 15px; line-height: 1.8; color: #334155;">
                         @if (!string.IsNullOrEmpty(Model.Contents))
                         {
                             @Html.Raw(Model.Contents)

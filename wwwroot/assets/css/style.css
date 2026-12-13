@@ -312,7 +312,7 @@ button:disabled {
     padding: 18px;
     height: max-content;
     position: sticky;
-    top: 145px;
+    top: 20px;
     box-shadow: var(--shadow-sm);
 }
 

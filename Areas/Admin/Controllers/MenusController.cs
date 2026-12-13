@@ -43,6 +43,9 @@ namespace DoAn.Areas.Admin.Controllers
                 {
                     menu.Link = "/" + (menu.ControllerName ?? "") + (string.IsNullOrEmpty(menu.ActionName) ? "" : "/" + menu.ActionName);
                 }
+                var maxOrder = await _context.Menus.MaxAsync(m => (int?)m.MenuOrder) ?? 0;
+                menu.MenuOrder = maxOrder + 1;
+
                 _context.Add(menu);
                 await _context.SaveChangesAsync();
                 TempData["Success"] = "Thêm menu thành công!";

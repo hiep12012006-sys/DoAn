@@ -85,20 +85,6 @@
                                                             </button>
                                                         </form>
                                                     </div>
-
-                                                    <!-- Nhập trực tiếp số thứ tự -->
-                                                    <form asp-action="UpdateOrder" method="post" class="d-flex align-items-center gap-1 mb-0 ms-2">
-                                                        @Html.AntiForgeryToken()
-                                                        <input type="hidden" name="id" value="@item.MenuID" />
-                                                        <input type="number" name="newOrder" value="@item.MenuOrder" 
-                                                               class="form-control form-control-sm text-center fw-bold text-primary" 
-                                                               style="width: 50px; border-radius: 6px; padding: 2px 4px;" 
-                                                               min="1" max="99" 
-                                                               title="Nhập số thứ tự mong muốn" />
-                                                        <button type="submit" class="btn btn-sm btn-light border p-1" style="line-height: 1;" title="Lưu số thứ tự này">
-                                                            <i class="bi bi-check2 text-success fw-bold"></i>
-                                                        </button>
-                                                    </form>
                                                 </div>
                                             </td>
                                             <td>

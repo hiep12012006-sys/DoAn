@@ -50,7 +50,7 @@ namespace DoAn.Areas.Admin.Controllers
         // POST: Admin/Categories/Create
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Create([Bind("CategoryName,Description,DisplayOrder,IsActive")] Category category)
+        public async Task<IActionResult> Create([Bind("CategoryName,Description,IsActive")] Category category)
         {
             ApplyTrim(category);
 
@@ -61,6 +61,9 @@ namespace DoAn.Areas.Admin.Controllers
                     ModelState.AddModelError(nameof(category.CategoryName), "Tên danh mục này đã tồn tại. Vui lòng chọn tên khác!");
                     return View(category);
                 }
+
+                var maxOrder = await _context.Categories.MaxAsync(c => (int?)c.DisplayOrder) ?? 0;
+                category.DisplayOrder = maxOrder + 1;
 
                 _context.Add(category);
                 await _context.SaveChangesAsync();
@@ -84,7 +87,7 @@ namespace DoAn.Areas.Admin.Controllers
         // POST: Admin/Categories/Edit/5
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Edit(int id, [Bind("CategoryName,Description,DisplayOrder,IsActive")] Category input)
+        public async Task<IActionResult> Edit(int id, [Bind("CategoryName,Description,IsActive")] Category input)
         {
             var existing = await _context.Categories.FindAsync(id);
             if (existing == null) return NotFound();
@@ -107,7 +110,6 @@ namespace DoAn.Areas.Admin.Controllers
             // Update() toàn bộ graph từ dữ liệu bind (tránh overposting).
             existing.CategoryName = input.CategoryName;
             existing.Description = input.Description;
-            existing.DisplayOrder = input.DisplayOrder;
             existing.IsActive = input.IsActive;
 
             try

@@ -1,0 +1,96 @@
+@{
+    ViewData["Title"] = "Liên hệ";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<main>
+    <div class="shell" style="margin-top: 28px; margin-bottom: 40px;">
+        <div style="background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 28px; box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);">
+
+            @if (TempData["ContactSuccess"] != null)
+            {
+                <div style="background: #dcfce7; border: 1px solid #86efac; color: #166534; padding: 12px 16px; border-radius: 8px; margin-bottom: 20px; font-size: 14px; font-weight: 600;">
+                    <i class="bi bi-check-circle-fill me-1"></i> @TempData["ContactSuccess"]
+                </div>
+            }
+            @if (TempData["ContactError"] != null)
+            {
+                <div style="background: #fee2e2; border: 1px solid #fca5a5; color: #991b1b; padding: 12px 16px; border-radius: 8px; margin-bottom: 20px; font-size: 14px; font-weight: 600;">
+                    <i class="bi bi-exclamation-triangle-fill me-1"></i> @TempData["ContactError"]
+                </div>
+            }
+
+            <!-- 3 cột thông tin & form liên hệ -->
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 28px; align-items: start; margin-bottom: 28px;">
+
+                <!-- Cột 1: Thông tin cửa hàng -->
+                <div style="font-size: 13.5px; color: #334155; line-height: 1.85;">
+                    <h2 style="font-size: 15px; font-weight: 800; color: #0f172a; margin: 0 0 8px; text-transform: uppercase;">
+                        CỬA HÀNG TẠP HÓA TAPHOA247
+                    </h2>
+                    <div>182 Lê Duẩn, Bến Thủy, TP. Vinh, Nghệ An</div>
+                    <div><i class="bi bi-telephone-fill" style="color: #087e50;"></i> (0238) 3855 452</div>
+                    <div><i class="bi bi-phone-fill" style="color: #087e50;"></i> 0967 370 333</div>
+                    <div><i class="bi bi-envelope-fill" style="color: #087e50;"></i> <a href="mailto:lienhe@taphoa247.vn" style="color: #087e50; text-decoration: none;">lienhe@taphoa247.vn</a></div>
+                    <div><i class="bi bi-globe2" style="color: #087e50;"></i> <a href="/" style="color: #087e50; text-decoration: none;">www.taphoa247.vn</a></div>
+                </div>
+
+                <!-- Cột 2: Lời mời liên hệ -->
+                <div style="font-size: 13.5px; color: #475569; line-height: 1.75; font-style: italic;">
+                    Quý khách hàng, đối tác có nhu cầu tìm hiểu thông tin sản phẩm, đặt hàng số lượng lớn hoặc hợp tác cung cấp hàng hóa xin vui lòng liên hệ:
+                    <strong style="color: #087e50; font-style: normal; display: inline-block; margin-top: 4px;">
+                        TapHoa247 · 0967 370 333
+                    </strong>
+                    <div style="font-style: normal; font-size: 12.5px; color: #64748b; margin-top: 10px;">
+                        <i class="bi bi-clock me-1"></i> Giờ mở cửa: 6:30 – 21:30 tất cả các ngày trong tuần.
+                    </div>
+                </div>
+
+                <!-- Cột 3: Form liên hệ -->
+                <form method="post" action="/lienhe" id="contactForm" style="display: flex; flex-direction: column; gap: 10px;">
+                    @Html.AntiForgeryToken()
+                    <input type="text" name="fullName" placeholder="Họ tên:" required
+                           style="width: 100%; padding: 9px 12px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13.5px; outline: none;" />
+                    <input type="email" name="email" placeholder="E-mail:" required
+                           style="width: 100%; padding: 9px 12px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13.5px; outline: none;" />
+                    <textarea name="message" rows="4" placeholder="Nội dung:" required
+                              style="width: 100%; padding: 9px 12px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13.5px; outline: none; resize: vertical;"></textarea>
+
+                    <div style="display: flex; align-items: center; gap: 18px; margin-top: 4px;">
+                        <button type="submit"
+                                style="background: #087e50; color: #fff; border: none; border-radius: 6px; padding: 9px 24px; font-size: 13px; font-weight: 700; cursor: pointer;">
+                            GỬI ĐI
+                        </button>
+                        <button type="reset"
+                                style="background: transparent; color: #475569; border: none; font-size: 13px; font-weight: 700; cursor: pointer;">
+                            XÓA
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Bản đồ Google Maps nhúng + hộp thông tin góc dưới phải -->
+            <div style="position: relative; border-radius: 10px; overflow: hidden; border: 1px solid #e2e8f0; height: 420px; background: #f1f5f9;">
+                <iframe
+                    src="https://www.google.com/maps?q=182+Le+Duan,+Ben+Thuy,+Vinh,+Nghe+An&output=embed"
+                    width="100%"
+                    height="100%"
+                    style="border: 0;"
+                    allowfullscreen=""
+                    loading="lazy"
+                    referrerpolicy="no-referrer-when-downgrade">
+                </iframe>
+
+                <div style="position: absolute; bottom: 16px; right: 16px; background: rgba(255,255,255,0.96); border: 1px solid #e2e8f0; border-radius: 8px; padding: 14px 18px; box-shadow: 0 8px 24px rgba(15,23,42,0.14); max-width: 340px; font-size: 12.5px; line-height: 1.65; color: #334155;">
+                    <div style="font-weight: 800; color: #0f172a; text-transform: uppercase; margin-bottom: 3px;">
+                        CỬA HÀNG TẠP HÓA TAPHOA247
+                    </div>
+                    <div>182 Lê Duẩn, Bến Thủy, TP. Vinh, Nghệ An</div>
+                    <div><i class="bi bi-telephone-fill" style="color: #087e50;"></i> (0238) 3855 452 — 0967 370 333</div>
+                    <div><i class="bi bi-envelope-fill" style="color: #087e50;"></i> lienhe@taphoa247.vn &nbsp;·&nbsp; www.taphoa247.vn</div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</main>

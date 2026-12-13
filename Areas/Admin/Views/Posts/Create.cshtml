@@ -52,10 +52,7 @@
                                 <input asp-for="Images" class="form-control" placeholder="https://... hoặc /assets/images/blog/blog-1.jpg" />
                             </div>
 
-                            <div class="mb-3">
-                                <label asp-for="Contents" class="form-label">Nội dung chi tiết bài viết</label>
-                                <textarea asp-for="Contents" class="form-control" rows="8" placeholder="Nhập nội dung đầy đủ bài viết..."></textarea>
-                            </div>
+                            @await Html.PartialAsync("_PostContentEditor", Model)
 
                             <div class="row mb-3">
                                 <div class="col-md-6">
