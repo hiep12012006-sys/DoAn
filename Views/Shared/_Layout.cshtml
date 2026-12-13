@@ -249,6 +249,7 @@
     <!-- Footer End -->
 
     <div id="toast" class="toast"></div>
+    <div id="toastStack" class="th-toast-stack" aria-live="polite"></div>
 
     <!-- JS here -->
     <script src="~/assets/js/data.js" asp-append-version="true"></script>
@@ -337,36 +338,166 @@
 
         function addToCart(productId, name, price, image, unit, qty) {
             qty = parseInt(qty) || 1;
+            var numericPrice = parseFloat(price) || 0;
+            var cleanUnit = unit || 'Gói';
             var cart = getCart();
             var existing = cart.find(function(x) { return x.id == productId; });
             if (existing) {
                 existing.qty = (existing.qty || 1) + qty;
-                existing.price = parseFloat(price) || existing.price;
+                existing.price = numericPrice || existing.price;
             } else {
                 cart.push({
                     id: productId,
                     name: name,
-                    price: parseFloat(price) || 0,
+                    price: numericPrice,
                     image: image || '',
-                    unit: unit || 'Gói',
+                    unit: cleanUnit,
                     qty: qty
                 });
             }
             saveCart(cart);
-            showToast('✓ Đã thêm [' + name + '] vào giỏ hàng!');
+            animateCartHeaderIcon();
+            var totalItems = cart.reduce(function(sum, item) { return sum + (item.qty || 1); }, 0);
+            showCartToast({
+                name: name,
+                price: numericPrice,
+                image: image || '',
+                unit: cleanUnit,
+                qty: qty,
+                totalItems: totalItems
+            });
+        }
+
+        function animateCartHeaderIcon() {
+            var cartBtn = document.querySelector('.cart-btn-shopee');
+            if (!cartBtn) return;
+            cartBtn.classList.remove('cart-pop-anim');
+            void cartBtn.offsetWidth;
+            cartBtn.classList.add('cart-pop-anim');
+        }
+
+        function getToastStack() {
+            var stack = document.getElementById('toastStack');
+            if (!stack) {
+                stack = document.createElement('div');
+                stack.id = 'toastStack';
+                stack.className = 'th-toast-stack';
+                document.body.appendChild(stack);
+            }
+            return stack;
+        }
+
+        function escapeToastHtml(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function mountToastCard(card, durationMs) {
+            var stack = getToastStack();
+            while (stack.children.length >= 3) {
+                stack.removeChild(stack.firstElementChild);
+            }
+            stack.appendChild(card);
+
+            var remaining = durationMs || 3200;
+            var startedAt = Date.now();
+            var timerId = null;
+            var closed = false;
+
+            function dismiss() {
+                if (closed) return;
+                closed = true;
+                if (timerId) clearTimeout(timerId);
+                card.classList.add('is-leaving');
+                setTimeout(function() {
+                    if (card.parentNode) card.parentNode.removeChild(card);
+                }, 280);
+            }
+
+            function startTimer() {
+                startedAt = Date.now();
+                timerId = setTimeout(dismiss, remaining);
+            }
+
+            card.addEventListener('mouseenter', function() {
+                if (timerId) {
+                    clearTimeout(timerId);
+                    timerId = null;
+                    remaining = Math.max(800, remaining - (Date.now() - startedAt));
+                }
+            });
+
+            card.addEventListener('mouseleave', function() {
+                if (!closed && !timerId) {
+                    startTimer();
+                }
+            });
+
+            var closeBtn = card.querySelector('.th-toast-close');
+            if (closeBtn) {
+                closeBtn.addEventListener('click', dismiss);
+            }
+
+            startTimer();
+        }
+
+        function showCartToast(item) {
+            var card = document.createElement('div');
+            card.className = 'th-toast-card';
+
+            var priceText = Number((item.price || 0) * (item.qty || 1)).toLocaleString('vi-VN') + '₫';
+            var thumbHtml = item.image
+                ? '<img class="th-toast-thumb" src="' + escapeToastHtml(item.image) + '" alt="' + escapeToastHtml(item.name) + '" onerror="this.outerHTML=\'<div class=&quot;th-toast-thumb-fallback&quot;><i class=&quot;bi bi-basket2-fill&quot;></i></div>\'">'
+                : '<div class="th-toast-thumb-fallback"><i class="bi bi-basket2-fill"></i></div>';
+
+            card.innerHTML =
+                '<div class="th-toast-thumb-wrap">' +
+                    thumbHtml +
+                    '<span class="th-toast-check"><i class="bi bi-check-lg"></i></span>' +
+                '</div>' +
+                '<div class="th-toast-body">' +
+                    '<div class="th-toast-kicker">Đã thêm vào giỏ hàng</div>' +
+                    '<div class="th-toast-title" title="' + escapeToastHtml(item.name) + '">' + escapeToastHtml(item.name) + '</div>' +
+                    '<div class="th-toast-meta">' +
+                        '<span>+' + (item.qty || 1) + ' ' + escapeToastHtml(item.unit || 'Gói') + '</span>' +
+                        '<span>·</span>' +
+                        '<b>' + priceText + '</b>' +
+                        '<span>· Giỏ: ' + (item.totalItems || 1) + ' món</span>' +
+                    '</div>' +
+                '</div>' +
+                '<div class="th-toast-actions">' +
+                    '<button type="button" class="th-toast-close" aria-label="Đóng">&times;</button>' +
+                    '<a href="/giohang" class="th-toast-cta">Xem giỏ →</a>' +
+                '</div>' +
+                '<div class="th-toast-progress"></div>';
+
+            mountToastCard(card, 3200);
         }
 
         function showToast(msg) {
-            var t = document.getElementById('toast');
-            if (!t) {
-                t = document.createElement('div');
-                t.id = 'toast';
-                t.className = 'toast';
-                document.body.appendChild(t);
-            }
-            t.innerText = msg;
-            t.style.display = 'block';
-            setTimeout(function() { t.style.display = 'none'; }, 2500);
+            var text = String(msg || '').replace(/^[✓❌🎉]\s*/, '');
+            var isErr = String(msg || '').indexOf('❌') !== -1 || /lỗi|thất bại|không thể/i.test(String(msg || ''));
+            var card = document.createElement('div');
+            card.className = 'th-toast-card' + (isErr ? ' is-error' : '');
+
+            card.innerHTML =
+                '<div class="th-toast-thumb-wrap">' +
+                    '<div class="th-toast-thumb-fallback"><i class="bi ' + (isErr ? 'bi-exclamation-triangle-fill' : 'bi-check-circle-fill') + '"></i></div>' +
+                '</div>' +
+                '<div class="th-toast-body">' +
+                    '<div class="th-toast-kicker">' + (isErr ? 'Thông báo lỗi' : 'Thành công') + '</div>' +
+                    '<div class="th-toast-title" style="white-space:normal;">' + escapeToastHtml(text) + '</div>' +
+                '</div>' +
+                '<div class="th-toast-actions">' +
+                    '<button type="button" class="th-toast-close" aria-label="Đóng">&times;</button>' +
+                '</div>' +
+                '<div class="th-toast-progress"></div>';
+
+            mountToastCard(card, 3000);
         }
 
         // --- XỬ LÝ CLICK MỞ THÔNG BÁO VÀ ĐÁNH DẤU ĐÃ ĐỌC ---
@@ -451,7 +582,21 @@
             var redirectUrl = btn.getAttribute('data-redirect');
             if (redirectUrl) {
                 window.location.href = redirectUrl;
+                return;
             }
+            // Hiệu ứng phản hồi mượt ngay trên nút vừa bấm
+            if (!btn.dataset.origLabel) {
+                btn.dataset.origLabel = btn.innerHTML;
+            }
+            btn.classList.add('is-just-added');
+            btn.innerHTML = '<i class="bi bi-check2-circle"></i> Đã thêm';
+            clearTimeout(btn._addedTimer);
+            btn._addedTimer = setTimeout(function() {
+                btn.classList.remove('is-just-added');
+                if (btn.dataset.origLabel) {
+                    btn.innerHTML = btn.dataset.origLabel;
+                }
+            }, 950);
         });
 
         // Khởi động trang: cập nhật giỏ hàng và đồng bộ CSDL
